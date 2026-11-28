@@ -100,6 +100,7 @@ import '../presentation/industry_specific/retail/screens/add_product_screen.dart
 import '../presentation/industry_specific/retail/screens/add_supplier_screen.dart';
 import '../presentation/industry_specific/retail/screens/retail_dashboard.dart';
 import '../features/retail/shell/retail_shell.dart';
+import '../features/retail/stock/retail_stock_screen.dart';
 import '../features/retail/pos/retail_pos_screen.dart';
 import '../features/retail/history/retail_history_screen.dart';
 import '../shared_features/ui_v2.dart';
@@ -746,7 +747,10 @@ class AppRouter {
         return _buildRoute(const WholesaleOrdersScreen());
 
       case Routes.retailProducts:
-        return _buildRoute(const ProductManagementScreen());
+        return _buildRoute(UiV2Switch(
+            type: 'retail',
+            v2: (_) => const RetailStockScreen(),
+            legacy: (_) => const ProductManagementScreen()));
 
       case Routes.retailAddProduct:
         return _buildRoute(const AddProductScreen());

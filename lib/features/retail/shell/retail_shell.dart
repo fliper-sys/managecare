@@ -8,15 +8,16 @@ import '../../../providers/business_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../history/retail_history_screen.dart';
 import '../home/retail_home_screen.dart';
+import '../stock/retail_stock_screen.dart';
 
 /// Retail on v2: the demo's floating tab bar over the retail screens.
 ///
 ///   Home · Sales  [ + New sale ]  Stock · Reports
 ///
-/// Home and Sales live inside the shell and keep their state while you move
-/// between them. New sale, Stock and Reports open their own full screens, so
-/// they do not change the selected tab. Stock and Reports are the existing
-/// screens until their wave is migrated.
+/// Home, Sales and Stock live inside the shell and keep their state while you
+/// move between them. New sale and Reports open their own full screens, so
+/// they do not change the selected tab. Reports is the existing screen until
+/// its wave is migrated.
 ///
 /// Reached only through `UiV2Switch` on the retail dashboard route, so other
 /// business types never see it.
@@ -55,9 +56,9 @@ class _ShellBodyState extends State<_ShellBody> {
   final Set<int> _visited = {0};
 
   void _select(int i) {
-    if (i >= 2) {
-      // Stock and Reports open their own screens and leave the tab alone.
-      Navigator.of(context).pushNamed(i == 2 ? Routes.retailProducts : Routes.retailStoreReports);
+    if (i == 3) {
+      // Reports opens its own screen and leaves the tab alone.
+      Navigator.of(context).pushNamed(Routes.retailStoreReports);
       return;
     }
     if (i == _index) return;
@@ -148,6 +149,7 @@ class _ShellBodyState extends State<_ShellBody> {
           children: [
             _tab(0, const RetailHomeScreen()),
             _tab(1, const RetailHistoryScreen(embedded: true)),
+            _tab(2, const RetailStockScreen(embedded: true)),
           ],
         ),
         bottomNavigationBar: Padding(

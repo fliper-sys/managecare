@@ -67,3 +67,12 @@ between screens, chip pop.
   types and the old app are unchanged. `PillTabBar`, `GlassSurface` are now on a screen (14 of 15 signature
   pieces; only the island fires from code paths, not a fixed screen).
   Not checked: bottom inset on a real device, blur cost of the glass bar on low-end Android.
+- POS header: back, scan, and a More menu (refresh, handheld mode, sales history, customer tracking) through the
+  new `showActionSheet`. Fixes the six-button crowding on 360 dp phones.
+- Stock on v2: `RetailStockScreen` (search, All/Low/Out chips with counts, category chips, pull to refresh,
+  skeleton, empty states, edit via the existing form, delete with confirm and island). It is the Stock tab of
+  the shell and the target of the products route under `UiV2Switch`. Logic is in `stock_filter.dart` with tests.
+  Behaviour change: an item at zero now shows Out of stock (the old screen tested "below 10" first and never
+  showed it). Add and edit still use the existing `AddProductScreen`.
+- New shared piece `ManageChip`. `_Chip` (history) and `_CatChip` (catalogue) are duplicates of it and should
+  be swapped over in a tidy-up.

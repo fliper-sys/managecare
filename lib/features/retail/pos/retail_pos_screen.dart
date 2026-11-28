@@ -369,29 +369,37 @@ class _PosBodyState extends State<_PosBody> {
                 ),
                 Expanded(child: Text(profile.terms.newSale, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 20, weight: FontWeight.w800, color: t.ink))),
                 ManageIconButton(
-                  tooltip: 'Refresh products',
-                  icon: Icon(Icons.refresh_rounded, color: t.ink),
-                  onPressed: () => context.read<RetailProvider>().loadProducts(storeId: _storeFilter, forceRefresh: true),
-                ),
-                ManageIconButton(
                   tooltip: 'Scan barcode',
                   icon: Icon(Icons.qr_code_scanner_rounded, color: t.ink),
                   onPressed: () => _scanWithCamera(items),
                 ),
                 ManageIconButton(
-                  tooltip: _handheld ? 'Hide handheld scanner field' : 'Handheld scanner mode',
-                  icon: Icon(_handheld ? Icons.keyboard : Icons.keyboard_hide, color: t.ink),
-                  onPressed: () => setState(() => _handheld = !_handheld),
-                ),
-                ManageIconButton(
-                  tooltip: 'Sales history',
-                  icon: Icon(Icons.history_rounded, color: t.ink),
-                  onPressed: () => Navigator.of(context).push(v2Route<void>((_) => const RetailHistoryScreen())),
-                ),
-                ManageIconButton(
-                  tooltip: 'Customer tracking',
-                  icon: Icon(Icons.people_rounded, color: t.ink),
-                  onPressed: () => Navigator.of(context).push(v2Route<void>((_) => const CustomerTrackingScreen())),
+                  tooltip: 'More',
+                  icon: Icon(Icons.more_horiz_rounded, color: t.ink),
+                  onPressed: () => showActionSheet(context, title: profile.terms.newSale, items: [
+                    ActionSheetItem(
+                      icon: Icons.refresh_rounded,
+                      label: 'Refresh products',
+                      hint: 'Reload stock and prices',
+                      onTap: () => context.read<RetailProvider>().loadProducts(storeId: _storeFilter, forceRefresh: true),
+                    ),
+                    ActionSheetItem(
+                      icon: _handheld ? Icons.keyboard_hide : Icons.keyboard,
+                      label: _handheld ? 'Hide handheld scanner field' : 'Handheld scanner mode',
+                      hint: 'Type or scan codes into a field',
+                      onTap: () => setState(() => _handheld = !_handheld),
+                    ),
+                    ActionSheetItem(
+                      icon: Icons.history_rounded,
+                      label: 'Sales history',
+                      onTap: () => Navigator.of(context).push(v2Route<void>((_) => const RetailHistoryScreen())),
+                    ),
+                    ActionSheetItem(
+                      icon: Icons.people_rounded,
+                      label: 'Customer tracking',
+                      onTap: () => Navigator.of(context).push(v2Route<void>((_) => const CustomerTrackingScreen())),
+                    ),
+                  ]),
                 ),
               ]),
             ),
