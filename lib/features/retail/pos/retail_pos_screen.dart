@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../business_profiles/business_profiles.dart';
 import '../../../core/utils/receipt_utility.dart';
 import '../../../services/receipt_manager.dart';
+import 'retail_invoice.dart';
 import 'retail_post_sale.dart';
 import 'retail_barcode.dart';
 import '../../../services/barcode_service.dart';
@@ -456,6 +457,7 @@ class _PosBodyState extends State<_PosBody> {
                     customers: [for (final c in customers) CustomerOption(id: c.id, name: c.name, phone: c.phone, email: c.email)],
                     onComplete: (input) => _complete(cart, input),
                     onReceiptActions: _receiptActions,
+                    onInvoice: (input) => createRetailInvoice(context, cart: cart, input: input),
                   );
                 },
               )),

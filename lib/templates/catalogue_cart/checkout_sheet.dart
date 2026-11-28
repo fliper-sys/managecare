@@ -29,6 +29,7 @@ Future<void> showCheckoutSheet(
   bool allowSplit = true,
   List<CustomerOption> customers = const [],
   Future<void> Function(SaleReceipt receipt)? onReceiptActions,
+  Future<void> Function(CheckoutInput input)? onInvoice,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -46,6 +47,7 @@ Future<void> showCheckoutSheet(
       allowSplit: allowSplit,
       customers: customers,
       onReceiptActions: onReceiptActions,
+      onInvoice: onInvoice,
     ),
   );
 }
@@ -65,7 +67,12 @@ class CheckoutSheet extends StatefulWidget {
     this.allowSplit = true,
     this.customers = const [],
     this.onReceiptActions,
+    this.onInvoice,
   });
+
+  /// When set, the review step shows "Create invoice": the cart, customer, tax
+  /// and discount as chosen so far, without recording a sale.
+  final Future<void> Function(CheckoutInput input)? onInvoice;
 
   /// Opens print, share or download for the finished sale.
   final Future<void> Function(SaleReceipt receipt)? onReceiptActions;
@@ -121,6 +128,16 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   bool get _splitOk => (_splitSum - widget.cart.total).abs() < 1;
 
   bool get _canSubmit => _phase != _Phase.processing && !widget.cart.isEmpty && (!_split || _splitOk);
+
+  Future<void> _invoice() async {
+    final name = _customer.text.trim();
+    await widget.onInvoice!(CheckoutInput(
+      method: _split ? null : _method,
+      customer: _picked?.name ?? (name.isEmpty ? null : name),
+      customerRef: _picked,
+      storeId: _storeId,
+    ));
+  }
 
   Future<void> _submit() async {
     if (!_canSubmit) return; // also blocks a double submit
@@ -391,6 +408,10 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         accent: widget.accent,
         onTap: _canSubmit ? _submit : null,
       ),
+      if (widget.onInvoice != null && !busy) ...[
+        const SizedBox(height: AppTokens.s8),
+        _Secondary(label: 'Create invoice', icon: Icons.description_outlined, onTap: widget.cart.isEmpty ? null : _invoice),
+      ],
     ]);
   }
 
@@ -413,6 +434,39 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           Text(v, style: AppType.mono(size: 13, color: t.inkMuted)),
         ]),
       );
+}
+
+class _Secondary extends StatelessWidget {
+  const _Secondary({required this.label, required this.icon, required this.onTap});
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    return TactilePressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: Opacity(
+        opacity: onTap == null ? 0.6 : 1,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: t.raised,
+            borderRadius: BorderRadius.circular(AppTokens.rControl),
+            border: Border.all(color: t.line),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 18, color: t.ink),
+            const SizedBox(width: AppTokens.s8),
+            Text(label, style: AppType.sans(size: 14, weight: FontWeight.w700, color: t.ink)),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class _Primary extends StatelessWidget {
