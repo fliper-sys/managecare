@@ -4,6 +4,7 @@ import '../../business_profiles/business_profile.dart';
 import '../../design/app_tokens.dart';
 import '../../design/app_type.dart';
 import '../../design/components/components.dart';
+import '../../design/motion.dart';
 import '../../design/format.dart';
 import 'cart_models.dart';
 import 'price_editor.dart';
@@ -113,9 +114,22 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
         bottom: AppTokens.s16,
         child: ListenableBuilder(
           listenable: widget.cart,
-          builder: (context, _) => widget.cart.isEmpty
-              ? const SizedBox.shrink()
-              : _CartBar(cart: widget.cart, accent: widget.accent, terms: widget.terms, onTap: widget.onCheckout),
+          builder: (context, _) => AnimatedSwitcher(
+            duration: Motion.scaled(context, Motion.sheet),
+            reverseDuration: Motion.scaled(context, Motion.press),
+            switchInCurve: Motion.bounce,
+            switchOutCurve: Motion.snappy,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: SlideTransition(
+                position: Tween<Offset>(begin: const Offset(0, 0.8), end: Offset.zero).animate(anim),
+                child: child,
+              ),
+            ),
+            child: widget.cart.isEmpty
+                ? const SizedBox.shrink(key: ValueKey('cart-bar-empty'))
+                : _CartBar(key: const ValueKey('cart-bar'), cart: widget.cart, accent: widget.accent, terms: widget.terms, onTap: widget.onCheckout),
+          ),
         ),
       ),
     ]);
@@ -221,21 +235,37 @@ class _ItemRow extends StatelessWidget {
             ]),
           ]),
         ),
-        if (qty == 0)
-          _RoundBtn(icon: Icons.add_rounded, label: 'Add ${item.name}', onTap: soldOut ? null : onAdd, accent: accent, filled: true)
-        else
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            _RoundBtn(icon: Icons.remove_rounded, label: 'Remove one ${item.name}', onTap: onMinus, accent: accent, filled: false),
-            SizedBox(width: 32, child: Text('$qty', textAlign: TextAlign.center, style: AppType.mono(size: 16, weight: FontWeight.w700, color: t.ink))),
-            _RoundBtn(icon: Icons.add_rounded, label: 'Add one more ${item.name}', onTap: onAdd, accent: accent, filled: true),
-          ]),
+        AnimatedSwitcher(
+          duration: Motion.scaled(context, Motion.press),
+          switchInCurve: Motion.bounce,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: FadeTransition(opacity: anim, child: child)),
+          child: qty == 0
+              ? _RoundBtn(key: const ValueKey('add'), icon: Icons.add_rounded, label: 'Add ${item.name}', onTap: soldOut ? null : onAdd, accent: accent, filled: true)
+              : Row(key: const ValueKey('stepper'), mainAxisSize: MainAxisSize.min, children: [
+                  _RoundBtn(icon: Icons.remove_rounded, label: 'Remove one ${item.name}', onTap: onMinus, accent: accent, filled: false),
+                  SizedBox(
+                    width: 32,
+                    // The count pops each time it changes, as the demo's stepper does.
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey<int>(qty),
+                      tween: Tween<double>(begin: 1.35, end: 1),
+                      duration: Motion.scaled(context, Motion.press),
+                      curve: Motion.bounce,
+                      builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                      child: Text('$qty', textAlign: TextAlign.center, style: AppType.mono(size: 16, weight: FontWeight.w700, color: t.ink)),
+                    ),
+                  ),
+                  _RoundBtn(icon: Icons.add_rounded, label: 'Add one more ${item.name}', onTap: onAdd, accent: accent, filled: true),
+                ]),
+        ),
       ]),
     );
   }
 }
 
 class _RoundBtn extends StatelessWidget {
-  const _RoundBtn({required this.icon, required this.label, required this.onTap, required this.accent, required this.filled});
+  const _RoundBtn({super.key, required this.icon, required this.label, required this.onTap, required this.accent, required this.filled});
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
@@ -298,7 +328,7 @@ class _CatChip extends StatelessWidget {
 }
 
 class _CartBar extends StatelessWidget {
-  const _CartBar({required this.cart, required this.accent, required this.terms, required this.onTap});
+  const _CartBar({super.key, required this.cart, required this.accent, required this.terms, required this.onTap});
   final CartState cart;
   final Color accent;
   final Terms terms;
@@ -318,7 +348,7 @@ class _CartBar extends StatelessWidget {
           Text('${cart.count} ${cart.count == 1 ? terms.item.toLowerCase() : terms.items.toLowerCase()}',
               style: AppType.sans(size: 14, weight: FontWeight.w700, color: t.onAccent)),
           const Spacer(),
-          Text(formatNairaPrecise(cart.total), style: AppType.mono(size: 17, weight: FontWeight.w700, color: t.onAccent)),
+          OdometerText(value: cart.total, startFrom: cart.total, duration: const Duration(milliseconds: 380), format: formatNairaPrecise, style: AppType.mono(size: 17, weight: FontWeight.w700, color: t.onAccent)),
           const SizedBox(width: AppTokens.s8),
           Icon(Icons.arrow_forward_rounded, size: 20, color: t.onAccent),
         ]),

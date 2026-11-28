@@ -303,7 +303,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           const SizedBox(height: 4),
           Row(children: [
             Expanded(child: Text('Total', style: AppType.sans(size: 15, weight: FontWeight.w700, color: t.ink))),
-            Text(formatNairaPrecise(widget.cart.total), style: AppType.mono(size: 22, weight: FontWeight.w700, color: t.ink)),
+            OdometerText(value: widget.cart.total, startFrom: widget.cart.total, duration: const Duration(milliseconds: 380), format: formatNairaPrecise, style: AppType.mono(size: 22, weight: FontWeight.w700, color: t.ink)),
           ]),
         ]),
       ),

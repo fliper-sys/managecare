@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../design/notify.dart';
+import '../../../design/status_island.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/connectivity_provider.dart';
@@ -140,11 +142,11 @@ Future<void> runRetailPostSale(
             : ownerSent
                 ? 'Owner sale alert email sent'
                 : 'Customer receipt email sent';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
+        notify(context, 'Emails sent', subtitle: text, badge: 'SENT', tone: IslandTone.info);
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sale completed but emails failed: $e')));
+        notify(context, 'Sale saved, emails failed', subtitle: '$e', badge: 'EMAIL', tone: IslandTone.warn);
       }
     }
   }

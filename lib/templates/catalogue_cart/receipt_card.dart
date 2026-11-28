@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../design/app_tokens.dart';
 import '../../design/app_type.dart';
+import '../../design/components/odometer_text.dart';
 import '../../design/format.dart';
 import '../../design/motion.dart';
 import 'cart_models.dart';
@@ -126,7 +127,7 @@ class ReceiptCard extends StatelessWidget {
           ],
           Row(children: [
             Expanded(child: Text(_paidBy(receipt), style: AppType.sans(size: 13, color: t.inkMuted))),
-            Text(formatNairaPrecise(receipt.total), style: AppType.mono(size: 20, weight: FontWeight.w700, color: t.ink)),
+            OdometerText(value: receipt.total, format: formatNairaPrecise, style: AppType.mono(size: 20, weight: FontWeight.w700, color: t.ink)),
           ]),
         ]),
       ),

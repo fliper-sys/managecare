@@ -5,6 +5,8 @@ import '../../../business_profiles/business_profiles.dart';
 import '../../../design/ambient_background.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_type.dart';
+import '../../../design/notify.dart';
+import '../../../design/status_island.dart';
 import '../../../design/components/components.dart';
 import '../../../design/format.dart';
 import '../../../presentation/sales/screens/receipt_detail_screen.dart';
@@ -158,14 +160,13 @@ class _HistoryBodyState extends State<_HistoryBody> {
   Future<void> _syncNow() async {
     final sync = context.read<SyncProvider>();
     final retail = context.read<RetailProvider>();
-    final messenger = ScaffoldMessenger.of(context);
     final result = await sync.syncNow();
     var pump = 0;
     try {
       pump = await retail.syncPendingPumpSales();
     } catch (_) {}
     if (!mounted) return;
-    messenger.showSnackBar(SnackBar(content: Text(pump > 0 ? '$result; $pump pump sale${pump == 1 ? '' : 's'} synced' : result)));
+    notify(context, 'Sync finished', subtitle: pump > 0 ? '$result; $pump pump sale${pump == 1 ? '' : 's'} synced' : result, badge: 'SYNCED', tone: IslandTone.info);
     _reload();
   }
 
@@ -192,10 +193,10 @@ class _HistoryBodyState extends State<_HistoryBody> {
       await context.read<RetailProvider>().deleteSale(s.id, reason: 'Deleted from sales history');
       if (!mounted) return;
       _pager.removeById(s.id);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sale deleted')));
+      notify(context, 'Sale deleted', subtitle: 'Stock restored', badge: 'DONE');
       _loadStats();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not delete sale: $e')));
+      if (mounted) notify(context, 'Could not delete sale', subtitle: '$e', badge: 'FAILED', tone: IslandTone.warn);
     }
   }
 
@@ -501,7 +502,7 @@ class _Stat extends StatelessWidget {
         if (loading)
           const SkeletonBlock(height: 18, width: 70)
         else
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(formatNaira(value), style: AppType.mono(size: 16, weight: FontWeight.w700, color: t.ink))),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: OdometerText(value: value, format: formatNaira, style: AppType.mono(size: 16, weight: FontWeight.w700, color: t.ink))),
       ]),
     );
   }
