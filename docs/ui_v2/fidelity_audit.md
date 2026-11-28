@@ -76,3 +76,12 @@ between screens, chip pop.
   showed it). Add and edit still use the existing `AddProductScreen`.
 - New shared piece `ManageChip`. `_Chip` (history) and `_CatChip` (catalogue) are duplicates of it and should
   be swapped over in a tidy-up.
+- Reports on v2: `RetailReportsScreen` (periods Today, 7 days, This month, custom dates; hero total with
+  change against the previous period of the same length, daily line, count and average; breakdown by payment
+  method, store, and top products). It is the fourth tab and the target of the store-reports route under
+  `UiV2Switch`. Maths is in `report_data.dart` with tests. Limits: counts completed sales only (as the home
+  does); top products appear only if the sales rows carry items; PDF/CSV export stays on the old reports
+  provider and is not on this screen yet; the old per-store report is covered by the Stores breakdown.
+- Bugs of mine fixed on the way: `retail_shell.dart` (pushed in 0fe6157 and 131c152) contained `_ShellBody`
+  twice from a slicing slip, so it would not have compiled; rebuilt. The price editor disposed its text
+  controller while the dialog was still animating out; now disposed after the animation.

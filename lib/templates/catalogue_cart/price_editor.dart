@@ -40,7 +40,8 @@ Future<void> showPriceEditor(BuildContext context, CartState cart, CartLine line
     'reset' => -1,
     _ => null,
   };
-  c.dispose();
+  // The dialog is still animating out; dispose after it has gone.
+  Future<void>.delayed(const Duration(milliseconds: 500), c.dispose);
   if (result == null) return;
   cart.setOverride(line.item.id, result < 0 ? null : result);
 }

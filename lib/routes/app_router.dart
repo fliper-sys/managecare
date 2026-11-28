@@ -99,6 +99,7 @@ import '../presentation/industry_specific/retail/screens/product_management_scre
 import '../presentation/industry_specific/retail/screens/add_product_screen.dart';
 import '../presentation/industry_specific/retail/screens/add_supplier_screen.dart';
 import '../presentation/industry_specific/retail/screens/retail_dashboard.dart';
+import '../features/retail/reports/retail_reports_screen.dart';
 import '../features/retail/shell/retail_shell.dart';
 import '../features/retail/stock/retail_stock_screen.dart';
 import '../features/retail/pos/retail_pos_screen.dart';
@@ -738,7 +739,10 @@ class AppRouter {
         return _buildRoute(const WarehouseReportsScreen());
 
       case Routes.retailStoreReports:
-        return _buildRoute(const StoreReportsScreen());
+        return _buildRoute(UiV2Switch(
+            type: 'retail',
+            v2: (_) => const RetailReportsScreen(),
+            legacy: (_) => const StoreReportsScreen()));
 
       case Routes.retailPromotions:
         return _buildRoute(const PromotionsScreen());
