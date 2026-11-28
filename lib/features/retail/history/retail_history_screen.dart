@@ -6,6 +6,7 @@ import '../../../design/ambient_background.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_type.dart';
 import '../../../design/notify.dart';
+import '../../../design/v2_route.dart';
 import '../../../design/status_island.dart';
 import '../../../design/components/components.dart';
 import '../../../design/format.dart';
@@ -146,8 +147,20 @@ class _HistoryBodyState extends State<_HistoryBody> {
   }
 
   Future<void> _pickRange() async {
+    final t = AppTokens.of(context);
     final picked = await showDateRangePicker(
       context: context,
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: Theme.of(ctx).colorScheme.copyWith(
+                primary: t.brand,
+                onPrimary: t.onBrand,
+                surface: t.surface,
+                onSurface: t.ink,
+              ),
+        ),
+        child: child!,
+      ),
       firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime.now(),
       initialDateRange: _range,
@@ -171,22 +184,20 @@ class _HistoryBodyState extends State<_HistoryBody> {
   }
 
   Future<void> _refund(SaleSummary s) async {
-    final result = await Navigator.of(context).push(MaterialPageRoute<dynamic>(builder: (_) => ReturnRefundScreen(sale: s.raw)));
+    final result = await Navigator.of(context).push(v2Route<dynamic>((_) => ReturnRefundScreen(sale: s.raw)));
     if (result != null && mounted) _reload();
   }
 
   Future<void> _delete(SaleSummary s) async {
     if (s.id.isEmpty) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete sale?'),
-        content: const Text('This will remove the sale from history and restore the sold stock.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
+    final ok = await showManageDialog<bool>(
+      context,
+      title: 'Delete sale?',
+      message: 'This will remove the sale from history and restore the sold stock.',
+      actions: const [
+        DialogAction('Delete', true, destructive: true),
+        DialogAction('Cancel', false),
+      ],
     );
     if (ok != true || !mounted) return;
     try {
@@ -347,18 +358,11 @@ class _HistoryBodyState extends State<_HistoryBody> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, AppTokens.s8),
-              child: TextField(
+              child: ManageField(
+                accent: profile.accent,
+                hint: 'Search reference, customer or product',
+                prefixIcon: Icons.search_rounded,
                 onChanged: (v) => setState(() => _query = v),
-                style: AppType.sans(size: 15, color: t.ink),
-                decoration: InputDecoration(
-                  hintText: 'Search reference, customer or product',
-                  hintStyle: AppType.sans(size: 15, color: t.inkFaint),
-                  prefixIcon: Icon(Icons.search_rounded, color: t.inkMuted),
-                  filled: true,
-                  fillColor: t.raised,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTokens.rControl), borderSide: BorderSide(color: t.line)),
-                ),
               ),
             ),
             Expanded(
@@ -450,7 +454,7 @@ class _SaleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
     return ManageCard(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReceiptDetailScreen(saleData: sale.raw))),
+      onTap: () => Navigator.of(context).push(v2Route<void>((_) => ReceiptDetailScreen(saleData: sale.raw))),
       semanticLabel: '${sale.title}, ${formatNairaPrecise(sale.amount)}, ${sale.status}',
       padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s12, AppTokens.s4, AppTokens.s12),
       child: Row(children: [

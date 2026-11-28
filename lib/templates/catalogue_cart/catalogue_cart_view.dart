@@ -72,25 +72,11 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
           _ModeToggle(cart: widget.cart, accent: widget.accent),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, AppTokens.s8),
-          child: TextField(
+          child: ManageField(
+            accent: widget.accent,
+            hint: 'Search ${widget.terms.items.toLowerCase()}',
+            prefixIcon: Icons.search_rounded,
             onChanged: (v) => setState(() => _query = v),
-            style: AppType.sans(size: 15, color: t.ink),
-            decoration: InputDecoration(
-              hintText: 'Search ${widget.terms.items.toLowerCase()}',
-              hintStyle: AppType.sans(size: 15, color: t.inkFaint),
-              prefixIcon: Icon(Icons.search_rounded, color: t.inkMuted),
-              filled: true,
-              fillColor: t.raised,
-              contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppTokens.rControl),
-                borderSide: BorderSide(color: t.line),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppTokens.rControl),
-                borderSide: BorderSide(color: t.line),
-              ),
-            ),
           ),
         ),
         if (cats.isNotEmpty)

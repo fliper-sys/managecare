@@ -207,20 +207,16 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
 
   Widget _amountField(AppTokens t, String label, TextEditingController c, bool busy) => Padding(
         padding: const EdgeInsets.only(bottom: AppTokens.s8),
-        child: TextField(
+        child: ManageField(
           controller: c,
           enabled: !busy,
+          accent: widget.accent,
+          mono: true,
+          label: label,
+          prefixText: '₦ ',
           onChanged: (_) => setState(() {}),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: const [NairaInputFormatter()],
-          style: AppType.mono(size: 14, color: t.ink),
-          decoration: InputDecoration(
-            labelText: label,
-            prefixText: '₦ ',
-            filled: true,
-            fillColor: t.raised,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTokens.rControl), borderSide: BorderSide(color: t.line)),
-          ),
         ),
       );
 
@@ -311,20 +307,16 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
       Row(children: [
         SizedBox(
           width: 110,
-          child: TextField(
+          child: ManageField(
             controller: _tax,
             enabled: !busy,
+            accent: widget.accent,
+            mono: true,
+            label: 'Tax',
+            suffixText: '%',
             onChanged: (v) => widget.cart.setTaxPercent((double.tryParse(v) ?? 0).clamp(0, 100).toDouble()),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-            style: AppType.mono(size: 14, color: t.ink),
-            decoration: InputDecoration(
-              labelText: 'Tax',
-              suffixText: '%',
-              filled: true,
-              fillColor: t.raised,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTokens.rControl), borderSide: BorderSide(color: t.line)),
-            ),
           ),
         ),
         const SizedBox(width: AppTokens.s8),
@@ -378,17 +370,11 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         const SizedBox(height: AppTokens.s8),
       ],
       if (_picked == null)
-        TextField(
+        ManageField(
           controller: _customer,
           enabled: !busy,
-          style: AppType.sans(size: 14, color: t.ink),
-          decoration: InputDecoration(
-            hintText: '${widget.terms.customer} name (optional), default ${widget.terms.walkIn}',
-            hintStyle: AppType.sans(size: 14, color: t.inkFaint),
-            filled: true,
-            fillColor: t.raised,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTokens.rControl), borderSide: BorderSide(color: t.line)),
-          ),
+          accent: widget.accent,
+          hint: '${widget.terms.customer} name (optional), default ${widget.terms.walkIn}',
         ),
       if (_phase == _Phase.failed) ...[
         const SizedBox(height: AppTokens.s12),
@@ -408,20 +394,16 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     ]);
   }
 
-  Widget _discountField(AppTokens t, bool busy) => TextField(
+  Widget _discountField(AppTokens t, bool busy) => ManageField(
         controller: _discount,
         enabled: !busy,
+        accent: widget.accent,
+        mono: true,
+        label: 'Discount',
+        prefixText: '₦ ',
         onChanged: (v) => widget.cart.setDiscount(parseNaira(v) ?? 0),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: const [NairaInputFormatter()],
-        style: AppType.mono(size: 14, color: t.ink),
-        decoration: InputDecoration(
-          labelText: 'Discount',
-          prefixText: '₦ ',
-          filled: true,
-          fillColor: t.raised,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTokens.rControl), borderSide: BorderSide(color: t.line)),
-        ),
       );
 
   Widget _line(AppTokens t, String k, String v) => Padding(
@@ -482,16 +464,11 @@ class _CustomerListState extends State<_CustomerList> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, AppTokens.s16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(
+        ManageField(
+          accent: widget.accent,
+          hint: 'Search name or phone',
+          prefixIcon: Icons.search_rounded,
           onChanged: (v) => setState(() => _q = v),
-          style: AppType.sans(size: 15, color: t.ink),
-          decoration: InputDecoration(
-            hintText: 'Search name or phone',
-            prefixIcon: Icon(Icons.search_rounded, color: t.inkMuted),
-            filled: true,
-            fillColor: t.raised,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTokens.rControl), borderSide: BorderSide(color: t.line)),
-          ),
         ),
         const SizedBox(height: AppTokens.s8),
         TactilePressable(

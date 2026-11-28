@@ -12,3 +12,5 @@ export 'plan_summary_card.dart';
 export 'quick_actions_grid.dart';
 export 'sparkline_draw.dart';
 export 'swipe_row.dart';
+export 'manage_field.dart';
+export 'manage_dialog.dart';

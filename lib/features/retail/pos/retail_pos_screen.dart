@@ -16,6 +16,7 @@ import '../../../design/ambient_background.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_type.dart';
 import '../../../design/notify.dart';
+import '../../../design/v2_route.dart';
 import '../../../design/status_island.dart';
 import '../../../design/components/components.dart';
 import '../../../providers/auth_provider.dart';
@@ -385,24 +386,25 @@ class _PosBodyState extends State<_PosBody> {
                 IconButton(
                   tooltip: 'Sales history',
                   icon: Icon(Icons.history_rounded, color: t.ink),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RetailHistoryScreen())),
+                  onPressed: () => Navigator.of(context).push(v2Route<void>((_) => const RetailHistoryScreen())),
                 ),
                 IconButton(
                   tooltip: 'Customer tracking',
                   icon: Icon(Icons.people_rounded, color: t.ink),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CustomerTrackingScreen())),
+                  onPressed: () => Navigator.of(context).push(v2Route<void>((_) => const CustomerTrackingScreen())),
                 ),
               ]),
             ),
             if (_handheld)
               Padding(
                 padding: const EdgeInsets.fromLTRB(AppTokens.s16, 0, AppTokens.s16, AppTokens.s8),
-                child: TextField(
+                child: ManageField(
                   controller: _handheldController,
                   focusNode: _handheldFocus,
                   autofocus: true,
-                  style: AppType.sans(size: 15, color: t.ink),
-                  decoration: const InputDecoration(hintText: 'Scan barcode with handheld scanner...'),
+                  accent: profile.accent,
+                  prefixIcon: Icons.qr_code_scanner_rounded,
+                  hint: 'Scan barcode with handheld scanner...',
                   onSubmitted: (v) async {
                     await _onBarcode(v, source: 'handheld', items: items);
                     _handheldController.clear();

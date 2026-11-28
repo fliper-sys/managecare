@@ -48,3 +48,10 @@ between screens, chip pop.
 - Found and fixed: `retail_pos_screen.dart` held three stacked copies of `_PosBodyState` (from an earlier
   editing slip, present in the last pushed commit) and would not have compiled. Rebuilt as one class.
   `test/ui_v2/source_sanity_test.dart` now fails if a v2 file declares a class twice or has unbalanced brackets.
+- Fix 4 done: `ManageField` (raised fill, accent focus ring that eases in, mono for amounts) replaces all 9
+  default TextFields; `showManageDialog` replaces both AlertDialogs (delete sale, price editor); the date range
+  picker takes the token colours. Cart and POS dialogs are tactile, 48 dp buttons.
+- Fix 5 done: `v2Route` (fade, small rise, previous page eases back) replaces every MaterialPageRoute in the
+  v2 Retail screens. Legacy screens opened from v2 (refund form, customer tracking) now enter with it too.
+- Still open: PillTabBar shell (needs approval), reduced-motion checks in six components, 44 px price target,
+  tactile header buttons, device pass.

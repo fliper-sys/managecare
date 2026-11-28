@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../design/components/components.dart';
 import '../../design/format.dart';
 import '../../design/naira_input_formatter.dart';
 import 'cart_models.dart';
@@ -13,30 +14,32 @@ Future<void> showPriceEditor(BuildContext context, CartState cart, CartLine line
   final c = TextEditingController(
     text: const NairaInputFormatter().formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: seed)).text,
   );
-  // -1 means reset to list price, null means cancelled.
-  final result = await showDialog<double?>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('Price for ${line.item.name}'),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('List price ${formatNairaPrecise(list)}'),
-        const SizedBox(height: 8),
-        TextField(
-          controller: c,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: const [NairaInputFormatter()],
-          decoration: const InputDecoration(prefixText: '₦ '),
-          onSubmitted: (_) => Navigator.pop(ctx, parseNaira(c.text)),
-        ),
-      ]),
-      actions: [
-        if (line.overridden) TextButton(onPressed: () => Navigator.pop(ctx, -1), child: const Text('Use list price')),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, parseNaira(c.text)), child: const Text('Save')),
-      ],
+  final choice = await showManageDialog<String>(
+    context,
+    title: 'Price for ${line.item.name}',
+    message: 'List price ${formatNairaPrecise(list)}',
+    body: Builder(
+      builder: (ctx) => ManageField(
+        controller: c,
+        autofocus: true,
+        mono: true,
+        prefixText: '₦ ',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: const [NairaInputFormatter()],
+        onSubmitted: (_) => Navigator.of(ctx).pop('save'),
+      ),
     ),
+    actions: [
+      const DialogAction('Save price', 'save', primary: true),
+      if (line.overridden) const DialogAction('Use list price', 'reset'),
+      const DialogAction('Cancel', 'cancel'),
+    ],
   );
+  final double? result = switch (choice) {
+    'save' => parseNaira(c.text),
+    'reset' => -1,
+    _ => null,
+  };
   c.dispose();
   if (result == null) return;
   cart.setOverride(line.item.id, result < 0 ? null : result);
