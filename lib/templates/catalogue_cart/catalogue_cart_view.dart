@@ -205,7 +205,7 @@ class _ItemRow extends StatelessWidget {
                   onTap: onEditPrice,
                   semanticLabel: 'Edit price of ${item.name}',
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 32),
+                    constraints: const BoxConstraints(minHeight: 44),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Text(formatNairaPrecise(price), style: AppType.mono(size: 13, weight: FontWeight.w700, color: custom ? t.warning : t.ink)),
                       const SizedBox(width: 4),

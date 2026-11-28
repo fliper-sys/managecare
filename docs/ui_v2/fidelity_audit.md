@@ -55,3 +55,8 @@ between screens, chip pop.
   v2 Retail screens. Legacy screens opened from v2 (refund form, customer tracking) now enter with it too.
 - Still open: PillTabBar shell (needs approval), reduced-motion checks in six components, 44 px price target,
   tactile header buttons, device pass.
+- Fix 7 done: `ManageIconButton` (spring press, 48 dp, tooltip as screen reader label) replaces all 9 IconButtons
+  in the v2 Retail screens; the catalogue price edit target is 44 dp high. The reduced-motion gap listed
+  earlier was out of date: every animated component already uses `Motion.scaled`, and the new ones do too.
+  Open: the POS header has six 48 dp buttons, tight on a 360 dp phone (title now ellipsises); consider moving
+  refresh and handheld mode into the scan control.

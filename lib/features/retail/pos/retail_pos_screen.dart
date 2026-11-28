@@ -362,33 +362,33 @@ class _PosBodyState extends State<_PosBody> {
             Padding(
               padding: const EdgeInsets.fromLTRB(AppTokens.s4, AppTokens.s4, AppTokens.s16, 0),
               child: Row(children: [
-                IconButton(
+                ManageIconButton(
                   tooltip: 'Back',
                   icon: Icon(Icons.arrow_back_rounded, color: t.ink),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
-                Expanded(child: Text(profile.terms.newSale, style: AppType.sans(size: 20, weight: FontWeight.w800, color: t.ink))),
-                IconButton(
+                Expanded(child: Text(profile.terms.newSale, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 20, weight: FontWeight.w800, color: t.ink))),
+                ManageIconButton(
                   tooltip: 'Refresh products',
                   icon: Icon(Icons.refresh_rounded, color: t.ink),
                   onPressed: () => context.read<RetailProvider>().loadProducts(storeId: _storeFilter, forceRefresh: true),
                 ),
-                IconButton(
+                ManageIconButton(
                   tooltip: 'Scan barcode',
                   icon: Icon(Icons.qr_code_scanner_rounded, color: t.ink),
                   onPressed: () => _scanWithCamera(items),
                 ),
-                IconButton(
+                ManageIconButton(
                   tooltip: _handheld ? 'Hide handheld scanner field' : 'Handheld scanner mode',
                   icon: Icon(_handheld ? Icons.keyboard : Icons.keyboard_hide, color: t.ink),
                   onPressed: () => setState(() => _handheld = !_handheld),
                 ),
-                IconButton(
+                ManageIconButton(
                   tooltip: 'Sales history',
                   icon: Icon(Icons.history_rounded, color: t.ink),
                   onPressed: () => Navigator.of(context).push(v2Route<void>((_) => const RetailHistoryScreen())),
                 ),
-                IconButton(
+                ManageIconButton(
                   tooltip: 'Customer tracking',
                   icon: Icon(Icons.people_rounded, color: t.ink),
                   onPressed: () => Navigator.of(context).push(v2Route<void>((_) => const CustomerTrackingScreen())),

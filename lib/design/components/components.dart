@@ -14,3 +14,4 @@ export 'sparkline_draw.dart';
 export 'swipe_row.dart';
 export 'manage_field.dart';
 export 'manage_dialog.dart';
+export 'manage_icon_button.dart';

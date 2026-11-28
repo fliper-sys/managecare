@@ -6,6 +6,7 @@ import 'package:business_manager/design/v2_route.dart';
 Widget _app(Widget home) => MaterialApp(home: Scaffold(body: home));
 
 void main() {
+  _iconButtonTests();
   testWidgets('ManageField passes typing through and shows its label', (tester) async {
     String last = '';
     await tester.pumpWidget(_app(ManageField(label: 'Discount', prefixText: '₦ ', onChanged: (v) => last = v)));
@@ -48,5 +49,17 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(find.text('second'), findsOneWidget);
+  });
+}
+
+void _iconButtonTests() {
+  testWidgets('ManageIconButton is at least 48 dp and fires onPressed', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(_app(Center(child: ManageIconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh), onPressed: () => taps++))));
+    final size = tester.getSize(find.byType(ManageIconButton));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+    await tester.tap(find.byType(ManageIconButton));
+    expect(taps, 1);
   });
 }

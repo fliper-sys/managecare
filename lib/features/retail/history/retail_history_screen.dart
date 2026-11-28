@@ -300,10 +300,10 @@ class _HistoryBodyState extends State<_HistoryBody> {
             Padding(
               padding: const EdgeInsets.fromLTRB(AppTokens.s4, AppTokens.s4, AppTokens.s8, 0),
               child: Row(children: [
-                IconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back_rounded, color: t.ink), onPressed: () => Navigator.of(context).maybePop()),
+                ManageIconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back_rounded, color: t.ink), onPressed: () => Navigator.of(context).maybePop()),
                 Expanded(child: Text('Sales history', style: AppType.sans(size: 20, weight: FontWeight.w800, color: t.ink))),
                 Consumer<SyncProvider>(
-                  builder: (context, sync, _) => IconButton(
+                  builder: (context, sync, _) => ManageIconButton(
                     tooltip: sync.hasPendingItems ? 'Upload ${sync.pendingItems} offline sales' : 'Sync',
                     onPressed: sync.isSyncing ? null : _syncNow,
                     icon: sync.isSyncing
@@ -483,7 +483,7 @@ class _SaleRow extends StatelessWidget {
             ]),
           ]),
         ),
-        IconButton(tooltip: 'Actions for ${sale.title}', icon: Icon(Icons.more_vert_rounded, color: t.inkMuted), onPressed: onMore),
+        ManageIconButton(tooltip: 'Actions for ${sale.title}', icon: Icon(Icons.more_vert_rounded, color: t.inkMuted), onPressed: onMore),
       ]),
     );
   }
