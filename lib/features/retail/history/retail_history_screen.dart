@@ -10,14 +10,13 @@ import '../../../design/v2_route.dart';
 import '../../../design/status_island.dart';
 import '../../../design/components/components.dart';
 import '../../../design/format.dart';
-import '../../../presentation/sales/screens/receipt_detail_screen.dart';
-import '../../../presentation/sales/screens/return_refund_screen.dart';
-import '../../../presentation/shared/printing_action_sheet.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/retail_provider.dart';
 import '../../../providers/sync_provider.dart';
-import '../../../services/thermal_printing_service.dart';
 import '../../../shared_features/session/tenant_scope.dart';
+import '../detail/retail_sale_detail_screen.dart';
+import '../refund/retail_refund_screen.dart';
+import 'sale_actions.dart';
 import 'sale_summary.dart';
 import 'sales_pager.dart';
 
@@ -187,8 +186,13 @@ class _HistoryBodyState extends State<_HistoryBody> {
     _reload();
   }
 
+  Future<void> _open(SaleSummary s) async {
+    final changed = await Navigator.of(context).push<bool>(v2Route<bool>((_) => RetailSaleDetailScreen(sale: s.raw)));
+    if (changed == true && mounted) _reload();
+  }
+
   Future<void> _refund(SaleSummary s) async {
-    final result = await Navigator.of(context).push(v2Route<dynamic>((_) => ReturnRefundScreen(sale: s.raw)));
+    final result = await Navigator.of(context).push(v2Route<dynamic>((_) => RetailRefundScreen(sale: s.raw)));
     if (result != null && mounted) _reload();
   }
 
@@ -215,39 +219,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
     }
   }
 
-  Future<void> _print(SaleSummary s) async {
-    final business = context.read<BusinessProvider>().currentBusiness;
-    final items = [
-      for (final raw in (s.raw['items'] as List?) ?? const [])
-        if (raw is Map)
-          {
-            'name': raw['productName'] ?? raw['product_name'] ?? raw['name'] ?? 'Item',
-            'quantity': raw['quantity'] ?? raw['qty'] ?? 1,
-            'price': raw['price'] ?? raw['unitPrice'] ?? raw['unit_price'] ?? 0,
-            'unit': raw['unit'] ?? raw['saleUnit'] ?? 'pcs',
-            'pricingMode': raw['pricingMode'] ?? raw['priceType'],
-          },
-    ];
-    final ref = s.raw['referenceId']?.toString() ?? s.raw['id']?.toString();
-    final text = ThermalPrintingService.createCompleteReceipt(
-      businessName: business?.name ?? 'My Business',
-      paperWidth: 58,
-      items: items,
-      totalAmount: s.amount,
-      paymentMethod: s.raw['paymentMethod'] ?? s.raw['payment_method'] ?? 'Cash',
-      orderId: ref,
-      customerName: s.raw['customerName']?.toString() ?? s.raw['customer']?.toString(),
-    );
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => FractionallySizedBox(
-        heightFactor: 0.88,
-        child: PrintingActionSheet(receiptText: text, businessName: business?.name ?? 'My Business', orderId: ref, saleData: s.raw),
-      ),
-    );
-  }
+  Future<void> _print(SaleSummary s) => showSaleReceiptSheet(context, s.raw, amount: s.amount);
 
   void _actions(SaleSummary s) {
     showManageSheet<void>(
@@ -429,7 +401,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
                 : Padding(padding: const EdgeInsets.all(AppTokens.s16), child: Center(child: CircularProgressIndicator(color: t.brand)));
           }
           final s = rows[i];
-          return StaggerIn(index: i < 8 ? i : 0, child: _SaleRow(sale: s, onMore: () => _actions(s)));
+          return StaggerIn(index: i < 8 ? i : 0, child: _SaleRow(sale: s, onMore: () => _actions(s), onOpen: () => _open(s)));
         },
       ),
     );
@@ -437,9 +409,10 @@ class _HistoryBodyState extends State<_HistoryBody> {
 }
 
 class _SaleRow extends StatelessWidget {
-  const _SaleRow({required this.sale, required this.onMore});
+  const _SaleRow({required this.sale, required this.onMore, required this.onOpen});
   final SaleSummary sale;
   final VoidCallback onMore;
+  final VoidCallback onOpen;
 
   StatusTone get _tone {
     switch (sale.status.toLowerCase()) {
@@ -461,7 +434,7 @@ class _SaleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
     return ManageCard(
-      onTap: () => Navigator.of(context).push(v2Route<void>((_) => ReceiptDetailScreen(saleData: sale.raw))),
+      onTap: onOpen,
       semanticLabel: '${sale.title}, ${formatNairaPrecise(sale.amount)}, ${sale.status}',
       padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s12, AppTokens.s4, AppTokens.s12),
       child: Row(children: [

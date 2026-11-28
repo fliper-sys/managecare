@@ -85,3 +85,6 @@ between screens, chip pop.
 - Bugs of mine fixed on the way: `retail_shell.dart` (pushed in 0fe6157 and 131c152) contained `_ShellBody`
   twice from a slicing slip, so it would not have compiled; rebuilt. The price editor disposed its text
   controller while the dialog was still animating out; now disposed after the animation.
+- Sale detail and refund on v2: `ManageStepper` (new shared stepper), `RetailSaleDetailScreen`,
+  `RetailRefundScreen`; the history list opens the detail and refunds through the new screen, and print/share
+  is one shared function (`showSaleReceiptSheet`). Old `ReceiptDetailScreen` remains for email and PDF.
