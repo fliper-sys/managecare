@@ -60,3 +60,10 @@ between screens, chip pop.
   earlier was out of date: every animated component already uses `Motion.scaled`, and the new ones do too.
   Open: the POS header has six 48 dp buttons, tight on a 360 dp phone (title now ellipsises); consider moving
   refresh and handheld mode into the scan control.
+- Fix 6 done (approved): `RetailShell` puts the demo's `PillTabBar` on retail v2. Home and Sales are tabs
+  (kept alive once opened); the raised centre button opens the POS; Stock and Reports open the existing screens
+  and do not change the tab. Back from Sales returns to Home first. `RetailHistoryScreen(embedded: true)`
+  hides its back button. The retail dashboard route now builds the shell under `UiV2Switch`, so other business
+  types and the old app are unchanged. `PillTabBar`, `GlassSurface` are now on a screen (14 of 15 signature
+  pieces; only the island fires from code paths, not a fixed screen).
+  Not checked: bottom inset on a real device, blur cost of the glass bar on low-end Android.

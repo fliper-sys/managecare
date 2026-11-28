@@ -27,18 +27,22 @@ import 'sales_pager.dart';
 /// offline sales, period totals, delete, refund, print). Sale detail and the
 /// refund form are still the existing screens.
 class RetailHistoryScreen extends StatelessWidget {
-  const RetailHistoryScreen({super.key});
+  const RetailHistoryScreen({super.key, this.embedded = false});
+
+  /// True when shown as a tab of the retail shell: no back button.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final id = context.select<BusinessProvider, String?>((p) => p.currentBusiness?.id);
     if (id == null) return const SizedBox.shrink();
-    return TenantScope(tenantId: id, child: const _HistoryBody());
+    return TenantScope(tenantId: id, child: _HistoryBody(embedded: embedded));
   }
 }
 
 class _HistoryBody extends StatefulWidget {
-  const _HistoryBody();
+  const _HistoryBody({required this.embedded});
+  final bool embedded;
   @override
   State<_HistoryBody> createState() => _HistoryBodyState();
 }
@@ -300,7 +304,10 @@ class _HistoryBodyState extends State<_HistoryBody> {
             Padding(
               padding: const EdgeInsets.fromLTRB(AppTokens.s4, AppTokens.s4, AppTokens.s8, 0),
               child: Row(children: [
-                ManageIconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back_rounded, color: t.ink), onPressed: () => Navigator.of(context).maybePop()),
+                if (widget.embedded)
+                  const SizedBox(width: AppTokens.s12)
+                else
+                  ManageIconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back_rounded, color: t.ink), onPressed: () => Navigator.of(context).maybePop()),
                 Expanded(child: Text('Sales history', style: AppType.sans(size: 20, weight: FontWeight.w800, color: t.ink))),
                 Consumer<SyncProvider>(
                   builder: (context, sync, _) => ManageIconButton(

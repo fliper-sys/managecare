@@ -99,7 +99,7 @@ import '../presentation/industry_specific/retail/screens/product_management_scre
 import '../presentation/industry_specific/retail/screens/add_product_screen.dart';
 import '../presentation/industry_specific/retail/screens/add_supplier_screen.dart';
 import '../presentation/industry_specific/retail/screens/retail_dashboard.dart';
-import '../features/retail/home/retail_home_screen.dart';
+import '../features/retail/shell/retail_shell.dart';
 import '../features/retail/pos/retail_pos_screen.dart';
 import '../features/retail/history/retail_history_screen.dart';
 import '../shared_features/ui_v2.dart';
@@ -696,7 +696,7 @@ class AppRouter {
         // v2 only when flagged (UI_V2) and migrated; otherwise unchanged.
         return _buildRoute(UiV2Switch(
             type: 'retail',
-            v2: (_) => const RetailHomeScreen(),
+            v2: (_) => const RetailShell(),
             legacy: (_) => const RetailDashboard()));
 
       case Routes.bakeryDashboard:
