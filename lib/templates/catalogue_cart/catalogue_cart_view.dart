@@ -86,9 +86,9 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
               children: [
-                _CatChip(label: 'All', selected: _category == null, accent: widget.accent, onTap: () => setState(() => _category = null)),
+                ManageChip(label: 'All', on: _category == null, accent: widget.accent, onTap: () => setState(() => _category = null)),
                 for (final c in cats)
-                  _CatChip(label: c, selected: _category == c, accent: widget.accent, onTap: () => setState(() => _category = c)),
+                  ManageChip(label: c, on: _category == c, accent: widget.accent, onTap: () => setState(() => _category = c)),
               ],
             ),
           ),
@@ -282,37 +282,6 @@ class _RoundBtn extends StatelessWidget {
   }
 }
 
-class _CatChip extends StatelessWidget {
-  const _CatChip({required this.label, required this.selected, required this.accent, required this.onTap});
-  final String label;
-  final bool selected;
-  final Color accent;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppTokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: AppTokens.s8),
-      child: TactilePressable(
-        onTap: onTap,
-        semanticLabel: label,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppTokens.tint(accent) : t.raised,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? accent : t.line),
-          ),
-          child: Text(label, style: AppType.sans(size: 13, weight: FontWeight.w700, color: selected ? t.ink : t.inkMuted)),
-        ),
-      ),
-    );
-  }
-}
-
 class _CartBar extends StatelessWidget {
   const _CartBar({super.key, required this.cart, required this.accent, required this.terms, required this.onTap});
   final CartState cart;
@@ -375,8 +344,8 @@ class _ModeToggle extends StatelessWidget {
         builder: (context, _) => Padding(
           padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, 0),
           child: Row(children: [
-            _CatChip(label: 'Retail', selected: cart.mode == PriceMode.retail, accent: accent, onTap: () => cart.setMode(PriceMode.retail)),
-            _CatChip(label: 'Wholesale', selected: cart.mode == PriceMode.wholesale, accent: accent, onTap: () => cart.setMode(PriceMode.wholesale)),
+            ManageChip(label: 'Retail', on: cart.mode == PriceMode.retail, accent: accent, onTap: () => cart.setMode(PriceMode.retail)),
+            ManageChip(label: 'Wholesale', on: cart.mode == PriceMode.wholesale, accent: accent, onTap: () => cart.setMode(PriceMode.wholesale)),
           ]),
         ),
       );
@@ -399,9 +368,9 @@ class _SessionStrip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
           children: [
             for (var i = 0; i < sessions.length; i++)
-              _CatChip(
+              ManageChip(
                 label: sessions.countAt(i) == 0 ? sessions.labelAt(i) : '${sessions.labelAt(i)} · ${sessions.countAt(i)}',
-                selected: i == sessions.activeIndex,
+                on: i == sessions.activeIndex,
                 accent: accent,
                 onTap: () => sessions.switchTo(i),
               ),

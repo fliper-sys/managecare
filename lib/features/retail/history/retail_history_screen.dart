@@ -342,8 +342,8 @@ class _HistoryBodyState extends State<_HistoryBody> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
                 children: [
-                  for (final f in _filters) _Chip(label: f.$2, on: _filter == f.$1, accent: profile.accent, onTap: () => _setFilter(f.$1)),
-                  _Chip(
+                  for (final f in _filters) ManageChip(label: f.$2, on: _filter == f.$1, accent: profile.accent, onTap: () => _setFilter(f.$1)),
+                  ManageChip(
                     label: _range == null ? 'Dates' : '${_range!.start.day}/${_range!.start.month} - ${_range!.end.day}/${_range!.end.month}',
                     on: _range != null,
                     accent: profile.accent,
@@ -351,7 +351,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
                     onTap: _pickRange,
                   ),
                   if (_range != null)
-                    _Chip(
+                    ManageChip(
                       label: 'Clear dates',
                       on: false,
                       accent: profile.accent,
@@ -515,41 +515,6 @@ class _Stat extends StatelessWidget {
         else
           FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: OdometerText(value: value, format: formatNaira, style: AppType.mono(size: 16, weight: FontWeight.w700, color: t.ink))),
       ]),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.on, required this.accent, required this.onTap, this.icon});
-  final String label;
-  final bool on;
-  final Color accent;
-  final VoidCallback onTap;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppTokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: AppTokens.s8),
-      child: TactilePressable(
-        onTap: onTap,
-        semanticLabel: label,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? AppTokens.tint(accent) : t.raised,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: on ? accent : t.line),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 16, color: t.inkMuted), const SizedBox(width: 6)],
-            Text(label, style: AppType.sans(size: 13, weight: FontWeight.w700, color: on ? t.ink : t.inkMuted)),
-          ]),
-        ),
-      ),
     );
   }
 }
