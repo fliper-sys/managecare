@@ -467,6 +467,13 @@ class WorkerPermissions {
   ) =>
       hasEffectivePermission(role, permissions, 'review_pump_uploads');
 
+  /// Refunding or deleting a sale moves money and stock, so it is limited to
+  /// owners, managers and the full-access admin roles.
+  static bool canRefundOrDeleteSales(String role) {
+    final normalizedRole = normalizeRole(role);
+    return _fullAccessRoles.contains(normalizedRole) || normalizedRole == 'manager';
+  }
+
   static bool canApplyDiscount(String role) {
     final normalizedRole = normalizeRole(role);
     return normalizedRole == 'owner' || normalizedRole == 'manager';

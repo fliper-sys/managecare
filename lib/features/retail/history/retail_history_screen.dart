@@ -10,6 +10,7 @@ import '../../../design/v2_route.dart';
 import '../../../design/status_island.dart';
 import '../../../design/components/components.dart';
 import '../../../design/format.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/retail_provider.dart';
 import '../../../providers/sync_provider.dart';
@@ -17,6 +18,7 @@ import '../../../shared_features/session/tenant_scope.dart';
 import '../detail/retail_sale_detail_screen.dart';
 import '../refund/retail_refund_screen.dart';
 import 'sale_actions.dart';
+import 'sale_permissions.dart';
 import 'sale_summary.dart';
 import 'sales_pager.dart';
 
@@ -192,12 +194,13 @@ class _HistoryBodyState extends State<_HistoryBody> {
   }
 
   Future<void> _refund(SaleSummary s) async {
+    if (!canRefundOrDeleteSales(context.read<AuthProvider>())) return;
     final result = await Navigator.of(context).push(v2Route<dynamic>((_) => RetailRefundScreen(sale: s.raw)));
     if (result != null && mounted) _reload();
   }
 
   Future<void> _delete(SaleSummary s) async {
-    if (s.id.isEmpty) return;
+    if (s.id.isEmpty || !canRefundOrDeleteSales(context.read<AuthProvider>())) return;
     final ok = await showManageDialog<bool>(
       context,
       title: 'Delete sale?',
@@ -222,6 +225,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
   Future<void> _print(SaleSummary s) => showSaleReceiptSheet(context, s.raw, amount: s.amount);
 
   void _actions(SaleSummary s) {
+    final canManage = canRefundOrDeleteSales(context.read<AuthProvider>());
     showManageSheet<void>(
       context,
       title: s.title,
@@ -254,8 +258,14 @@ class _HistoryBodyState extends State<_HistoryBody> {
             action(Icons.print_outlined, 'Print or share', () => _print(s)),
             // A sale can be refunded in parts, so only a fully refunded or
             // not-yet-uploaded sale is blocked, as in the old screen.
-            action(Icons.undo_rounded, 'Refund or return', (s.isRefunded || s.pendingSync) ? null : () => _refund(s)),
-            action(Icons.delete_outline_rounded, 'Delete sale', s.pendingSync ? null : () => _delete(s), danger: true),
+            if (canManage) ...[
+              action(Icons.undo_rounded, 'Refund or return', (s.isRefunded || s.pendingSync) ? null : () => _refund(s)),
+              action(Icons.delete_outline_rounded, 'Delete sale', s.pendingSync ? null : () => _delete(s), danger: true),
+            ] else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16, vertical: AppTokens.s8),
+                child: Text('Refund and delete: $managersOnlyHint', style: AppType.sans(size: 12, color: AppTokens.of(ctx).inkMuted)),
+              ),
           ]),
         );
       },

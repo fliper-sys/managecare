@@ -14,6 +14,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
+import '../history/sale_permissions.dart';
 import '../history/sale_summary.dart';
 import 'refund_math.dart';
 
@@ -95,6 +96,10 @@ class _RefundBodyState extends State<_RefundBody> {
 
   Future<void> _submit() async {
     if (_processing) return;
+    if (!canRefundOrDeleteSales(context.read<AuthProvider>())) {
+      notify(context, 'Not allowed', subtitle: managersOnlyHint, badge: 'ROLE', tone: IslandTone.warn);
+      return;
+    }
     final problem = refundProblem(_sale, _lines, _reason);
     if (problem != null) {
       notify(context, problem, badge: 'CHECK', tone: IslandTone.warn);

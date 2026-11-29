@@ -10,10 +10,12 @@ import '../../../design/components/components.dart';
 import '../../../design/format.dart';
 import '../../../design/v2_route.dart';
 import '../../../presentation/sales/screens/receipt_detail_screen.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../history/sale_actions.dart';
+import '../history/sale_permissions.dart';
 import '../history/sale_summary.dart';
 import '../refund/retail_refund_screen.dart';
 import 'sale_detail_data.dart';
@@ -96,7 +98,8 @@ class _DetailBodyState extends State<_DetailBody> {
     final stores = context.read<RetailProvider>().stores;
     final storeName = d.storeId == null ? null : stores.where((s) => s.id == d.storeId).map((s) => s.name).firstOrNull;
     final pending = _sale['pendingSync'] == true;
-    final canRefund = !d.isFullyRefunded && !pending;
+    final allowed = canRefundOrDeleteSales(context.read<AuthProvider>());
+    final canRefund = allowed && !d.isFullyRefunded && !pending;
 
     final (statusLabel, tone) = switch (d.status.toLowerCase()) {
       'refunded' => ('Refunded', StatusTone.danger),
@@ -192,7 +195,7 @@ class _DetailBodyState extends State<_DetailBody> {
                 Row(children: [
                   Expanded(child: _Action(label: 'Print or share', icon: Icons.print_outlined, onTap: () => showSaleReceiptSheet(context, _sale, amount: d.paid))),
                   const SizedBox(width: AppTokens.s8),
-                  Expanded(child: _Action(label: 'Refund', icon: Icons.undo_rounded, danger: true, onTap: canRefund ? _refund : null)),
+                  Expanded(child: _Action(label: allowed ? 'Refund' : 'Refund (managers only)', icon: Icons.undo_rounded, danger: true, onTap: canRefund ? _refund : null)),
                 ]),
                 const SizedBox(height: AppTokens.s8),
                 TactilePressable(
