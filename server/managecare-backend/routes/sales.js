@@ -520,6 +520,46 @@ module.exports = function(pool) {
       }
     }
 
+    // Credit portion (sell now, pay later). Written in the same transaction
+    // as the sale so it cannot exist without it. The limit is enforced for
+    // live sales only: an offline sale synced later already happened, and
+    // rejecting it would lose a real sale.
+    const creditAmount = Number.parseFloat(body.credit_amount ?? body.creditAmount) || 0;
+    if (creditAmount > 0) {
+      if (!customer_id) {
+        const error = new Error('A credit sale needs a customer');
+        error.statusCode = 400; error.expose = true; throw error;
+      }
+      const cust = await client.query(
+        'SELECT credit_limit FROM customers WHERE id = $1 AND business_id = $2 FOR UPDATE',
+        [customer_id, businessId]
+      );
+      if (cust.rows.length === 0) {
+        const error = new Error('Customer not found');
+        error.statusCode = 400; error.expose = true; throw error;
+      }
+      if (!validCreatedAt) {
+        const owed = await client.query(
+          `SELECT COALESCE(SUM(CASE WHEN entry_type = 'charge' THEN amount ELSE -amount END), 0) AS bal
+           FROM customer_ledger WHERE business_id = $1 AND customer_id = $2`,
+          [businessId, customer_id]
+        );
+        const limit = Number(cust.rows[0].credit_limit) || 0;
+        if (Number(owed.rows[0].bal) + creditAmount > limit + 0.005) {
+          const error = new Error('Credit limit exceeded for this customer');
+          error.statusCode = 409; error.expose = true; throw error;
+        }
+      }
+      await client.query(
+        `INSERT INTO customer_ledger (business_id, customer_id, sale_id, entry_type, amount, due_date, created_by, created_by_name)
+         VALUES ($1, $2, $3, 'charge', $4, $5, $6, $7)
+         ON CONFLICT DO NOTHING`,
+        [businessId, customer_id, sale.id, creditAmount,
+         body.credit_due_date ?? body.creditDueDate ?? null,
+         req.user.id, sale.worker_name || null]
+      );
+    }
+
     // Update customer total purchases
     if (customer_id) {
       await client.query(

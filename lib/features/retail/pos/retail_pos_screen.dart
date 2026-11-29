@@ -6,6 +6,10 @@ import '../../../business_profiles/business_profiles.dart';
 import '../../../core/utils/receipt_utility.dart';
 import '../../../services/receipt_manager.dart';
 import 'retail_invoice.dart';
+import '../credit/credit_math.dart' show creditSplit;
+import '../credit/credit_repository.dart';
+import '../credit/retail_credit_screen.dart';
+import '../history/sale_permissions.dart' show canManageCredit;
 import 'retail_post_sale.dart';
 import 'retail_barcode.dart';
 import '../../../services/barcode_service.dart';
@@ -176,13 +180,26 @@ class _PosBodyState extends State<_PosBody> {
     final tax = cart.taxAmount;
     final discount = cart.discount;
     final overrides = cart.overrides;
-    final split = input.splits.isNotEmpty;
+    final onCredit = input.splits.isEmpty && input.method == PayMethod.credit;
+    final cs = onCredit ? creditSplit(total: total, deposit: input.creditDeposit) : null;
+    final creditAmount = cs?.onCredit ?? 0.0;
+    final mixedCredit = onCredit && cs!.paidNow > 0 && cs.onCredit > 0;
+    // A deposit is taken in cash; the rest is owed.
+    final receiptSplits = mixedCredit
+        ? [PaymentSplit(PayMethod.cash, cs!.paidNow), PaymentSplit(PayMethod.credit, cs.onCredit)]
+        : input.splits;
+    final split = receiptSplits.isNotEmpty;
     final pm = split ? 'Mixed' : _name(input.method!);
     final breakdown = split
-        ? [for (final s in input.splits) {'method': s.method.name, 'amount': s.amount}]
+        ? [for (final s in receiptSplits) {'method': s.method.name, 'amount': s.amount}]
         : [
             {'method': input.method!.name, 'amount': total}
           ];
+    final dueDays = input.creditDueDays;
+    final creditDue = creditAmount > 0 && dueDays != null ? DateTime.now().add(Duration(days: dueDays)) : null;
+    final creditDueText = creditDue == null
+        ? null
+        : '${creditDue.year}-${creditDue.month.toString().padLeft(2, '0')}-${creditDue.day.toString().padLeft(2, '0')}';
     final cartLabel = retail.activeCartLabel;
     final cartId = retail.activeCartId;
     final itemCount = lines.fold<int>(0, (a, l) => a + l.qty);
@@ -212,6 +229,8 @@ class _PosBodyState extends State<_PosBody> {
         customerEmail: input.customerRef?.email,
         workerId: auth.currentUser?.id,
         workerName: auth.currentUser?.fullName,
+        creditAmount: creditAmount,
+        creditDueDate: creditDueText,
       );
     } catch (_) {
       retail.clearCart();
@@ -290,7 +309,7 @@ class _PosBodyState extends State<_PosBody> {
       lines: lines,
       total: total,
       method: split ? null : input.method,
-      splits: input.splits,
+      splits: receiptSplits,
       customer: input.customer,
       queuedOffline: queued,
       tax: tax,
@@ -400,6 +419,13 @@ class _PosBodyState extends State<_PosBody> {
                       label: 'Customer tracking',
                       onTap: () => Navigator.of(context).push(v2Route<void>((_) => const CustomerTrackingScreen())),
                     ),
+                    if (canManageCredit(context.read<AuthProvider>()))
+                      ActionSheetItem(
+                        icon: Icons.account_balance_wallet_rounded,
+                        label: 'Credit',
+                        hint: 'Who owes you, repayments, limits',
+                        onTap: () => Navigator.of(context).push(v2Route<void>((_) => const RetailCreditScreen())),
+                      ),
                   ]),
                 ),
               ]),
@@ -458,6 +484,12 @@ class _PosBodyState extends State<_PosBody> {
                     onComplete: (input) => _complete(cart, input),
                     onReceiptActions: _receiptActions,
                     onInvoice: (input) => createRetailInvoice(context, cart: cart, input: input),
+                    creditLookup: (c) async {
+                      final id = context.read<BusinessProvider>().currentBusiness?.id;
+                      if (id == null) return null;
+                      final s = await CreditRepository(id).standing(c.id);
+                      return CreditView(limit: s.limit, balance: s.balance);
+                    },
                   );
                 },
               )),

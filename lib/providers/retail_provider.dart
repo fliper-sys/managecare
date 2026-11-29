@@ -1815,6 +1815,8 @@ class RetailProvider extends ChangeNotifier {
     String? storeId,
     List<Map<String, dynamic>>? paymentBreakdown,
     Map<String, double>? priceOverrides,
+    double creditAmount = 0,
+    String? creditDueDate,
   }) async {
     if (_businessId == null) return false;
     final activeCartEntries = Map<String, int>.from(_cart);
@@ -1899,6 +1901,8 @@ class RetailProvider extends ChangeNotifier {
         if (customerEmail != null) 'customerEmail': customerEmail,
         if (customerName != null) 'customerName': customerName,
         if (storeId != null && storeId.isNotEmpty) 'storeId': storeId,
+        if (creditAmount > 0) 'creditAmount': creditAmount,
+        if (creditAmount > 0 && creditDueDate != null) 'creditDueDate': creditDueDate,
       };
 
       // Add worker information if provided
@@ -1913,6 +1917,11 @@ class RetailProvider extends ChangeNotifier {
       // "this sale is offline and pending sync" instead of guessing from a
       // failed request later.
       final hasNetwork = await ConnectivityHelper.hasInternetConnection();
+      if (!hasNetwork && creditAmount > 0) {
+        // The server checks the customer's limit, so a credit sale cannot be
+        // saved offline.
+        throw Exception('Credit sales need an internet connection.');
+      }
       if (!hasNetwork) {
         debugPrint('[Checkout] No network detected, saving sale offline');
         return await _saveSaleOffline(

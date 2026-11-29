@@ -49,3 +49,9 @@ Wave 1 Retail (pilot) -> gate -> Wave 2 catalogue and cart -> Wave 3 booking and
 flutter analyze lib/design lib/business_profiles lib/shared_features test/ui_v2
 flutter test test/ui_v2
 ```
+
+## Credit (Retail)
+
+- Backend (`server/managecare-backend`): `migration_082_customer_credit_ledger.sql` adds `customers.credit_limit` and `customer_ledger` (charge, payment, write_off; one charge per sale). `routes/sales.js` writes the credit charge in the sale's transaction when the request carries `credit_amount` (needs a customer; limit enforced for live sales, not for offline syncs that already happened). `routes/credit.js` (`/api/credit/:businessId`): `room/:customerId` for any member (limit and balance only); everything else owners and managers only (debtors, ledger, payments, write-off, limit).
+- App: "On credit" in the checkout sheet shows limit, balance and room, takes an optional cash deposit and a due date, and blocks over-limit sales. Credit sales need a connection (the server checks the limit). Tracker and per-customer ledger are in the POS menu for owners and managers. Maths and tests: `credit_math.dart`, `test/ui_v2/credit_math_test.dart`.
+- Not verified: nothing here has been compiled, analysed or run against the database. Run the migration on a copy first.

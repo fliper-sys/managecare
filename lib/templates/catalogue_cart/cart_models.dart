@@ -433,10 +433,28 @@ class CustomerOption {
   final String? email;
 }
 
+/// A customer's credit limit and what they owe now.
+@immutable
+class CreditView {
+  const CreditView({required this.limit, required this.balance});
+  final double limit;
+  final double balance;
+  double get room => (limit - balance) < 0 ? 0 : limit - balance;
+}
+
+/// Looks up a customer's credit. Returns null when it cannot be checked.
+typedef CreditLookup = Future<CreditView?> Function(CustomerOption customer);
+
 /// What the cashier chose in the checkout sheet.
 @immutable
 class CheckoutInput {
-  const CheckoutInput({required this.method, this.customer, this.splits = const [], this.storeId, this.customerRef});
+  const CheckoutInput({required this.method, this.customer, this.splits = const [], this.storeId, this.customerRef, this.creditDeposit = 0, this.creditDueDays});
+
+  /// For a credit sale: the part paid now. The rest is owed.
+  final double creditDeposit;
+
+  /// For a credit sale: days until the rest is due. Null means no due date.
+  final int? creditDueDays;
 
   /// Set when a saved customer was picked; [customer] then holds their name.
   final CustomerOption? customerRef;

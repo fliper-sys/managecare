@@ -547,6 +547,10 @@ class SalesRepositorySupabase implements SalesRepository {
       'final_amount': (saleData['finalAmount'] ?? saleData['total'] ?? 0),
       'payment_method': saleData['paymentMethod']?.toString() ?? 'Cash',
       if (paymentBreakdown != null) 'payment_breakdown': paymentBreakdown,
+      if ((double.tryParse('${saleData['creditAmount'] ?? 0}') ?? 0) > 0) ...{
+        'credit_amount': saleData['creditAmount'],
+        if (saleData['creditDueDate'] != null) 'credit_due_date': saleData['creditDueDate'],
+      },
       'status': saleData['status']?.toString() ?? 'completed',
       'notes': saleData['notes']?.toString(),
       'created_by': saleData['createdBy']?.toString() ?? '',

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../business_profiles/business_profile.dart';
 import '../../design/app_tokens.dart';
+import '../../features/retail/credit/credit_math.dart' show creditProblem, creditSplit;
 import '../../design/app_type.dart';
 import '../../design/components/components.dart';
 import '../../design/format.dart';
@@ -30,6 +31,7 @@ Future<void> showCheckoutSheet(
   List<CustomerOption> customers = const [],
   Future<void> Function(SaleReceipt receipt)? onReceiptActions,
   Future<void> Function(CheckoutInput input)? onInvoice,
+  CreditLookup? creditLookup,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -48,6 +50,7 @@ Future<void> showCheckoutSheet(
       customers: customers,
       onReceiptActions: onReceiptActions,
       onInvoice: onInvoice,
+      creditLookup: creditLookup,
     ),
   );
 }
@@ -68,7 +71,12 @@ class CheckoutSheet extends StatefulWidget {
     this.customers = const [],
     this.onReceiptActions,
     this.onInvoice,
+    this.creditLookup,
   });
+
+  /// Checks a customer's credit limit. When null, the credit method is a
+  /// plain label and no limit is checked.
+  final CreditLookup? creditLookup;
 
   /// When set, the review step shows "Create invoice": the cart, customer, tax
   /// and discount as chosen so far, without recording a sale.
@@ -93,6 +101,43 @@ class CheckoutSheet extends StatefulWidget {
 class _CheckoutSheetState extends State<CheckoutSheet> {
   _Phase _phase = _Phase.review;
   late PayMethod _method = widget.methods.first;
+  CreditView? _credit;
+  bool _creditLoading = false;
+  int? _dueDays;
+  final _deposit = TextEditingController();
+
+  /// Credit mode: one credit payment, in a flow that can check the limit.
+  bool get _creditMode => !_split && _method == PayMethod.credit && widget.creditLookup != null;
+  double get _creditPart => creditSplit(total: widget.cart.total, deposit: _num(_deposit)).onCredit;
+  String? get _creditProblem {
+    if (!_creditMode) return null;
+    final c = _credit;
+    if (_picked != null && c == null) return _creditLoading ? 'Checking credit…' : 'Could not check credit. Check your connection.';
+    return creditProblem(hasCustomer: _picked != null, amount: _creditPart, room: c?.room ?? 0, limit: c?.limit ?? 0);
+  }
+
+  Future<void> _loadCredit() async {
+    final c = _picked;
+    if (!_creditMode || c == null) {
+      if (mounted) setState(() => _credit = null);
+      return;
+    }
+    setState(() {
+      _creditLoading = true;
+      _credit = null;
+    });
+    CreditView? v;
+    try {
+      v = await widget.creditLookup!(c);
+    } catch (_) {
+      v = null;
+    }
+    if (!mounted || _picked?.id != c.id) return;
+    setState(() {
+      _credit = v;
+      _creditLoading = false;
+    });
+  }
   bool _split = false;
   late String? _storeId = widget.initialStoreId ?? (widget.stores.isEmpty ? null : widget.stores.first.id);
   SaleReceipt? _receipt;
@@ -108,7 +153,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
 
   @override
   void dispose() {
-    for (final c in [_customer, _tax, _discount, _cash, _card, _transfer]) {
+    for (final c in [_customer, _tax, _discount, _cash, _card, _transfer, _deposit]) {
       c.dispose();
     }
     super.dispose();
@@ -127,7 +172,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
   /// A split must add up to the total, to the nearest naira.
   bool get _splitOk => (_splitSum - widget.cart.total).abs() < 1;
 
-  bool get _canSubmit => _phase != _Phase.processing && !widget.cart.isEmpty && (!_split || _splitOk);
+  bool get _canSubmit => _phase != _Phase.processing && !widget.cart.isEmpty && (!_split || _splitOk) && (!_creditMode || _creditProblem == null);
 
   Future<void> _invoice() async {
     final name = _customer.text.trim();
@@ -150,6 +195,8 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         customerRef: _picked,
         splits: _split ? _splits : const [],
         storeId: _storeId,
+        creditDeposit: _creditMode ? creditSplit(total: widget.cart.total, deposit: _num(_deposit)).paidNow : 0,
+        creditDueDays: _creditMode && _creditPart > 0 ? _dueDays : null,
       ));
       widget.cart.clear();
       if (!mounted) return;
@@ -170,8 +217,12 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     );
     if (chosen is CustomerOption) {
       setState(() => _picked = chosen);
+      _loadCredit();
     } else if (chosen == 'walkin') {
-      setState(() => _picked = null);
+      setState(() {
+        _picked = null;
+        _credit = null;
+      });
     }
   }
 
@@ -347,7 +398,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
       ],
       const SizedBox(height: AppTokens.s12),
       Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s8, children: [
-        for (final m in widget.methods) _chip(t, m.label, !_split && m == _method, busy ? null : () => setState(() { _split = false; _method = m; })),
+        for (final m in widget.methods) _chip(t, m.label, !_split && m == _method, busy ? null : () { setState(() { _split = false; _method = m; }); _loadCredit(); }),
         if (widget.allowSplit) _chip(t, 'Split', _split, busy ? null : () => setState(() => _split = true)),
       ]),
       if (_split) ...[
@@ -393,6 +444,10 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           accent: widget.accent,
           hint: '${widget.terms.customer} name (optional), default ${widget.terms.walkIn}',
         ),
+      if (_creditMode) ...[
+        const SizedBox(height: AppTokens.s12),
+        _creditPanel(t, busy),
+      ],
       if (_phase == _Phase.failed) ...[
         const SizedBox(height: AppTokens.s12),
         Container(
@@ -413,6 +468,36 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         _Secondary(label: 'Create invoice', icon: Icons.description_outlined, onTap: widget.cart.isEmpty ? null : _invoice),
       ],
     ]);
+  }
+
+  Widget _creditPanel(AppTokens t, bool busy) {
+    final c = _credit;
+    final problem = _creditProblem;
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.s12),
+      decoration: BoxDecoration(color: t.raised, borderRadius: BorderRadius.circular(AppTokens.rControl), border: Border.all(color: t.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Sell on credit', style: AppType.sans(size: 13, weight: FontWeight.w700, color: t.ink)),
+        const SizedBox(height: AppTokens.s8),
+        if (c != null) ...[
+          _line(t, 'Credit limit', formatNairaPrecise(c.limit)),
+          _line(t, 'Owes now', formatNairaPrecise(c.balance)),
+          _line(t, 'Room left', formatNairaPrecise(c.room)),
+          const SizedBox(height: AppTokens.s8),
+        ],
+        _amountField(t, 'Paid now (optional)', _deposit, busy),
+        _line(t, 'Goes on credit', formatNairaPrecise(_creditPart)),
+        const SizedBox(height: AppTokens.s8),
+        Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s8, children: [
+          for (final d in const <int?>[null, 7, 14, 30])
+            _chip(t, d == null ? 'No due date' : 'Due in $d days', _dueDays == d, busy ? null : () => setState(() => _dueDays = d)),
+        ]),
+        if (problem != null) ...[
+          const SizedBox(height: AppTokens.s8),
+          Text(problem, style: AppType.sans(size: 12, weight: FontWeight.w600, color: t.warning)),
+        ],
+      ]),
+    );
   }
 
   Widget _discountField(AppTokens t, bool busy) => ManageField(
