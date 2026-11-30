@@ -55,3 +55,9 @@ flutter test test/ui_v2
 - Backend (`server/managecare-backend`): `migration_082_customer_credit_ledger.sql` adds `customers.credit_limit` and `customer_ledger` (charge, payment, write_off; one charge per sale). `routes/sales.js` writes the credit charge in the sale's transaction when the request carries `credit_amount` (needs a customer; limit enforced for live sales, not for offline syncs that already happened). `routes/credit.js` (`/api/credit/:businessId`): `room/:customerId` for any member (limit and balance only); everything else owners and managers only (debtors, ledger, payments, write-off, limit).
 - App: "On credit" in the checkout sheet shows limit, balance and room, takes an optional cash deposit and a due date, and blocks over-limit sales. Credit sales need a connection (the server checks the limit). Tracker and per-customer ledger are in the POS menu for owners and managers. Maths and tests: `credit_math.dart`, `test/ui_v2/credit_math_test.dart`.
 - Not verified: nothing here has been compiled, analysed or run against the database. Run the migration on a copy first.
+
+## Invoices, store credit, session guard
+
+- Retail invoices are saved through `POST /api/invoices/:businessId` (backend `invoices` table) instead of Firestore. The tax percent is no longer stored, only the tax amount, because the table has no column for it.
+- Refund "Store credit" is offered only when the sale has a customer who owes at least the refund. It records a ledger payment (method `refund`) and so reduces the debt.
+- `SessionRoute` wraps the owner and retail dashboard routes. It shows the unknown-type screen (with "Continue to dashboard") and, for v2 types only, the expired-plan screen. All other states render the old screen unchanged.

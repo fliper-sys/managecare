@@ -16,6 +16,7 @@ import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../history/sale_permissions.dart';
 import '../history/sale_summary.dart';
+import '../credit/credit_repository.dart';
 import 'refund_math.dart';
 
 /// Retail return and refund on v2. Opens with `Navigator.push` and pops with
@@ -60,6 +61,10 @@ class _RefundBodyState extends State<_RefundBody> {
   String _method = 'original';
   bool _excludeFromTotals = true;
 
+  /// What the sale's customer owes now; null when there is no customer or it
+  /// could not be checked. Store credit takes the refund off this debt.
+  double? _owed;
+
   @override
   void initState() {
     super.initState();
@@ -82,6 +87,14 @@ class _RefundBodyState extends State<_RefundBody> {
         if (fresh != null) _sale = fresh;
       } catch (_) {
         // Keep the copy we were given.
+      }
+    }
+    final cid = (_sale['customerId'] ?? '').toString();
+    if (cid.isNotEmpty) {
+      try {
+        _owed = (await CreditRepository(widget.businessId).standing(cid)).balance;
+      } catch (_) {
+        _owed = null;
       }
     }
     if (!mounted) return;
@@ -107,6 +120,10 @@ class _RefundBodyState extends State<_RefundBody> {
     }
     final picked = _lines.where((l) => l.selected > 0).toList();
     final amount = _amount;
+    if (_method == 'credit' && ((_owed ?? 0) <= 0 || _owed! + 0.005 < amount)) {
+      notify(context, 'Store credit not possible', subtitle: 'The customer owes less than this refund. Pick another method.', badge: 'CHECK', tone: IslandTone.warn);
+      return;
+    }
     final ok = await showManageDialog<bool>(
       context,
       title: 'Refund ${formatNairaPrecise(amount)}?',
@@ -162,6 +179,17 @@ class _RefundBodyState extends State<_RefundBody> {
     }
 
     // From here the refund exists. Never offer a retry.
+    var creditNote = false;
+    if (_method == 'credit') {
+      try {
+        await CreditRepository(widget.businessId).pay(
+          (_sale['customerId'] ?? '').toString(), amount,
+          method: 'refund', note: 'Refund on ${_sale['referenceId'] ?? _sale['id']}', byName: user?.fullName,
+        );
+      } catch (_) {
+        creditNote = true;
+      }
+    }
     final failed = <String>[];
     for (final l in picked) {
       try {
@@ -171,7 +199,9 @@ class _RefundBodyState extends State<_RefundBody> {
       }
     }
     if (!mounted) return;
-    if (failed.isEmpty) {
+    if (creditNote) {
+      notify(context, 'Refund recorded, debt not reduced', subtitle: 'Record ${formatNairaPrecise(amount)} as a payment in Credit', badge: 'CREDIT', tone: IslandTone.warn);
+    } else if (failed.isEmpty) {
       notify(context, 'Refund recorded', subtitle: formatNairaPrecise(amount), badge: 'DONE');
     } else {
       notify(context, 'Refund recorded, stock not restored', subtitle: 'Add back by hand: ${failed.join(', ')}', badge: 'STOCK', tone: IslandTone.warn);
@@ -266,7 +296,16 @@ class _RefundBodyState extends State<_RefundBody> {
                         _heading(t, 'Refund method'),
                         _Choice(title: 'Original payment method', hint: 'Back to how the customer paid', on: _method == 'original', accent: accent, onTap: () => setState(() => _method = 'original')),
                         _Choice(title: 'Cash', hint: 'Hand the money back now', on: _method == 'cash', accent: accent, onTap: () => setState(() => _method = 'cash')),
-                        _Choice(title: 'Store credit', hint: 'Recorded on the return; no balance is kept on the customer yet', on: _method == 'credit', accent: accent, onTap: () => setState(() => _method = 'credit')),
+                        if ((_sale['customerId'] ?? '').toString().isNotEmpty)
+                          _Choice(
+                            title: 'Store credit',
+                            hint: (_owed ?? 0) <= 0
+                                ? 'Only for a customer who owes money. It reduces what they owe'
+                                : (_owed! + 0.005 < amount ? 'Customer owes ${formatNairaPrecise(_owed!)}, less than this refund' : 'Takes ${formatNairaPrecise(amount)} off what the customer owes'),
+                            on: _method == 'credit',
+                            accent: accent,
+                            onTap: (_owed ?? 0) > 0 && _owed! + 0.005 >= amount ? () => setState(() => _method = 'credit') : () {},
+                          ),
                         const SizedBox(height: AppTokens.s8),
                         ManageCard(
                           child: Row(children: [

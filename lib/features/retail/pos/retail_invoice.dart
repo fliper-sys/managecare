@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,6 +13,7 @@ import '../../../design/notify.dart';
 import '../../../design/status_island.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
+import '../../../services/managecare_api_client.dart';
 import '../../../services/pdf_invoice_generator.dart';
 import '../../../services/web_download.dart' as web_download;
 import '../../../templates/catalogue_cart/catalogue_cart.dart';
@@ -88,10 +88,10 @@ Future<void> createRetailInvoice(
 
     var saved = true;
     try {
-      await FirebaseFirestore.instance.collection('businesses').doc(business.id).collection('invoices').add({
+      // Saved on the ManageCare backend (routes/invoices.js), like the rest of
+      // the Retail data. The old flow wrote this to Firestore.
+      await ManagecareApiClient.instance.post('/api/invoices/${business.id}', body: {
         'invoiceNumber': draft.number,
-        'businessId': business.id,
-        'businessName': business.name,
         'status': 'draft',
         'source': 'retail_pos_v2',
         'customerId': customer?.id,
@@ -101,11 +101,8 @@ Future<void> createRetailInvoice(
         'items': draft.items,
         'subtotal': draft.subtotal,
         'tax': draft.tax,
-        'taxPercent': draft.taxPercent,
         'discount': draft.discount,
         'total': draft.total,
-        'createdAt': Timestamp.fromDate(draft.createdAt),
-        'updatedAt': Timestamp.fromDate(draft.createdAt),
         'createdBy': auth.currentUser?.id,
         'createdByName': auth.currentUser?.fullName,
       });

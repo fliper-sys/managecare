@@ -8,6 +8,7 @@ import '../presentation/auth/screens/business_details_screen.dart';
 import '../presentation/auth/screens/forgot_password_screen.dart';
 import '../presentation/auth/screens/restricted_business_screen.dart';
 import '../presentation/auth/screens/subscription_payment_screen.dart';
+import '../shared_features/session/session_route.dart';
 import '../presentation/auth/screens/subscription_status_screen.dart';
 import '../presentation/dashboard/owner/owner_dashboard_screen.dart';
 import '../presentation/dashboard/owner/product_installation_screen.dart';
@@ -309,7 +310,7 @@ class AppRouter {
 
       // Dashboard Routes
       case Routes.ownerDashboard:
-        return _buildRoute(const OwnerDashboardScreen());
+        return _buildRoute(const SessionRoute(child: OwnerDashboardScreen()));
 
       case Routes.workerDashboard:
         return _buildRoute(const WorkerDashboardScreen());
@@ -696,10 +697,11 @@ class AppRouter {
       // Industry Specific Routes - Retail
       case Routes.retailDashboard:
         // v2 only when flagged (UI_V2) and migrated; otherwise unchanged.
-        return _buildRoute(UiV2Switch(
-            type: 'retail',
-            v2: (_) => const RetailShell(),
-            legacy: (_) => const RetailDashboard()));
+        return _buildRoute(SessionRoute(
+            child: UiV2Switch(
+                type: 'retail',
+                v2: (_) => const RetailShell(),
+                legacy: (_) => const RetailDashboard())));
 
       case Routes.bakeryDashboard:
         return _buildRoute(const RetailDashboard.bakery());
