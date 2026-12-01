@@ -9,6 +9,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
+import '../search/spotlight_sheet.dart';
 import 'retail_home_data.dart';
 import 'retail_home_view.dart';
 import 'retail_sales_summary.dart';
@@ -116,7 +117,7 @@ class _RetailHomeBodyState extends State<_RetailHomeBody> {
               }
             },
             onOpenPlan: () => _go(Routes.subscription),
-            onSearch: () => _go(Routes.retailProducts),
+            onSearch: () => showSpotlight(context),
             onNotifications: () => _go(Routes.notifications),
             onRowDone: (id) => setState(() => _done.add(id)),
           ),

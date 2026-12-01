@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../business_profiles/business_profiles.dart';
 import '../../../data/repositories/sales_repository_supabase.dart';
@@ -9,10 +13,13 @@ import '../../../design/app_type.dart';
 import '../../../design/components/components.dart';
 import '../../../design/format.dart';
 import '../../../design/motion.dart';
+import '../../../design/notify.dart';
+import '../../../design/status_island.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../stock/stock_filter.dart' show qtyLabel;
+import 'report_csv.dart';
 import 'report_data.dart';
 
 /// Retail sales report on v2: a period picker, a hero total with the change
@@ -59,6 +66,21 @@ class _ReportsBodyState extends State<_ReportsBody> {
   }
 
   ReportRange get _range => ReportRange.of(_period, DateTime.now(), custom: _custom);
+
+  Future<void> _export() async {
+    final d = _data;
+    if (d == null || d.count == 0) return;
+    try {
+      final name = context.read<BusinessProvider>().currentBusiness?.name ?? '';
+      final dir = await getTemporaryDirectory();
+      String ymd(DateTime x) => '${x.year}${x.month.toString().padLeft(2, '0')}${x.day.toString().padLeft(2, '0')}';
+      final file = File('${dir.path}/sales_${ymd(d.range.start)}_${ymd(d.range.end)}.csv');
+      await file.writeAsString(reportCsv(d, businessName: name));
+      await Share.shareXFiles([XFile(file.path, mimeType: 'text/csv')], subject: 'Sales report');
+    } catch (_) {
+      if (mounted) notify(context, 'Could not export', subtitle: 'Try again in a moment.', badge: 'REPORT', tone: IslandTone.warn);
+    }
+  }
 
   Future<void> _load() async {
     final gen = ++_gen;
@@ -136,6 +158,7 @@ class _ReportsBodyState extends State<_ReportsBody> {
                 else
                   ManageIconButton(tooltip: 'Back', icon: Icon(Icons.arrow_back_rounded, color: t.ink), onPressed: () => Navigator.of(context).maybePop()),
                 Expanded(child: Text('Reports', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 20, weight: FontWeight.w800, color: t.ink))),
+                ManageIconButton(tooltip: 'Export CSV', icon: Icon(Icons.ios_share_rounded, color: t.ink), onPressed: (_data == null || _data!.count == 0) ? null : _export),
                 ManageIconButton(tooltip: 'Refresh report', icon: Icon(Icons.refresh_rounded, color: t.ink), onPressed: _loading ? null : _load),
               ]),
             ),

@@ -61,3 +61,8 @@ flutter test test/ui_v2
 - Retail invoices are saved through `POST /api/invoices/:businessId` (backend `invoices` table) instead of Firestore. The tax percent is no longer stored, only the tax amount, because the table has no column for it.
 - Refund "Store credit" is offered only when the sale has a customer who owes at least the refund. It records a ledger payment (method `refund`) and so reduces the debt.
 - `SessionRoute` wraps the owner and retail dashboard routes. It shows the unknown-type screen (with "Continue to dashboard") and, for v2 types only, the expired-plan screen. All other states render the old screen unchanged.
+
+## Search and export
+
+- Spotlight search (`features/retail/search/`): the Home search button opens one sheet that searches quick actions, products (name, barcode, category) and customers. Credit appears for owners and managers only. Product opens the edit screen, customer opens the credit ledger for managers or customer tracking otherwise. Ranking is pure Dart (`spotlight_data.dart`, tested).
+- Reports export: the share icon in the Reports header builds a CSV (summary, daily, payment methods, stores, top products) with plain numeric amounts, and opens the share sheet. PDF export is still not built.
