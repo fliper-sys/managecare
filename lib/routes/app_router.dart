@@ -14,6 +14,7 @@ import '../features/fuel/pump/fuel_pump_screen.dart';
 import '../features/fuel/stock/fuel_stock_screen.dart';
 import '../features/fuel/review/fuel_review_screen.dart';
 import '../features/fuel/status/fuel_upload_status_screen.dart';
+import '../features/fuel/cash/fuel_cash_screen.dart';
 import '../features/fuel/deposits/fuel_deposits_screen.dart';
 import '../shared_features/session/session_route.dart';
 import '../presentation/auth/screens/subscription_status_screen.dart';
@@ -1140,7 +1141,10 @@ class AppRouter {
             legacy: (_) => const PetroleumBankDepositScreen()));
 
       case Routes.petroleumCashTracking:
-        return _buildRoute(const PetroleumCashTrackingScreen());
+        return _buildRoute(UiV2Switch(
+            type: 'petroleum',
+            v2: (_) => const FuelCashScreen(),
+            legacy: (_) => const PetroleumCashTrackingScreen()));
 
       case '/restaurant/history':
         return _buildRoute(const PendingOrdersAndCheckoutScreen());
