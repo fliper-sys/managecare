@@ -12,6 +12,7 @@ import '../features/fuel/fuel_home_screen.dart';
 import '../features/fuel/history/fuel_history_screen.dart';
 import '../features/fuel/pump/fuel_pump_screen.dart';
 import '../features/fuel/stock/fuel_stock_screen.dart';
+import '../features/fuel/review/fuel_review_screen.dart';
 import '../shared_features/session/session_route.dart';
 import '../presentation/auth/screens/subscription_status_screen.dart';
 import '../presentation/dashboard/owner/owner_dashboard_screen.dart';
@@ -1116,11 +1117,13 @@ class AppRouter {
 
       case Routes.petroleumPumpUploadReview:
         final args = settings.arguments as Map<String, dynamic>?;
-        return _buildRoute(
-          ManagerPumpUploadReviewScreen(
+        return _buildRoute(UiV2Switch(
+          type: 'petroleum',
+          v2: (_) => FuelReviewScreen(initialUploadId: args?['uploadId']?.toString()),
+          legacy: (_) => ManagerPumpUploadReviewScreen(
             initialUploadId: args?['uploadId']?.toString(),
           ),
-        );
+        ));
 
       case Routes.petroleumDeclinedPumpUploads:
         return _buildRoute(const WorkerDeclinedPumpUploadsScreen());
