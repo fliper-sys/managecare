@@ -72,4 +72,25 @@ void main() {
     expect(openingCashDiff(current: 900, previousClose: 1000), -100);
     expect(openingCashDiff(current: 900, previousClose: null), isNull);
   });
+
+  test('offline entries', () {
+    final e = {
+      'queuedId': 'Q1',
+      'queuedAt': '2026-12-02T10:00:00.000Z',
+      'body': {'pump_number': '3', 'product_name': 'PMS', 'opening_volume': 100, 'closing_volume': 160.5, 'total_paid': 5000, 'opening_photo_url': 'u'},
+      'photoPaths': {'closing_photo_url': '/p', 'shift_close_cash_photo_url': ''},
+    };
+    final l = offlineLine(e);
+    expect(l.queuedId, 'Q1');
+    expect(l.pump, '3');
+    expect(l.volume, 60.5);
+    expect(l.paid, 5000);
+    expect(l.photosOnDevice, 1);
+    expect(l.photosMissing, 2);
+    expect(l.queuedAt, isNotNull);
+    final p = offlinePrefill(e);
+    expect(p['queuedId'], 'Q1');
+    expect(p['closingPhotoPath'], '/p');
+    expect(offlineLine({}).queuedId, '');
+  });
 }

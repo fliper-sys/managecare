@@ -123,3 +123,78 @@ String? uploadBlocker({required bool photosOk, required double opening, required
   if (closing <= opening) return 'Closing volume must be greater than opening volume';
   return null;
 }
+
+/// One waiting upload, flattened for a list row.
+@immutable
+class OfflineUploadLine {
+  const OfflineUploadLine({required this.queuedId, required this.pump, required this.product, required this.opening, required this.closing, required this.volume, required this.paid, required this.queuedAt, required this.photosOnDevice, required this.photosMissing});
+  final String queuedId;
+  final String pump;
+  final String product;
+  final double opening, closing, volume, paid;
+  final DateTime? queuedAt;
+
+  /// Photos only on this device (not uploaded yet).
+  final int photosOnDevice;
+
+  /// Photos with neither a link nor a file on this device.
+  final int photosMissing;
+}
+
+const _offlinePhotoFields = ['opening_photo_url', 'closing_photo_url', 'shift_opening_cash_photo_url', 'shift_close_cash_photo_url'];
+
+OfflineUploadLine offlineLine(Map<String, dynamic> entry) {
+  final body = Map<String, dynamic>.from(entry['body'] as Map? ?? const {});
+  final paths = Map<String, dynamic>.from(entry['photoPaths'] as Map? ?? const {});
+  var onDevice = 0, missing = 0;
+  for (final f in _offlinePhotoFields) {
+    final hasUrl = body[f]?.toString().isNotEmpty == true;
+    final hasPath = paths[f]?.toString().isNotEmpty == true;
+    if (!hasUrl && hasPath) {
+      onDevice++;
+    } else if (!hasUrl && !hasPath) {
+      missing++;
+    }
+  }
+  final opening = uploadNum(body['opening_volume']) ?? 0;
+  final closing = uploadNum(body['closing_volume']) ?? 0;
+  return OfflineUploadLine(
+    queuedId: entry['queuedId']?.toString() ?? '',
+    pump: body['pump_number']?.toString() ?? '',
+    product: body['product_name']?.toString() ?? '',
+    opening: opening,
+    closing: closing,
+    volume: uploadNum(body['digital_volume']) ?? meterVolume(opening, closing),
+    paid: uploadNum(body['total_paid']) ?? 0,
+    queuedAt: DateTime.tryParse(entry['queuedAt']?.toString() ?? '')?.toLocal(),
+    photosOnDevice: onDevice,
+    photosMissing: missing,
+  );
+}
+
+/// The map [FuelUploadScreen] takes to edit a waiting upload.
+Map<String, dynamic> offlinePrefill(Map<String, dynamic> entry) {
+  final body = Map<String, dynamic>.from(entry['body'] as Map? ?? const {});
+  final paths = Map<String, dynamic>.from(entry['photoPaths'] as Map? ?? const {});
+  return {
+    'queuedId': entry['queuedId'],
+    'pumpId': body['pump_id'],
+    'pumpNumber': body['pump_number'],
+    'openingVolume': body['opening_volume'],
+    'closingVolume': body['closing_volume'],
+    'analogOpeningVolume': body['analog_opening_volume'],
+    'analogClosingVolume': body['analog_closing_volume'],
+    'shiftOpeningCash': body['shift_opening_cash'],
+    'shiftCloseCash': body['shift_close_cash'],
+    'posAmount': body['pos_amount'],
+    'cashBreakdown': body['cash_breakdown'],
+    'openingPhotoUrl': body['opening_photo_url'],
+    'closingPhotoUrl': body['closing_photo_url'],
+    'shiftOpeningCashPhotoUrl': body['shift_opening_cash_photo_url'],
+    'shiftCloseCashPhotoUrl': body['shift_close_cash_photo_url'],
+    'openingPhotoPath': paths['opening_photo_url'],
+    'closingPhotoPath': paths['closing_photo_url'],
+    'shiftOpeningCashPhotoPath': paths['shift_opening_cash_photo_url'],
+    'shiftCloseCashPhotoPath': paths['shift_close_cash_photo_url'],
+  };
+}

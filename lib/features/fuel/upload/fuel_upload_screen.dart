@@ -24,6 +24,7 @@ import '../../../services/managecare_api_client.dart';
 import '../../../shared_features/active_profile.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../widgets/fuel_kit.dart';
+import 'fuel_offline_uploads_screen.dart';
 import 'upload_math.dart';
 import 'upload_photos.dart';
 import 'upload_submit.dart';
@@ -69,6 +70,7 @@ class _BodyState extends State<_Body> {
   String? _loadedFor;
   double? _prevClosing, _prevAnalog, _prevShiftCash;
   bool _saving = false;
+  int _waiting = 0;
   UploadPhoto? _capturing;
   Timer? _timer;
   Timer? _draftTimer;
@@ -91,7 +93,7 @@ class _BodyState extends State<_Body> {
       if (mounted && !_pumpsLoaded && cached.isNotEmpty) _setPumps(cached);
       _loadPumps();
       _timer = Timer.periodic(_poll, (_) => _loadPumps());
-      _syncQueue();
+      await _syncQueue();
     });
   }
 
@@ -138,6 +140,12 @@ class _BodyState extends State<_Body> {
       final n = await PumpUploadOfflineQueue.sync(widget.businessId);
       if (n > 0 && mounted) notify(context, n == 1 ? '1 offline upload synced' : '$n offline uploads synced', badge: 'SYNCED');
     } catch (_) {}
+    await _countWaiting();
+  }
+
+  Future<void> _countWaiting() async {
+    final n = await PumpUploadOfflineQueue.pendingCount(widget.businessId);
+    if (mounted && n != _waiting) setState(() => _waiting = n);
   }
 
   Future<void> _loadPumps() async {
@@ -355,7 +363,24 @@ class _BodyState extends State<_Body> {
         child: SafeArea(
           child: FuelPage(
             child: Column(children: [
-              const FuelHeader(title: 'Pump volume upload', subtitle: 'Sent to a manager for review'),
+              FuelHeader(
+                title: 'Pump volume upload',
+                subtitle: 'Sent to a manager for review',
+                trailing: [
+                  Badge(
+                    isLabelVisible: _waiting > 0,
+                    label: Text('$_waiting'),
+                    child: ManageIconButton(
+                      tooltip: 'Offline uploads',
+                      icon: Icon(Icons.cloud_off_outlined, color: t.ink),
+                      onPressed: () async {
+                        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FuelOfflineUploadsScreen()));
+                        _countWaiting();
+                      },
+                    ),
+                  ),
+                ],
+              ),
               Expanded(
                 child: !_pumpsLoaded
                     ? const FuelListSkeleton()
