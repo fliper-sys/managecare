@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared_features/active_profile.dart';
 import 'package:provider/provider.dart';
 
 import '../../../business_profiles/business_profiles.dart';
@@ -112,7 +113,7 @@ class _StockBodyState extends State<_StockBody> {
   @override
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
-    final profile = BusinessProfiles.forType('retail')!;
+    final profile = activeProfile(context);
     final retail = context.watch<RetailProvider>();
     final all = _entries(retail);
     final counts = countStock(all);

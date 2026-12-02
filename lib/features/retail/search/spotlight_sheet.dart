@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared_features/active_profile.dart';
 import 'package:provider/provider.dart';
 
 import '../../../business_profiles/business_profiles.dart';
@@ -104,7 +105,7 @@ class _SpotlightBodyState extends State<_SpotlightBody> {
   @override
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
-    final accent = BusinessProfiles.forType('retail')!.accent;
+    final accent = activeProfile(context).accent;
     final results = spotlightSearch(_q, widget.items);
     final height = MediaQuery.of(context).size.height * 0.6;
     return Padding(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared_features/active_profile.dart';
 import 'package:provider/provider.dart';
 
 import '../../../business_profiles/business_profiles.dart';
@@ -275,7 +276,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
   @override
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
-    final profile = BusinessProfiles.forType('retail')!;
+    final profile = activeProfile(context);
     final retail = context.read<RetailProvider>();
 
     return Scaffold(

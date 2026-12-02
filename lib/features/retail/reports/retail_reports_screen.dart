@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../../shared_features/active_profile.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -143,7 +144,7 @@ class _ReportsBodyState extends State<_ReportsBody> {
   @override
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
-    final profile = BusinessProfiles.forType('retail')!;
+    final profile = activeProfile(context);
     final accent = profile.accent;
     return Scaffold(
       body: AmbientBackground(

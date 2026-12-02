@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared_features/active_profile.dart';
 import 'package:provider/provider.dart';
 
 import '../../../business_profiles/business_profiles.dart';
@@ -94,7 +95,7 @@ class _RetailHomeBodyState extends State<_RetailHomeBody> {
     final retail = context.watch<RetailProvider>();
     final name = context.watch<AuthProvider>().currentUser?.fullName ?? '';
     if (bp.currentBusiness == null) return const SizedBox.shrink();
-    final profile = BusinessProfiles.forType('retail')!;
+    final profile = activeProfile(context);
 
     return Scaffold(
       body: AmbientBackground(

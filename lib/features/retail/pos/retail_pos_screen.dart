@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared_features/active_profile.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -341,7 +342,7 @@ class _PosBodyState extends State<_PosBody> {
         'barcode': b,
         'productId': item.id,
         'productName': item.name,
-        'business_type': 'retail',
+        'business_type': context.read<BusinessProvider>().currentBusiness?.businessType ?? 'retail',
         'source': source,
         'matchType': (item.barcode ?? '').trim() == b ? 'exact' : 'fuzzy',
       });
@@ -369,7 +370,7 @@ class _PosBodyState extends State<_PosBody> {
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
     final retail = context.watch<RetailProvider>();
-    final profile = BusinessProfiles.forType('retail')!;
+    final profile = activeProfile(context);
     final items = _items(retail);
     final customers = context.watch<CustomerProvider>().customers;
     WidgetsBinding.instance.addPostFrameCallback((_) => _restoreOnce(items));

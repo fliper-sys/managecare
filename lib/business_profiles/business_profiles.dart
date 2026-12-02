@@ -1,7 +1,9 @@
+import 'bakery_profile.dart';
 import 'business_profile.dart';
 import 'fuel_profile.dart';
 import 'retail_profile.dart';
 
+export 'bakery_profile.dart';
 export 'business_profile.dart';
 export 'fuel_profile.dart';
 export 'retail_profile.dart';
@@ -14,6 +16,7 @@ class BusinessProfiles {
 
   static const Map<String, BusinessProfile> _migrated = {
     'retail': retailProfile,
+    'bakery': bakeryProfile,
     'petroleum': petroleumProfile,
     'gas': gasProfile,
   };

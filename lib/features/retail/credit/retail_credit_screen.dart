@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared_features/active_profile.dart';
 import 'package:provider/provider.dart';
 
 import '../../../business_profiles/business_profiles.dart';
@@ -85,7 +86,7 @@ class _CreditBodyState extends State<_CreditBody> {
   @override
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
-    final accent = BusinessProfiles.forType('retail')!.accent;
+    final accent = activeProfile(context).accent;
     final allowed = canManageCredit(context.read<AuthProvider>());
     final owing = _rows.where((r) => r.balance > 0.005).toList();
     final total = owing.fold<double>(0, (a, r) => a + r.balance);

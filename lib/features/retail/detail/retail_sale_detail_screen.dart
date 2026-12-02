@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared_features/active_profile.dart';
 import 'package:provider/provider.dart';
 
 import '../../../business_profiles/business_profiles.dart';
@@ -90,7 +91,7 @@ class _DetailBodyState extends State<_DetailBody> {
   @override
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
-    final profile = BusinessProfiles.forType('retail')!;
+    final profile = activeProfile(context);
     final accent = profile.accent;
     final d = SaleDetail.fromMap(_sale);
     final summary = SaleSummary.fromMap(_sale, index: 0);

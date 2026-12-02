@@ -70,3 +70,7 @@ flutter test test/ui_v2
 ## Fuel stations (petroleum and gas)
 
 Both types share `lib/features/fuel/`: `fuel_ops.dart` (role-aware operations list), `fuel_home_data.dart`, `fuel_home_view.dart` (pure view) and `fuel_home_screen.dart` (providers, metrics, upload counts). The router's `Routes.gasDashboard` and `Routes.petroleumDashboard` use `UiV2Switch`, so enable with `--dart-define=UI_V2=petroleum,gas`. Gas plants do not get upload review, upload status, bank deposits or cash tracking. Pump operators see pump tools and their declined uploads. Operation screens behind the tiles are still the old ones.
+
+## Bakery
+
+Bakery runs on the same catalogue and cart screens as retail. `lib/business_profiles/bakery_profile.dart` carries its words, accent and quick actions. The shared screens in `lib/features/retail/` now read `activeProfile(context)` (`lib/shared_features/active_profile.dart`) instead of naming retail. In the router, `_catalogueSwitch` gates retail and bakery separately, so `--dart-define=UI_V2=bakery` moves only bakeries. The old bakery dashboard, outlets, resupply, baker performance and procurement screens are unchanged and reached from the v2 menu routes. Bakery-specific v2 screens (resupply, baker assignments, batch freshness) are not built yet.

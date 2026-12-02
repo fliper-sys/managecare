@@ -14,6 +14,17 @@ void main() {
     expect(p.can(Capability.expiryTracking), isFalse);
   });
 
+  test('bakery shares the retail template and tracks freshness', () {
+    final p = BusinessProfiles.forType('Bakery')!;
+    expect(p.template, ScreenTemplate.catalogueCart);
+    expect(p.wave, 2);
+    expect(p.can(Capability.expiryTracking), isTrue);
+    expect(p.can(Capability.wholesalePricing), isFalse);
+    expect(p.terms.item, 'Item');
+    final ids = p.quickActions.map((a) => a.id).toList();
+    expect(ids.toSet().length, ids.length);
+  });
+
   test('quick action ids are unique', () {
     final ids = retailProfile.quickActions.map((a) => a.id).toList();
     expect(ids.toSet().length, ids.length);

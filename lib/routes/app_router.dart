@@ -324,8 +324,7 @@ class AppRouter {
         return _buildRoute(const BakerySalesScreen());
 
       case Routes.salesHistory:
-        return _buildRoute(UiV2Switch(
-            type: 'retail',
+        return _buildRoute(_catalogueSwitch(
             v2: (_) => const RetailHistoryScreen(),
             legacy: (_) => const SalesHistoryScreen()));
 
@@ -699,20 +698,21 @@ class AppRouter {
       case Routes.retailDashboard:
         // v2 only when flagged (UI_V2) and migrated; otherwise unchanged.
         return _buildRoute(SessionRoute(
-            child: UiV2Switch(
-                type: 'retail',
+            child: _catalogueSwitch(
                 v2: (_) => const RetailShell(),
                 legacy: (_) => const RetailDashboard())));
 
       case Routes.bakeryDashboard:
-        return _buildRoute(const RetailDashboard.bakery());
+        return _buildRoute(SessionRoute(
+            child: _catalogueSwitch(
+                v2: (_) => const RetailShell(),
+                legacy: (_) => const RetailDashboard.bakery())));
 
       case Routes.wholesaleDashboard:
         return _buildRoute(const WarehouseDashboardScreen());
 
       case Routes.retailPos:
-        return _buildRoute(UiV2Switch(
-            type: 'retail',
+        return _buildRoute(_catalogueSwitch(
             v2: (_) => const RetailPosScreen(),
             legacy: (_) => const PosScreen()));
 
@@ -742,8 +742,7 @@ class AppRouter {
         return _buildRoute(const WarehouseReportsScreen());
 
       case Routes.retailStoreReports:
-        return _buildRoute(UiV2Switch(
-            type: 'retail',
+        return _buildRoute(_catalogueSwitch(
             v2: (_) => const RetailReportsScreen(),
             legacy: (_) => const StoreReportsScreen()));
 
@@ -754,8 +753,7 @@ class AppRouter {
         return _buildRoute(const WholesaleOrdersScreen());
 
       case Routes.retailProducts:
-        return _buildRoute(UiV2Switch(
-            type: 'retail',
+        return _buildRoute(_catalogueSwitch(
             v2: (_) => const RetailStockScreen(),
             legacy: (_) => const ProductManagementScreen()));
 
@@ -1196,6 +1194,16 @@ class AppRouter {
           ),
         );
     }
+  }
+
+  /// Retail and bakery share the catalogue and cart screens. Each type is
+  /// gated on its own: a type that is not on v2 keeps the old screen.
+  Widget _catalogueSwitch({required WidgetBuilder v2, required WidgetBuilder legacy}) {
+    return UiV2Switch(
+      type: 'retail',
+      v2: v2,
+      legacy: (_) => UiV2Switch(type: 'bakery', v2: v2, legacy: legacy),
+    );
   }
 
   MaterialPageRoute _buildRoute(Widget page) {
