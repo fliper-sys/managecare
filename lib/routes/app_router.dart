@@ -10,6 +10,7 @@ import '../presentation/auth/screens/restricted_business_screen.dart';
 import '../presentation/auth/screens/subscription_payment_screen.dart';
 import '../features/fuel/fuel_home_screen.dart';
 import '../features/fuel/history/fuel_history_screen.dart';
+import '../features/fuel/pump/fuel_pump_screen.dart';
 import '../shared_features/session/session_route.dart';
 import '../presentation/auth/screens/subscription_status_screen.dart';
 import '../presentation/dashboard/owner/owner_dashboard_screen.dart';
@@ -1048,7 +1049,9 @@ class AppRouter {
         ));
 
       case Routes.gasPump:
-        return _buildRoute(const GasPumpScreen());
+        return _buildRoute(_fuelSwitch(
+            v2: (_) => const FuelPumpScreen(),
+            legacy: (_) => const GasPumpScreen()));
 
       case Routes.gasStock:
         return _buildRoute(const GasStockScreen());
@@ -1080,7 +1083,9 @@ class AppRouter {
         ));
 
       case Routes.petroleumPump:
-        return _buildRoute(const GasPumpScreen());
+        return _buildRoute(_fuelSwitch(
+            v2: (_) => const FuelPumpScreen(),
+            legacy: (_) => const GasPumpScreen()));
 
       case Routes.petroleumStock:
         return _buildRoute(const GasStockScreen());
