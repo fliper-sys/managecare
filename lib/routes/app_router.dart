@@ -8,6 +8,7 @@ import '../presentation/auth/screens/business_details_screen.dart';
 import '../presentation/auth/screens/forgot_password_screen.dart';
 import '../presentation/auth/screens/restricted_business_screen.dart';
 import '../presentation/auth/screens/subscription_payment_screen.dart';
+import '../features/fuel/fuel_home_screen.dart';
 import '../shared_features/session/session_route.dart';
 import '../presentation/auth/screens/subscription_status_screen.dart';
 import '../presentation/dashboard/owner/owner_dashboard_screen.dart';
@@ -1041,9 +1042,11 @@ class AppRouter {
         return _buildRoute(const KitchenOrdersScreen());
 
       case Routes.gasDashboard:
-        return _buildRoute(
-          const GasDashboardScreen(mode: FuelStationMode.gas),
-        );
+        return _buildRoute(UiV2Switch(
+          type: 'gas',
+          v2: (_) => const FuelHomeScreen(mode: FuelStationMode.gas),
+          legacy: (_) => const GasDashboardScreen(mode: FuelStationMode.gas),
+        ));
 
       case Routes.gasPump:
         return _buildRoute(const GasPumpScreen());
@@ -1069,9 +1072,11 @@ class AppRouter {
         return _buildRoute(const PumpUploadHistoryScreen());
 
       case Routes.petroleumDashboard:
-        return _buildRoute(
-          const GasDashboardScreen(mode: FuelStationMode.petroleum),
-        );
+        return _buildRoute(UiV2Switch(
+          type: 'petroleum',
+          v2: (_) => const FuelHomeScreen(mode: FuelStationMode.petroleum),
+          legacy: (_) => const GasDashboardScreen(mode: FuelStationMode.petroleum),
+        ));
 
       case Routes.petroleumPump:
         return _buildRoute(const GasPumpScreen());

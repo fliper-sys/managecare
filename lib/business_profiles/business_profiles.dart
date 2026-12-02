@@ -1,7 +1,9 @@
 import 'business_profile.dart';
+import 'fuel_profile.dart';
 import 'retail_profile.dart';
 
 export 'business_profile.dart';
+export 'fuel_profile.dart';
 export 'retail_profile.dart';
 
 /// Registry of migrated business types. A type is added here when its wave
@@ -12,6 +14,8 @@ class BusinessProfiles {
 
   static const Map<String, BusinessProfile> _migrated = {
     'retail': retailProfile,
+    'petroleum': petroleumProfile,
+    'gas': gasProfile,
   };
 
   static BusinessProfile? forType(String businessType) =>

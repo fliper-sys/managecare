@@ -22,6 +22,8 @@ void main() {
   test('lookup ignores case and spaces, and unknown types return null', () {
     expect(BusinessProfiles.forType('  RETAIL '), isNotNull);
     expect(BusinessProfiles.forType('pharmacy'), isNull);
+    expect(BusinessProfiles.forType('Petroleum')?.wave, 2);
+    expect(BusinessProfiles.forType('gas')?.planFamily, PlanFamily.fuel);
     expect(BusinessProfiles.forType(''), isNull);
   });
 

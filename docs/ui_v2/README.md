@@ -66,3 +66,7 @@ flutter test test/ui_v2
 
 - Spotlight search (`features/retail/search/`): the Home search button opens one sheet that searches quick actions, products (name, barcode, category) and customers. Credit appears for owners and managers only. Product opens the edit screen, customer opens the credit ledger for managers or customer tracking otherwise. Ranking is pure Dart (`spotlight_data.dart`, tested).
 - Reports export: the share icon in the Reports header builds a CSV (summary, daily, payment methods, stores, top products) with plain numeric amounts, and opens the share sheet. PDF export is still not built.
+
+## Fuel stations (petroleum and gas)
+
+Both types share `lib/features/fuel/`: `fuel_ops.dart` (role-aware operations list), `fuel_home_data.dart`, `fuel_home_view.dart` (pure view) and `fuel_home_screen.dart` (providers, metrics, upload counts). The router's `Routes.gasDashboard` and `Routes.petroleumDashboard` use `UiV2Switch`, so enable with `--dart-define=UI_V2=petroleum,gas`. Gas plants do not get upload review, upload status, bank deposits or cash tracking. Pump operators see pump tools and their declined uploads. Operation screens behind the tiles are still the old ones.
