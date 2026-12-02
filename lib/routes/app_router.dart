@@ -9,6 +9,7 @@ import '../presentation/auth/screens/forgot_password_screen.dart';
 import '../presentation/auth/screens/restricted_business_screen.dart';
 import '../presentation/auth/screens/subscription_payment_screen.dart';
 import '../features/fuel/fuel_home_screen.dart';
+import '../features/fuel/history/fuel_history_screen.dart';
 import '../shared_features/session/session_route.dart';
 import '../presentation/auth/screens/subscription_status_screen.dart';
 import '../presentation/dashboard/owner/owner_dashboard_screen.dart';
@@ -1053,7 +1054,9 @@ class AppRouter {
         return _buildRoute(const GasStockScreen());
 
       case Routes.gasSalesHistory:
-        return _buildRoute(const GasSalesHistoryScreen());
+        return _buildRoute(_fuelSwitch(
+            v2: (_) => const FuelHistoryScreen(),
+            legacy: (_) => const GasSalesHistoryScreen()));
 
       case Routes.gasPumpConfiguration:
         return _buildRoute(const PumpConfigurationScreen());
@@ -1083,7 +1086,9 @@ class AppRouter {
         return _buildRoute(const GasStockScreen());
 
       case Routes.petroleumSalesHistory:
-        return _buildRoute(const GasSalesHistoryScreen());
+        return _buildRoute(_fuelSwitch(
+            v2: (_) => const FuelHistoryScreen(),
+            legacy: (_) => const GasSalesHistoryScreen()));
 
       case Routes.petroleumPumpConfiguration:
         return _buildRoute(const PumpConfigurationScreen());
@@ -1194,6 +1199,15 @@ class AppRouter {
           ),
         );
     }
+  }
+
+  /// Petroleum and gas share the fuel screens, each gated on its own type.
+  Widget _fuelSwitch({required WidgetBuilder v2, required WidgetBuilder legacy}) {
+    return UiV2Switch(
+      type: 'petroleum',
+      v2: v2,
+      legacy: (_) => UiV2Switch(type: 'gas', v2: v2, legacy: legacy),
+    );
   }
 
   /// Retail and bakery share the catalogue and cart screens. Each type is

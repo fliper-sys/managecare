@@ -7,6 +7,7 @@ import '../../design/components/components.dart';
 import '../../design/format.dart';
 import 'fuel_home_data.dart';
 import 'fuel_ops.dart';
+import 'widgets/fuel_kit.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -65,9 +66,12 @@ class FuelHomeView extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       color: accent,
-      child: ListView(
+      child: LayoutBuilder(builder: (context, box) {
+        // On wide screens the column is centred and capped.
+        final side = box.maxWidth > fuelMaxContentWidth ? (box.maxWidth - fuelMaxContentWidth) / 2 : 0.0;
+        return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, AppTokens.s32),
+        padding: EdgeInsets.fromLTRB(AppTokens.s16 + side, AppTokens.s8, AppTokens.s16 + side, AppTokens.s32),
         children: [
           stag(Row(children: [
             Expanded(
@@ -129,7 +133,8 @@ class FuelHomeView extends StatelessWidget {
           const SizedBox(height: AppTokens.s8),
           stag(LayoutBuilder(builder: (context, c) {
             const gap = AppTokens.s8;
-            final w = (c.maxWidth - gap) / 2;
+            final cols = fuelColumns(c.maxWidth);
+            final w = (c.maxWidth - gap * (cols - 1)) / cols;
             return Wrap(spacing: gap, runSpacing: gap, children: [
               for (final op in ops) SizedBox(width: w, child: _OpTile(op: op, accent: accent, onTap: () => onOp(op))),
             ]);
@@ -167,7 +172,8 @@ class FuelHomeView extends StatelessWidget {
                 )),
               ),
         ],
-      ),
+      );
+      }),
     );
   }
 }

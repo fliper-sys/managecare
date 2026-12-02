@@ -74,3 +74,9 @@ Both types share `lib/features/fuel/`: `fuel_ops.dart` (role-aware operations li
 ## Bakery
 
 Bakery runs on the same catalogue and cart screens as retail. `lib/business_profiles/bakery_profile.dart` carries its words, accent and quick actions. The shared screens in `lib/features/retail/` now read `activeProfile(context)` (`lib/shared_features/active_profile.dart`) instead of naming retail. In the router, `_catalogueSwitch` gates retail and bakery separately, so `--dart-define=UI_V2=bakery` moves only bakeries. The old bakery dashboard, outlets, resupply, baker performance and procurement screens are unchanged and reached from the v2 menu routes. Bakery-specific v2 screens (resupply, baker assignments, batch freshness) are not built yet.
+
+### Fuel screens behind the tiles (in progress)
+
+Shared pieces live in `lib/features/fuel/widgets/fuel_kit.dart` (header, stat tile, segments, empty state, skeleton, `FuelPage` width cap, `fuelColumns`). Layout rules: content is capped at 720 dp and centred on wide screens, tiles go 2/3/4 columns by width, lists are lazy builders, rows are parsed once when data arrives, and secondary tabs only poll while visible. Colours come from tokens, so light and dark follow the theme.
+
+Done: Fuel sales history (`features/fuel/history/`). Still old: pump sale, fuel stock, pump upload, upload history, upload review, upload status, pump config, bank deposits, cash tracking.
