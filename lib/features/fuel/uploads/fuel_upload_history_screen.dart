@@ -12,7 +12,6 @@ import '../../../design/components/components.dart';
 import '../../../design/format.dart';
 import '../../../design/notify.dart';
 import '../../../design/status_island.dart';
-import '../../../presentation/industry_specific/gas/screens/disputed_pump_uploads_screen.dart';
 import '../../../presentation/industry_specific/gas/screens/petroleum_badge_context.dart';
 import '../../../presentation/industry_specific/gas/utils/pump_config_cache.dart';
 import '../../../presentation/industry_specific/gas/utils/pump_row_mapper.dart';
@@ -27,6 +26,7 @@ import '../history/fuel_history_data.dart';
 import '../upload/fuel_offline_uploads_screen.dart';
 import '../upload/upload_math.dart';
 import '../widgets/fuel_kit.dart';
+import 'fuel_disputed_uploads_screen.dart';
 import 'upload_history_math.dart';
 
 /// Pump upload history on v2. Same reads, filters and actions as the old
@@ -300,7 +300,7 @@ class _BodyState extends State<_Body> {
                     ManageIconButton(
                       tooltip: 'Disputed uploads',
                       icon: Icon(Icons.flag_outlined, color: t.ink),
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DisputedPumpUploadsScreen())),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FuelDisputedUploadsScreen())),
                     ),
                 ],
               ),
