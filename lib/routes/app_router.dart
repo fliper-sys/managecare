@@ -16,6 +16,7 @@ import '../features/fuel/review/fuel_review_screen.dart';
 import '../features/fuel/status/fuel_upload_status_screen.dart';
 import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
+import '../features/fuel/uploads/fuel_upload_history_screen.dart';
 import '../features/fuel/cash/fuel_cash_screen.dart';
 import '../features/fuel/deposits/fuel_deposits_screen.dart';
 import '../shared_features/session/session_route.dart';
@@ -1085,7 +1086,9 @@ class AppRouter {
             legacy: (_) => PumpDailyUploadScreen(prefillUpload: prefill)));
 
       case Routes.gasPumpUploadHistory:
-        return _buildRoute(const PumpUploadHistoryScreen());
+        return _buildRoute(_fuelSwitch(
+            v2: (_) => const FuelUploadHistoryScreen(),
+            legacy: (_) => const PumpUploadHistoryScreen()));
 
       case Routes.petroleumDashboard:
         return _buildRoute(UiV2Switch(
@@ -1124,7 +1127,9 @@ class AppRouter {
             legacy: (_) => PumpDailyUploadScreen(prefillUpload: prefill)));
 
       case Routes.petroleumPumpUploadHistory:
-        return _buildRoute(const PumpUploadHistoryScreen());
+        return _buildRoute(_fuelSwitch(
+            v2: (_) => const FuelUploadHistoryScreen(),
+            legacy: (_) => const PumpUploadHistoryScreen()));
 
       case Routes.petroleumPumpUploadReview:
         final args = settings.arguments as Map<String, dynamic>?;
