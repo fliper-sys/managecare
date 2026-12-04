@@ -16,6 +16,7 @@ import '../features/fuel/review/fuel_review_screen.dart';
 import '../features/fuel/status/fuel_upload_status_screen.dart';
 import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
+import '../features/inventory/expiry_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/inventory/low_stock_screen.dart';
 import '../features/inventory/procurement/procurement_screen.dart' as v2proc;
@@ -367,7 +368,9 @@ class AppRouter {
                 )));
 
       case Routes.expiryTracker:
-        return _buildRoute(const InventoryExpiryTrackerScreen());
+        return _buildRoute(_stockSwitch(
+            v2: (_) => const ExpiryV2Screen(),
+            legacy: (_) => const InventoryExpiryTrackerScreen()));
 
       case Routes.productDetails:
         final args = settings.arguments as Map<String, dynamic>?;

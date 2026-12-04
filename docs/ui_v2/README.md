@@ -114,3 +114,7 @@ Changes, all bug fixes: a range ending on a day now includes that whole day; eve
 ### Inventory alerts and low stock (v2)
 
 `features/inventory/inventory_alerts_screen.dart` (reached from the v2 inventory More sheet) and `low_stock_screen.dart` (`Routes.lowStockProducts`, retail/bakery then petroleum/gas), with pure helpers and tests. Alerts keep the summary, All/Critical/Warning, reorder and acknowledge; a minimum of zero no longer shows Infinity%. Low stock keeps the 1-100 threshold, health statistics, per-product details and the bakery Freshness Tracker; the list reloads when the slider is released, not on every tick. Edit product and Reorder were "coming soon" stubs; Edit opens the product form and Reorder posts to `/api/reorders/{businessId}` with a quantity you confirm. The old screen's unused expiry mode is not carried over; the Freshness Tracker covers it.
+
+### Expiry tracker (v2)
+
+`features/inventory/expiry_screen.dart` and `expiry_math.dart` (+ test), on `Routes.expiryTracker` through the stock switch. Same service and bands (expired, today, 7 and 30 days), search over product, category, unit, batch and source. Severity colours come from tokens instead of fixed pastel palettes.
