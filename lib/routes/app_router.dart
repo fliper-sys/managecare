@@ -17,6 +17,7 @@ import '../features/fuel/status/fuel_upload_status_screen.dart';
 import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
 import '../features/inventory/inventory_screen.dart';
+import '../features/inventory/procurement/procurement_screen.dart' as v2proc;
 import '../features/inventory/inventory_form_screen.dart';
 import '../features/fuel/uploads/fuel_upload_history_screen.dart';
 import '../features/fuel/cash/fuel_cash_screen.dart';
@@ -489,8 +490,13 @@ class AppRouter {
         final args = settings.arguments is Map
             ? Map<String, dynamic>.from(settings.arguments as Map)
             : null;
-        return _buildRoute(ProcurementScreen(
-          showIngredientsOnly: args?['showIngredientsOnly'] == true,
+        final ingredientsOnly = args?['showIngredientsOnly'] == true;
+        return _buildRoute(_catalogueSwitch(
+          v2: (_) => v2proc.ProcurementScreen(showIngredientsOnly: ingredientsOnly),
+          legacy: (_) => _fuelSwitch(
+            v2: (_) => v2proc.ProcurementScreen(showIngredientsOnly: ingredientsOnly),
+            legacy: (_) => ProcurementScreen(showIngredientsOnly: ingredientsOnly),
+          ),
         ));
 
       case Routes.procurementHistory:
