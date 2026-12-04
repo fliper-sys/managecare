@@ -18,6 +18,7 @@ import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/inventory/procurement/procurement_screen.dart' as v2proc;
+import '../features/inventory/procurement/procurement_history_screen.dart' as v2proc;
 import '../features/inventory/inventory_form_screen.dart';
 import '../features/fuel/uploads/fuel_upload_history_screen.dart';
 import '../features/fuel/cash/fuel_cash_screen.dart';
@@ -500,9 +501,16 @@ class AppRouter {
         ));
 
       case Routes.procurementHistory:
-        return _buildRoute(const ProcurementHistoryScreen());
+        return _buildRoute(_catalogueSwitch(
+          v2: (_) => const v2proc.ProcurementHistoryV2Screen(),
+          legacy: (_) => _fuelSwitch(v2: (_) => const v2proc.ProcurementHistoryV2Screen(), legacy: (_) => const ProcurementHistoryScreen()),
+        ));
       case Routes.bakeryProcurements:
-        return _buildRoute(const BakeryProcurementHistoryScreen());
+        return _buildRoute(UiV2Switch(
+          type: 'bakery',
+          v2: (_) => const v2proc.ProcurementHistoryV2Screen(bakery: true),
+          legacy: (_) => const BakeryProcurementHistoryScreen(),
+        ));
 
       case Routes.bakeryBakerPerformanceReport:
         return _buildRoute(const BakeryBakerPerformanceReportScreen());

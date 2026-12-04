@@ -17,8 +17,6 @@ import '../../../design/components/components.dart';
 import '../../../design/format.dart';
 import '../../../design/notify.dart';
 import '../../../design/status_island.dart';
-import '../../../presentation/dashboard/owner/screens/procurement_history_screen.dart';
-import '../../../presentation/dashboard/owner/screens/product_procurements_screen.dart';
 import '../../../presentation/dashboard/owner/utils/procurement_filter_utils.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
@@ -30,7 +28,9 @@ import '../../../services/email_service.dart';
 import '../../../services/managecare_api_client.dart';
 import '../../../shared_features/active_profile.dart';
 import '../../../shared_features/session/tenant_scope.dart';
+import 'procurement_history_screen.dart';
 import 'procurement_math.dart';
+import 'product_procurements_screen.dart';
 import 'procurement_submit.dart';
 
 /// Procurement on v2. Same rules as the old `ProcurementScreen`: pick products,
@@ -297,7 +297,7 @@ class _BodyState extends State<_Body> {
                 Column(children: [
                   _Header(title: widget.ingredientsOnly ? 'Ingredient procurement' : 'Procurement', trailing: [
                     ManageIconButton(tooltip: 'Scan barcode', icon: Icon(Icons.qr_code_scanner_rounded, color: t.ink), onPressed: _scan),
-                    ManageIconButton(tooltip: 'Procurement history', icon: Icon(Icons.history_rounded, color: t.ink), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProcurementHistoryScreen()))),
+                    ManageIconButton(tooltip: 'Procurement history', icon: Icon(Icons.history_rounded, color: t.ink), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProcurementHistoryV2Screen()))),
                     ManageIconButton(tooltip: 'Refresh', icon: Icon(Icons.refresh_rounded, color: t.ink), onPressed: _refresh),
                   ]),
                   Padding(
@@ -353,7 +353,7 @@ class _BodyState extends State<_Body> {
                                             line: line,
                                             accent: accent,
                                             onSelect: () => _toggle(p),
-                                            onOpen: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductProcurementsScreen(businessId: widget.businessId, productId: '${p['id']}', productName: (p['name'] ?? '').toString()))),
+                                            onOpen: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductProcurementsV2Screen(businessId: widget.businessId, productId: '${p['id']}', productName: (p['name'] ?? '').toString()))),
                                             onEdit: () => _openEdit(p),
                                             onEditLine: line == null ? null : () => _editLine(line),
                                             onStock: (n) => _setStock(p, n),

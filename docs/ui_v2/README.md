@@ -102,3 +102,11 @@ Done: Fuel sales history (`features/fuel/history/`) and Pump sale (`features/fue
 Kept from the old screen: access check, ingredient-only mode, pharmacy drugs merged by name, search by name/SKU/barcode with relevance order, category filter, barcode scan, inline stock +1/-1/+10, edit product, card opens product procurements, history, item editing (quantity, unit conversion, bag weight, cost, batch, expiry), confirm step with supplier, invoice, reference image, bakery baker and sales rep, the `pharmacy_` id strip, owner email fallback order, offline notice.
 
 Changes: snackbars and dialogs became the status island and sheets; content is capped at 720 dp; the unit sheet opens when a product is selected, as before; an exact barcode (scan or Enter in search) selects its product; the saved-category preference was never read back, so it is dropped; Edit on pharmacy drugs shows a hint instead of opening a form that could not save them. `Routes.procurement` goes through the retail/bakery switch, then the petroleum/gas switch, because fuel stock opens it too. History screens still use the old versions.
+
+### Procurement history (v2)
+
+`procurement_history_screen.dart` (`ProcurementHistoryV2Screen`, `bakery: true` for the bakery view), `product_procurements_screen.dart` and the pure `procurement_history_math.dart` (+ test). Routes `procurementHistory` (retail/bakery, then petroleum/gas) and `bakeryProcurements` (bakery only) are switched.
+
+Kept: search (id and item name; bakery: id, supplier, baker, sales rep, invoice), date range, grouping by day with totals, details, copy CSV, PDF export, per-product purchase list with batch details.
+
+Changes, all bug fixes: a range ending on a day now includes that whole day; every export uses the filtered list (the old "Download CSV" built a PDF from the unfiltered list); "Share CSV file" writes a real CSV in both views; the bakery per-kg cost divided only the fallback, not the price (`a ?? 0.0 / w`), so bag lines showed the bag price; now kg lines show the stored per-kg cost and bag lines divide by the weight when it is known. The list refreshes every 15 s only while the screen is on top; the product view refreshes by pulling down.
