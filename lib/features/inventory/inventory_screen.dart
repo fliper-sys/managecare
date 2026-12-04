@@ -13,7 +13,6 @@ import '../../design/format.dart';
 import '../../design/notify.dart';
 import '../../design/status_island.dart';
 import '../../presentation/inventory/screens/bakery_inventory_workflow_screen.dart';
-import '../../presentation/inventory/screens/inventory_alerts_screen.dart';
 import '../../presentation/inventory/screens/low_stock_products_screen.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/business_provider.dart';
@@ -23,6 +22,7 @@ import '../../services/barcode_service.dart';
 import '../../services/inventory_export_service.dart';
 import '../../shared_features/active_profile.dart';
 import '../../shared_features/session/tenant_scope.dart';
+import 'inventory_alerts_screen.dart';
 import 'inventory_list_math.dart';
 
 /// Inventory list on v2. Same data, actions and rules as the old
@@ -326,7 +326,7 @@ class _BodyState extends State<_Body> {
   void _overflow(List<InvItem> all, List<InvItem> shown) {
     final business = context.read<BusinessProvider>().currentBusiness;
     showActionSheet(context, title: 'Inventory', items: [
-      ActionSheetItem(icon: Icons.warning_rounded, label: 'Inventory alerts', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const InventoryAlertsScreen()))),
+      ActionSheetItem(icon: Icons.warning_rounded, label: 'Inventory alerts', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const InventoryAlertsV2Screen()))),
       ActionSheetItem(icon: Icons.file_download_outlined, label: 'Export CSV or PDF', onTap: () => _export(all, shown)),
       ActionSheetItem(icon: Icons.storefront_outlined, label: 'Distributor sales report', onTap: () => Navigator.pushNamed(context, Routes.distributorSalesReport)),
       ActionSheetItem(icon: Icons.move_to_inbox_outlined, label: 'Assign all inventory to a store', onTap: _assignToStore),
