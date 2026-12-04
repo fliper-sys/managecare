@@ -17,6 +17,7 @@ import '../features/fuel/status/fuel_upload_status_screen.dart';
 import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
 import '../features/inventory/inventory_screen.dart';
+import '../features/inventory/low_stock_screen.dart';
 import '../features/inventory/procurement/procurement_screen.dart' as v2proc;
 import '../features/inventory/procurement/procurement_history_screen.dart' as v2proc;
 import '../features/inventory/inventory_form_screen.dart';
@@ -375,7 +376,9 @@ class AppRouter {
         ));
 
       case Routes.lowStockProducts:
-        return _buildRoute(const LowStockProductsScreen());
+        return _buildRoute(_stockSwitch(
+            v2: (_) => const LowStockV2Screen(),
+            legacy: (_) => const LowStockProductsScreen()));
 
       case Routes.distributorSalesReport:
         return _buildRoute(const DistributorSalesReportScreen());
@@ -1270,6 +1273,11 @@ class AppRouter {
       v2: v2,
       legacy: (_) => UiV2Switch(type: 'gas', v2: v2, legacy: legacy),
     );
+  }
+
+  /// Stock screens that fuel stations also reach: retail, bakery, then petroleum, gas.
+  Widget _stockSwitch({required WidgetBuilder v2, required WidgetBuilder legacy}) {
+    return _catalogueSwitch(v2: v2, legacy: (_) => _fuelSwitch(v2: v2, legacy: legacy));
   }
 
   /// Retail and bakery share the catalogue and cart screens. Each type is
