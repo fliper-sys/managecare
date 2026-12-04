@@ -59,7 +59,7 @@ class _BodyState extends State<_Body> {
       if (!mounted) return;
       await _load();
       if (!mounted) return;
-      notify(context, n > 0 ? (n == 1 ? '1 upload synced' : '$n uploads synced') : 'Nothing could sync yet', subtitle: n > 0 ? null : 'Check the connection and try again.', badge: n > 0 ? 'SYNCED' : null, tone: n > 0 ? IslandTone.ok : IslandTone.info);
+      notify(context, n > 0 ? (n == 1 ? '1 upload synced' : '$n uploads synced') : 'Nothing could sync yet', subtitle: n > 0 ? '' : 'Check the connection and try again.', badge: n > 0 ? 'SYNCED' : null, tone: n > 0 ? IslandTone.ok : IslandTone.info);
     } catch (e) {
       if (mounted) notify(context, 'Sync failed', subtitle: '$e', tone: IslandTone.warn);
     } finally {

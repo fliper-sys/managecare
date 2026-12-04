@@ -275,7 +275,7 @@ class _BodyState extends State<_Body> {
       _capturing = null;
       if (!r.cancelled) _photos[kind] = PhotoRef(path: r.path ?? _photos[kind]?.path, url: r.url);
     });
-    if (r.error != null) notify(context, 'Photo saved on this device', subtitle: r.error, tone: IslandTone.warn);
+    if (r.error != null) notify(context, 'Photo saved on this device', subtitle: r.error ?? '', tone: IslandTone.warn);
     if (!r.cancelled) _saveDraft();
   }
 
@@ -337,7 +337,7 @@ class _BodyState extends State<_Body> {
       case UploadOutcome.noPrice:
         notify(context, 'Unable to resolve the current product price', tone: IslandTone.warn);
       case UploadOutcome.failed:
-        notify(context, 'Failed to save pump upload', subtitle: result.error, tone: IslandTone.warn);
+        notify(context, 'Failed to save pump upload', subtitle: result.error ?? '', tone: IslandTone.warn);
     }
   }
 

@@ -16,6 +16,7 @@ import '../features/fuel/review/fuel_review_screen.dart';
 import '../features/fuel/status/fuel_upload_status_screen.dart';
 import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
+import '../features/inventory/inventory_screen.dart';
 import '../features/fuel/uploads/fuel_upload_history_screen.dart';
 import '../features/fuel/cash/fuel_cash_screen.dart';
 import '../features/fuel/deposits/fuel_deposits_screen.dart';
@@ -351,10 +352,15 @@ class AppRouter {
         final args = settings.arguments is Map
             ? Map<String, dynamic>.from(settings.arguments as Map)
             : null;
-        return _buildRoute(InventoryListScreen(
-          showIngredientsOnly: args?['showIngredientsOnly'] == true,
-          initialCategory: args?['initialCategory']?.toString(),
-        ));
+        return _buildRoute(_catalogueSwitch(
+            v2: (_) => InventoryScreen(
+                  showIngredientsOnly: args?['showIngredientsOnly'] == true,
+                  initialCategory: args?['initialCategory']?.toString(),
+                ),
+            legacy: (_) => InventoryListScreen(
+                  showIngredientsOnly: args?['showIngredientsOnly'] == true,
+                  initialCategory: args?['initialCategory']?.toString(),
+                )));
 
       case Routes.expiryTracker:
         return _buildRoute(const InventoryExpiryTrackerScreen());
