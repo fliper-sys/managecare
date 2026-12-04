@@ -17,6 +17,7 @@ import '../features/fuel/status/fuel_upload_status_screen.dart';
 import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
 import '../features/inventory/inventory_screen.dart';
+import '../features/inventory/inventory_form_screen.dart';
 import '../features/fuel/uploads/fuel_upload_history_screen.dart';
 import '../features/fuel/cash/fuel_cash_screen.dart';
 import '../features/fuel/deposits/fuel_deposits_screen.dart';
@@ -379,15 +380,18 @@ class AppRouter {
 
       case Routes.inventoryAdd:
         final args = settings.arguments as Map<String, dynamic>?;
-        return _buildRoute(AddInventoryScreen(
-          ingredientOnlyMode: args?['ingredientOnlyMode'] == true,
-        ));
+        return _buildRoute(_catalogueSwitch(
+            v2: (_) => InventoryFormScreen(
+                ingredientOnlyMode: args?['ingredientOnlyMode'] == true),
+            legacy: (_) => AddInventoryScreen(
+                ingredientOnlyMode: args?['ingredientOnlyMode'] == true)));
 
       case Routes.inventoryEdit:
         final args = settings.arguments as Map<String, dynamic>?;
-        return _buildRoute(EditInventoryScreen(
-          inventoryId: args?['productId'] ?? args?['inventoryId'] ?? '',
-        ));
+        final editId = args?['productId'] ?? args?['inventoryId'] ?? '';
+        return _buildRoute(_catalogueSwitch(
+            v2: (_) => InventoryFormScreen(inventoryId: editId),
+            legacy: (_) => EditInventoryScreen(inventoryId: editId)));
 
       case Routes.bakeryResupply:
         final args = settings.arguments as Map<String, dynamic>?;
