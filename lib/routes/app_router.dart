@@ -19,6 +19,7 @@ import '../features/fuel/upload/fuel_upload_screen.dart';
 import '../features/inventory/expiry_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/inventory/low_stock_screen.dart';
+import '../features/inventory/product_details_screen.dart';
 import '../features/inventory/procurement/procurement_screen.dart' as v2proc;
 import '../features/inventory/procurement/procurement_history_screen.dart' as v2proc;
 import '../features/inventory/inventory_form_screen.dart';
@@ -374,8 +375,9 @@ class AppRouter {
 
       case Routes.productDetails:
         final args = settings.arguments as Map<String, dynamic>?;
-        return _buildRoute(ProductDetailsScreen(
-          productId: args?['productId'] ?? '',
+        return _buildRoute(_stockSwitch(
+          v2: (_) => ProductDetailsV2Screen(productId: args?['productId'] ?? ''),
+          legacy: (_) => ProductDetailsScreen(productId: args?['productId'] ?? ''),
         ));
 
       case Routes.lowStockProducts:

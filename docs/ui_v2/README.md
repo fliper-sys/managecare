@@ -118,3 +118,9 @@ Changes, all bug fixes: a range ending on a day now includes that whole day; eve
 ### Expiry tracker (v2)
 
 `features/inventory/expiry_screen.dart` and `expiry_math.dart` (+ test), on `Routes.expiryTracker` through the stock switch. Same service and bands (expired, today, 7 and 30 days), search over product, category, unit, batch and source. Severity colours come from tokens instead of fixed pastel palettes.
+
+### Product details (v2)
+
+`features/inventory/product_details_screen.dart` and `product_details_math.dart` (+ test); `Routes.productDetails` through the stock switch. Overview, Sales (date range, totals, records, CSV export) and Procurement (totals and purchases) are kept, as is the pharmacy drug page. Sales and procurement are fetched once each, when their tab opens (the old screen fetched sales three times). The sales list is lazy.
+
+Changes: the favourite and "Add to cart" buttons only showed a message, so they are gone; Edit opens the product form (it only went back before). A sales range ending on a day now includes that whole day. Revenue per line uses total, then amount, then quantity x unit price (the old fallback was the unit price alone). Profit margin no longer divides by a zero price. The procurement tab refreshes when reopened instead of polling.
