@@ -7,7 +7,9 @@ import '../services/notification_interface.dart';
 /// Comprehensive email and notification service
 /// Integrates push notifications, emails, and SMS alerts
 class NotificationAndEmailService {
-  final FirebaseFirestore _firestore;
+  final FirebaseFirestore? _firestoreOverride;
+  late final FirebaseFirestore _firestore =
+      _firestoreOverride ?? FirebaseFirestore.instance;
   final EmailService _emailService;
   final INotificationService _notificationService;
 
@@ -15,7 +17,7 @@ class NotificationAndEmailService {
     FirebaseFirestore? firestore,
     EmailService? emailService,
     INotificationService? notificationService,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+  })  : _firestoreOverride = firestore,
         _emailService = emailService ?? EmailService(),
         _notificationService = notificationService ?? NotificationService.instance;
 
@@ -528,4 +530,3 @@ class NotificationAndEmailService {
     }
   }
 }
-

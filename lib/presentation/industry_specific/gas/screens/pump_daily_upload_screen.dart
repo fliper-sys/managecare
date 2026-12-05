@@ -1056,14 +1056,21 @@ class _PumpDailyUploadScreenState extends State<PumpDailyUploadScreen> {
         closingPhotoUrl: closingPhotoUrl,
       );
       final discrepancySummary = formatDiscrepancySummary(discrepancyNotes);
+      final retailProvider = context.read<RetailProvider>();
+      final selectedBadge = retailProvider.selectedPetroleumBadge;
+      final selectedBadgeProductId =
+          (selectedBadge?['product_id'] ?? selectedBadge?['productId'] ?? '')
+              .toString();
+      final badgeMatchesPumpProduct = selectedBadge != null &&
+          selectedBadgeProductId.isNotEmpty &&
+          selectedBadgeProductId == productId;
 
       final uploadBody = {
         'pump_id': _selectedPumpId,
-        if (context.read<RetailProvider>().selectedPetroleumBadgeId != null)
-          'badge_id': context.read<RetailProvider>().selectedPetroleumBadgeId,
-        if (context.read<RetailProvider>().selectedPetroleumBadgeNumber != null)
-          'badge_number':
-              context.read<RetailProvider>().selectedPetroleumBadgeNumber,
+        if (badgeMatchesPumpProduct)
+          'badge_id': retailProvider.selectedPetroleumBadgeId,
+        if (badgeMatchesPumpProduct)
+          'badge_number': retailProvider.selectedPetroleumBadgeNumber,
         'pump_number': pump['pumpNumber'],
         'product_id': productId,
         'product_name': pump['productName'],
@@ -1242,17 +1249,15 @@ class _PumpDailyUploadScreenState extends State<PumpDailyUploadScreen> {
                 final opening = _parseControllerValue(_openingController);
                 final closing = _parseControllerValue(_closingController);
                 final meterVolume = (closing - opening).clamp(0.0, 999999999.0);
-                final shiftOpeningCash =
-                    _parseControllerValue(_shiftOpeningCashController);
-                final shiftCloseCash =
-                    _parseControllerValue(_shiftCloseCashController);
                 final calculatedSalesVolume = meterVolume;
                 final expectedAmount =
                     _computeExpectedSalesAmount(meterVolume, price);
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    const PetroleumBadgeContextBar(),
+                    PetroleumBadgeContextBar(
+                      productId: selectedPump?['productId']?.toString(),
+                    ),
                     DropdownButtonFormField<String>(
                       value: selectedPumpId,
                       decoration: const InputDecoration(

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ManageCare Tester Field Guide</title>
+<meta name="description" content="A practical guide for app testers to find ManageCare features, follow core workflows, and report useful results.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout concept: a compact field manual with a route index, workflow cards, and test-ready checklists. */
+:root {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --paper: #f3f7f7;
+  --ink: #172d35;
+  --muted: #50666c;
+  --rule: #cbd9d9;
+  --accent: #176c68;
+  --accent-soft: #dcefeb;
+  --panel: #ffffff;
+  --panel-alt: #e9f0f0;
+  --warning: #8a5413;
+  --warning-soft: #f8eedc;
+  --good: #236b4c;
+  --display: "DM Sans", Arial, sans-serif;
+  --body: "DM Sans", Arial, sans-serif;
+  --utility: "IBM Plex Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #101b20;
+    --ink: #e5eff0;
+    --muted: #a8bbbd;
+    --rule: #33474d;
+    --accent: #70c7bc;
+    --accent-soft: #1c3838;
+    --panel: #17252b;
+    --panel-alt: #203137;
+    --warning: #f0c77d;
+    --warning-soft: #3b3020;
+    --good: #8cd2ad;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #101b20;
+  --ink: #e5eff0;
+  --muted: #a8bbbd;
+  --rule: #33474d;
+  --accent: #70c7bc;
+  --accent-soft: #1c3838;
+  --panel: #17252b;
+  --panel-alt: #203137;
+  --warning: #f0c77d;
+  --warning-soft: #3b3020;
+  --good: #8cd2ad;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding-block: 1.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.62;
+}
+a { color: var(--accent); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.page { width: min(100%, 1100px); margin-inline: auto; }
+.masthead { border-bottom: 1px solid var(--rule); padding-bottom: 1.5rem; }
+.kicker, .eyebrow, .route, .tag, .micro { font-family: var(--utility); letter-spacing: .045em; }
+.kicker { color: var(--accent); font-size: .76rem; text-transform: uppercase; font-weight: 600; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.18; text-wrap: balance; }
+h1 { max-width: 800px; margin: .55rem 0 .8rem; font-size: clamp(2.25rem, 6vw, 4.7rem); letter-spacing: -.055em; }
+.subtitle { max-width: 66ch; color: var(--muted); font-size: 1.12rem; }
+.meta-row { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.2rem; }
+.tag { border: 1px solid var(--rule); padding: .3rem .55rem; color: var(--muted); font-size: .72rem; }
+.notice { margin-top: 1.35rem; padding: .9rem 1rem; border-left: 4px solid var(--warning); background: var(--warning-soft); color: var(--ink); }
+.notice strong { color: var(--warning); }
+.toc { margin: 1.6rem 0 2.4rem; padding: 1rem 1.1rem; background: var(--panel-alt); }
+.toc h2 { margin: 0 0 .6rem; font-size: 1rem; }
+.toc ul { display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; list-style: none; margin: 0; padding: 0; }
+.toc li { min-width: 0; }
+.toc a { font-size: .92rem; }
+section { margin-top: 3rem; scroll-margin-top: 1rem; }
+.section-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; border-bottom: 1px solid var(--rule); padding-bottom: .65rem; margin-bottom: 1.15rem; }
+.section-head h2 { margin: 0; font-size: clamp(1.55rem, 3vw, 2.1rem); letter-spacing: -.035em; }
+.section-head p { color: var(--muted); margin: 0; }
+h3 { font-size: 1.13rem; margin: 0; }
+p { max-width: 72ch; margin: .55rem 0; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.card { min-width: 0; background: var(--panel); border: 1px solid var(--rule); padding: 1rem 1.05rem; }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.card ul, .steps, .checklist { padding-left: 1.2rem; }
+.card li, .steps li, .checklist li { margin: .3rem 0; }
+.route { color: var(--accent); display: inline-block; font-size: .76rem; overflow-wrap: anywhere; }
+.flow { display: grid; gap: .65rem; counter-reset: flow; }
+.flow-item { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .75rem; align-items: start; }
+.flow-item::before { counter-increment: flow; content: counter(flow); display: grid; place-items: center; width: 1.8rem; height: 1.8rem; background: var(--accent-soft); color: var(--accent); font: 600 .78rem var(--utility); }
+.flow-item p { margin: 0; }
+.pill { display: inline-block; padding: .08rem .42rem; background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 600; }
+.table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--rule); background: var(--panel); }
+table { width: 100%; min-width: 620px; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: .72rem .8rem; border-bottom: 1px solid var(--rule); }
+th { font-size: .82rem; color: var(--muted); background: var(--panel-alt); }
+td:first-child { font-weight: 600; }
+.table-wrap tr:last-child td { border-bottom: 0; }
+.split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(240px, .8fr); gap: 1rem; align-items: start; }
+.codebox { font: .88rem/1.55 var(--utility); overflow-wrap: anywhere; white-space: pre-wrap; background: var(--panel-alt); border: 1px solid var(--rule); padding: 1rem; }
+.label { font: 600 .72rem var(--utility); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.divider { border: 0; border-top: 1px solid var(--rule); margin: 1.2rem 0; }
+.small { color: var(--muted); font-size: .9rem; }
+footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem; color: var(--muted); font-size: .88rem; }
+@media (max-width: 680px) {
+  body { padding-block: 1rem 3rem; }
+  .grid, .split { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: .9rem; }
+  section { margin-top: 2.3rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <div class="kicker">ManageCare · Tester reference</div>
+    <h1>Find the workflow. Check the result.</h1>
+    <p class="subtitle">A hands-on guide to the app’s owner, worker, and industry-specific tools. Use it to locate screens, run realistic workflows, and report issues with enough detail to reproduce them.</p>
+    <div class="meta-row"><span class="tag">For new app testers</span><span class="tag">Role-aware testing</span><span class="tag">Feature availability varies by business</span></div>
+    <div class="notice"><strong>Before testing:</strong> confirm the exact app build, backend environment, test account, assigned role, and whether payment or hardware actions are sandboxed. The codebase has separate development and backend API configuration, so do not assume a build is isolated from live services. Use test data only.</div>
+  </header>
+
+  <nav class="toc" aria-label="Guide contents">
+    <h2>Jump to a section</h2>
+    <ul>
+      <li><a href="#start">First session</a></li><li><a href="#roles">Roles</a></li><li><a href="#shared">Shared workflows</a></li><li><a href="#industries">Industry tools</a></li><li><a href="#settings">Settings and account tools</a></li><li><a href="#detailed">Detailed walkthroughs</a></li><li><a href="#directory">Screen directory</a></li><li><a href="#test-runs">Suggested test runs</a></li><li><a href="#quality">Quality checklist</a></li><li><a href="#report">Report a problem</a></li>
+    </ul>
+  </nav>
+
+  <section id="start">
+    <div class="section-head"><h2>First session</h2><p>Get a clean, testable starting point.</p></div>
+    <div class="split">
+      <div>
+        <div class="flow">
+          <div class="flow-item"><p><strong>Confirm your access.</strong> Ask the test lead for the app link or build, an owner or worker account, the assigned business type, and the test environment. No tester credentials or seed-data list are documented in the repository.</p></div>
+          <div class="flow-item"><p><strong>Sign in or register.</strong> Start at the splash screen, then use email and password. New owner registration begins at <span class="route">/register</span>. Account recovery is available from login and password-recovery screens.</p></div>
+          <div class="flow-item"><p><strong>Create or select a business.</strong> Owner onboarding continues through business setup and business details. Existing users can choose among available businesses or use <span class="route">/business/switch</span>. Record the business type because it changes the dashboard and tools.</p></div>
+          <div class="flow-item"><p><strong>Check the landing screen.</strong> Owners and workers may see different dashboards. Confirm the selected business name and account role before entering or changing data.</p></div>
+          <div class="flow-item"><p><strong>Use a small known dataset.</strong> Add a few clearly named test items and customers. Record starting stock and totals so you can compare them after a sale or edit.</p></div>
+        </div>
+      </div>
+      <aside class="card">
+        <div class="label">Test safely</div>
+        <ul>
+          <li>Do not enter real customer, employee, or payment details.</li>
+          <li>Do not use live payment methods unless the test lead authorizes them.</li>
+          <li>Do not delete or restrict real businesses, users, or records.</li>
+          <li>For offline tests, note what is cached and re-check after reconnecting.</li>
+          <li>Capture errors without exposing passwords, tokens, or personal data.</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section id="roles">
+    <div class="section-head"><h2>Roles and expected access</h2><p>Test both allowed actions and blocked actions.</p></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Account role</th><th>Typical access in the app</th><th>Useful checks</th></tr></thead>
+        <tbody>
+          <tr><td>Owner</td><td>Broad business access, settings, staff, analytics, and subscription tools.</td><td>Create a business, manage setup, review reports, and verify owner-only controls.</td></tr>
+          <tr><td>Manager</td><td>Operational access such as sales, inventory, staff, and analytics. Exact permissions depend on the business setup.</td><td>Try normal operational actions, then check that restricted owner/admin actions remain unavailable.</td></tr>
+          <tr><td>Cashier</td><td>Sales and receipts.</td><td>Complete a permitted sale and receipt flow. Try a restricted setting and confirm it is blocked.</td></tr>
+          <tr><td>Staff</td><td>Limited inventory viewing and attendance actions.</td><td>Check assigned business context, attendance, and limits on edits.</td></tr>
+          <tr><td>Viewer</td><td>Read-only access to sales and inventory areas.</td><td>Confirm screens load but write actions are hidden or rejected.</td></tr>
+          <tr><td>App admin, marketer, internal worker</td><td>Separate internal or partner experiences with dedicated entry points.</td><td>Use only an explicitly assigned account. Check that a business user cannot enter internal tools.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">The app defines role permissions, but actual access can also depend on backend authorization, business membership, subscription state, and feature configuration. A hidden button alone does not prove an action is protected.</p>
+  </section>
+
+  <section id="shared">
+    <div class="section-head"><h2>Shared business workflows</h2><p>These areas appear across many business types.</p></div>
+    <div class="grid">
+      <article class="card"><h3>Sales and point of sale</h3><p><span class="route">/sales · /sales/cart · /sales/checkout · /sales/history · /sales/refund-history</span></p><ul><li>Open sales or the business-specific POS, add items, adjust quantities, and review the cart.</li><li>Complete checkout with an authorized test payment method. Check the receipt and sales history.</li><li>Where refund controls are available, refund a test transaction and inspect refund history.</li><li>Compare the sale total, tax, discount, payment method, and resulting stock movement.</li></ul></article>
+      <article class="card"><h3>Inventory and products</h3><p><span class="route">/inventory and product add, edit, search, detail, expiry, and stock-alert screens</span></p><ul><li>Create a test product with a distinct name, category, price, and starting quantity.</li><li>Search for it, open its details, edit a field, and verify the saved value after reopening.</li><li>Check expiry and low-stock views using suitable test items.</li><li>Sell an item and confirm the resulting quantity and alert state.</li></ul></article>
+      <article class="card"><h3>Customers and loyalty</h3><p><span class="route">/customers · /customers/add · /customers/details · /customers/loyalty · /loyalty/dashboard</span></p><ul><li>Add a test customer and open the profile.</li><li>Associate the customer with a sale when the checkout supports it.</li><li>Review loyalty activity and confirm the displayed activity matches the test transaction.</li></ul></article>
+      <article class="card"><h3>Reports and exports</h3><p><span class="route">/reports and sales, inventory, customer, financial, expense, export, and analytics views</span></p><ul><li>Open a report for a date range containing your test activity, then try an empty date range.</li><li>Compare totals with the transactions you created. Check filters and business context.</li><li>Try export only with non-sensitive test records and confirm the exported data uses the selected filters.</li></ul></article>
+      <article class="card"><h3>Workers, attendance, and payroll</h3><p><span class="route">Worker list, add, detail, attendance, payroll, worker sales, and worker inventory</span></p><ul><li>With an authorized owner or manager account, create or inspect a test worker and assigned role.</li><li>Use attendance clock-in/out where enabled, then review the attendance list.</li><li>Check payroll and worker sales screens with test activity. Verify a worker cannot access another business.</li></ul></article>
+      <article class="card"><h3>Procurement and batch actions</h3><p><span class="route">/procurement · /procurement/history · /batch-operations</span></p><ul><li>Create a test procurement record if the business type exposes procurement.</li><li>Review its history and confirm product quantities or status reflect the documented workflow.</li><li>Use batch operations only on a small, clearly identified set of test records.</li></ul></article>
+    </div>
+  </section>
+
+  <section id="industries">
+    <div class="section-head"><h2>Industry-specific tools</h2><p>Only test modules enabled for your assigned business type.</p></div>
+    <p>Industry screens may be reachable from a dashboard, a business menu, or a dedicated route. A route in the app does not guarantee the module is enabled for every account. Start from the selected business dashboard and use the visible menu labels.</p>
+    <div class="grid">
+      <article class="card"><h3>Retail, bakery, and wholesale</h3><ul><li>Retail: product and supplier management, retail POS, stores, and promotions.</li><li>Bakery: bakery dashboard, sales, procurement, production or performance views where present.</li><li>Wholesale: orders, warehouse inventory and POS, purchase orders, transfers, and warehouse reports.</li><li>Check that store or warehouse context stays consistent through the workflow.</li></ul></article>
+      <article class="card"><h3>Pharmacy</h3><ul><li>Find patients, drugs, prescriptions, treatments, expiry tools, pharmacy POS, and sales history or reports.</li><li>Use test patient details only. Check prescription entry, drug inventory, expiry display, and the resulting sale record.</li></ul></article>
+      <article class="card"><h3>Agriculture</h3><ul><li>Look for farms, crops, livestock, animal groups, harvests, inputs, weather, and market prices.</li><li>Create or update a small test record, reopen it, and check the associated farm or animal group.</li></ul></article>
+      <article class="card"><h3>Auto repair</h3><ul><li>Find service orders or job cards, vehicle history, parts, services, mechanic schedules, diagnostics, bookings, and invoices.</li><li>Follow one test job from booking or intake through assigned work and invoice. Verify the vehicle and parts remain associated.</li></ul></article>
+      <article class="card"><h3>Salon and barbershop</h3><ul><li>Look for appointments, services, staff or stylists, commissions, tips, sales, and payment workflows.</li><li>Book a test appointment, associate a service provider, then review the resulting payment or commission view if enabled.</li></ul></article>
+      <article class="card"><h3>Hotel and hospitality</h3><ul><li>Find rooms, bookings and history, front desk, check-in/out, guests, housekeeping, billing, hall or pool bookings, analytics, and expenses.</li><li>Use a test guest and dates. Check booking status changes and related billing. Avoid real guest information.</li></ul></article>
+      <article class="card"><h3>Drink and bar</h3><ul><li>Look for bar POS, drinks inventory, bottle tracking, tabs, menu, orders, order history, and management.</li><li>Open a test tab or order, add an item, and verify its status and stock effect.</li></ul></article>
+      <article class="card"><h3>Restaurant</h3><ul><li>Look for menu, tables, orders, reservations, staff, and waste management.</li><li>Test a menu item and table or reservation workflow. Check the order history and any item or waste updates.</li></ul></article>
+      <article class="card"><h3>Gas and petroleum</h3><ul><li>Look for pump configuration, daily pump uploads, manager review, tank dips, bank deposits, cash submissions, and petroleum badge or batch tools when enabled.</li><li>Use assigned test pump and batch data only. Verify review decisions and badge/batch status without changing real financial or fuel records.</li></ul></article>
+      <article class="card"><h3>Gym, real estate, and apartments</h3><ul><li>Gym: open the gym dashboard and any membership or operational tools enabled for the account.</li><li>Real estate: find property, client, or viewing workflows where exposed.</li><li>Apartments: check listings or units, bookings, dates, and payments using test values.</li></ul></article>
+      <article class="card"><h3>Administrative services</h3><ul><li>Some business types expose client records, credentials, folders, documents, tasks, financial entries, invoices, and obligations.</li><li>Test with synthetic documents and client details. Check assignment, status changes, and role restrictions.</li></ul></article>
+    </div>
+  </section>
+
+  <section id="settings">
+    <div class="section-head"><h2>Settings and account tools</h2><p>Check persistence, permissions, and platform-specific behavior.</p></div>
+    <div class="grid">
+      <article class="card"><h3>Business and profile settings</h3><p><span class="route">Settings: profile, business, tax, subscription, and transaction areas</span></p><ul><li>Change one non-critical test field, save, leave the screen, and reopen it.</li><li>Verify business details remain tied to the selected business.</li><li>Only owners or assigned roles should edit restricted settings.</li></ul></article>
+      <article class="card"><h3>Subscription and payment</h3><p><span class="route">Subscription selection, status, payment, and transaction screens</span></p><ul><li>Review plan selection, subscription status, and any access restriction message.</li><li>Do not assume a successful web or localhost checkout represents a live provider settlement. The web flow can use a mock payment path.</li><li>Never submit real payment details unless the test lead explicitly authorizes a live test.</li></ul></article>
+      <article class="card"><h3>Printers, receipts, and customer display</h3><p><span class="route">Printer settings · customer display · thermal receipt settings</span></p><ul><li>Without hardware, check settings and preview behavior only.</li><li>With an approved printer, confirm device discovery, connection, paper width, and a test receipt before printing transaction data.</li><li>Record device model and platform for connection or formatting defects.</li></ul></article>
+      <article class="card"><h3>Notifications and communication</h3><p><span class="route">Notification settings, notification logs, WhatsApp, and email-related settings</span></p><ul><li>Check permission prompts and in-app status. Notifications may be unavailable if Firebase or device permissions are not configured.</li><li>Use test destinations only. Do not send messages to customers or staff without approval.</li><li>Capture whether the issue occurs on web or a mobile device.</li></ul></article>
+      <article class="card"><h3>Exports and logs</h3><p><span class="route">Settings: export and logs</span></p><ul><li>Use synthetic data when exporting.</li><li>Check that logs identify the action and do not expose secrets or unnecessary personal data.</li></ul></article>
+      <article class="card"><h3>Installation requests</h3><p><span class="route">Product installation and installation request flows</span></p><ul><li>Check the owner/customer request flow and, where available, the admin review flow.</li><li>Use a test request and verify its status after returning to the relevant screen.</li></ul></article>
+    </div>
+  </section>
+
+  <section id="detailed">
+    <div class="section-head"><h2>Detailed workflow walkthroughs</h2><p>Use these sequences to test a feature from entry through verification.</p></div>
+    <p>Route references below are internal app paths, not necessarily labels shown in the navigation. Prefer the visible dashboard, menu, or settings entry for your account. After every create or edit, leave the screen and reopen the record to verify persistence.</p>
+    <div class="grid">
+      <article class="card">
+        <h3>Owner registration and business setup</h3>
+        <ol class="steps">
+          <li>Open Register and enter a test owner name, email, phone, and password. Use an email address controlled by the test team.</li>
+          <li>Submit the form. Confirm the app reports success or gives a specific validation or server error.</li>
+          <li>Continue to business selection and setup. Choose one assigned business type and enter a distinct test business name.</li>
+          <li>Complete required business details and plan selection. Do not enter live payment information.</li>
+          <li>After setup, confirm the business appears in the selector and the owner lands on the matching dashboard.</li>
+          <li>Sign out and back in if approved. Verify the same business and owner context return.</li>
+        </ol>
+        <p><strong>Check:</strong> an incomplete form should identify the missing field. A failed create should not leave a half-created business or send the user to a dashboard with no valid context.</p>
+      </article>
+      <article class="card">
+        <h3>Switching business context</h3>
+        <ol class="steps">
+          <li>Use the business selector or <span class="route">/business/switch</span> when the account belongs to more than one business.</li>
+          <li>Select the second test business and note its name and type in the header or dashboard.</li>
+          <li>Open inventory, customers, and reports. Confirm the data belongs to the newly selected business.</li>
+          <li>Return to the selector and switch back. Confirm the first business data reappears.</li>
+        </ol>
+        <p><strong>Check:</strong> do not assume a shared screen means shared data. Report stale values, mixed records, or a business name that does not match the selected context.</p>
+      </article>
+      <article class="card">
+        <h3>Sale, receipt, and refund</h3>
+        <ol class="steps">
+          <li>Use a test item with a known unit price and stock count. Record the starting quantity.</li>
+          <li>Open sales or the industry POS, add the item, change quantity, and inspect subtotal, discount, and tax.</li>
+          <li>Associate a test customer if the screen supports it. Continue to checkout and use an approved test payment method.</li>
+          <li>Open the generated receipt. Compare line items, total, date, business name, and payment label with the checkout.</li>
+          <li>Open sales history and find the transaction. Confirm the transaction appears once.</li>
+          <li>If refund is enabled, refund the test sale and inspect refund history and stock handling.</li>
+        </ol>
+        <p><strong>Check:</strong> avoid using a live card. For web or localhost, a successful mock payment is not evidence of provider settlement.</p>
+      </article>
+      <article class="card">
+        <h3>Product and stock lifecycle</h3>
+        <ol class="steps">
+          <li>Create one test product with a unique name, category, unit, price, starting stock, and a low-stock threshold if available.</li>
+          <li>Search by name and barcode or SKU when supported. Open the product detail screen.</li>
+          <li>Edit a non-critical field and save. Reopen the product and confirm it changed.</li>
+          <li>Adjust stock through an available resupply or stock movement action. Record the new quantity.</li>
+          <li>Sell one unit through POS and compare the final quantity with the expected movement.</li>
+          <li>Check low-stock and expiry lists using test values deliberately near their thresholds.</li>
+        </ol>
+        <p><strong>Check:</strong> try a zero quantity, blank required name, and an invalid price only in a safe test record. Note whether validation is clear and whether the data remains unchanged after rejection.</p>
+      </article>
+      <article class="card">
+        <h3>Customer and loyalty lifecycle</h3>
+        <ol class="steps">
+          <li>Add a customer using fictional details and note any required fields.</li>
+          <li>Open the customer detail screen, edit one field, save, and reopen.</li>
+          <li>Link the customer to a test sale where possible.</li>
+          <li>Open loyalty activity and customer reports. Compare activity against the transaction you created.</li>
+          <li>Try a search with no matching customer and verify the empty state explains what to do next.</li>
+        </ol>
+        <p><strong>Check:</strong> never use an actual phone number or customer history in a screenshot shared outside the approved team.</p>
+      </article>
+      <article class="card">
+        <h3>Worker, attendance, and payroll</h3>
+        <ol class="steps">
+          <li>As an authorized owner or manager, create a test worker or use one assigned by the test lead.</li>
+          <li>Assign a role and business, then sign in with the worker account if credentials are provided.</li>
+          <li>Check the worker dashboard and confirm only the assigned business and role-allowed features appear.</li>
+          <li>Use clock-in and clock-out if available. Review the attendance screen for the test event.</li>
+          <li>Review worker sales or inventory views after creating related test activity.</li>
+          <li>Inspect payroll calculations only with synthetic data, and compare the displayed period and totals with the inputs.</li>
+        </ol>
+        <p><strong>Check:</strong> test a forbidden action through the UI and, where possible, a direct screen action. Expected denial should be clear and must not change data.</p>
+      </article>
+      <article class="card">
+        <h3>Reports and exports</h3>
+        <ol class="steps">
+          <li>Create or identify a small set of test sales, stock changes, customers, and expenses.</li>
+          <li>Open each relevant report and select a date range containing the test activity.</li>
+          <li>Compare report totals with the source records. Verify date filters and business selection.</li>
+          <li>Select a period with no records and confirm the app shows a useful empty state rather than misleading totals.</li>
+          <li>Export only synthetic data. Open the export and check that filters, date range, and columns match the screen.</li>
+        </ol>
+        <p><strong>Check:</strong> capture rounding differences, timezone boundaries, duplicate rows, missing rows, or totals that do not reconcile.</p>
+      </article>
+      <article class="card">
+        <h3>Procurement and stock receipt</h3>
+        <ol class="steps">
+          <li>Open Procurement from the business menu and start a test purchase or procurement record.</li>
+          <li>Add a supplier or select a test supplier, then add an item and quantity if those fields are offered.</li>
+          <li>Save or submit using the available workflow. Note its status and reference number.</li>
+          <li>Open procurement history and inspect the saved record.</li>
+          <li>Check whether inventory changes at the expected stage. Do not assume an order changes on-hand stock before it is received.</li>
+        </ol>
+        <p><strong>Check:</strong> document the workflow stage and status label when reporting stock timing or quantity issues.</p>
+      </article>
+      <article class="card">
+        <h3>Subscription and restricted access</h3>
+        <ol class="steps">
+          <li>Open subscription selection or Settings, then note the displayed plan and current status for the test business.</li>
+          <li>Review subscription transactions or payment history if available.</li>
+          <li>If the test lead provides an expired, pending, or restricted test account, open the affected business and record which screens remain accessible.</li>
+          <li>Follow the visible payment or renewal flow only with a test method or sandbox confirmed by the test lead.</li>
+          <li>Return to the dashboard and verify the displayed subscription status and business context.</li>
+        </ol>
+        <p><strong>Check:</strong> an access restriction should explain the next supported action. Never change the status of a real customer business to create a test case.</p>
+      </article>
+      <article class="card">
+        <h3>Admin and marketer review</h3>
+        <ol class="steps">
+          <li>Use a dedicated internal account supplied for testing. Business-owner credentials should not open admin tools.</li>
+          <li>Review the admin dashboard and a test business, user, or installation request.</li>
+          <li>Inspect subscription and payment queues. Verify filters, details, and status transitions on explicitly marked test records.</li>
+          <li>For marketer tools, use the test registration flow only when the test lead has approved creating test users or businesses.</li>
+          <li>Reopen the record and verify the new state. Record who performed the action if the interface shows an audit trail.</li>
+        </ol>
+        <p><strong>Check:</strong> do not approve or decline real payments, delete users, restrict businesses, or contact real owners.</p>
+      </article>
+    </div>
+
+    <div class="section-head" style="margin-top:2rem"><h2>Industry workflow sequences</h2><p>Follow only the modules visible in your test business.</p></div>
+    <div class="grid">
+      <article class="card"><h3>Pharmacy</h3><ol class="steps"><li>Create or select a fictional patient.</li><li>Inspect a test drug, quantity, and expiry date.</li><li>Create a prescription or treatment where enabled.</li><li>Complete a pharmacy sale and check the history.</li><li>Verify patient, prescription, drug, quantity, and sale remain linked.</li></ol></article>
+      <article class="card"><h3>Agriculture</h3><ol class="steps"><li>Create or open a test farm.</li><li>Add a crop, livestock group, or input record appropriate to the account.</li><li>Record a harvest or livestock update where available.</li><li>Return to the farm and confirm the record and date.</li><li>Check weather or market-price screens as read-only views, and note unavailable external data.</li></ol></article>
+      <article class="card"><h3>Auto repair</h3><ol class="steps"><li>Create a test vehicle or booking.</li><li>Open a service order or job card and add a test service or part.</li><li>Assign a mechanic if the screen allows it.</li><li>Advance the job through the available status flow.</li><li>Review vehicle history and invoice for correct associations.</li></ol></article>
+      <article class="card"><h3>Salon and barbershop</h3><ol class="steps"><li>Set up or select a service and test stylist.</li><li>Create an appointment for a fictional client and valid test time.</li><li>Change appointment status or assigned stylist where supported.</li><li>Complete a sale or payment flow with a test method.</li><li>Check tips or commissions against the test service, when enabled.</li></ol></article>
+      <article class="card"><h3>Hotel</h3><ol class="steps"><li>Inspect a test room and availability.</li><li>Create a reservation with valid test dates and a fictional guest.</li><li>Use front desk check-in and check-out only if the environment is designated for test records.</li><li>Review housekeeping or room status after the stay changes.</li><li>Inspect billing or folio charges and confirm dates, room, guest, and amounts.</li></ol></article>
+      <article class="card"><h3>Restaurant and bar</h3><ol class="steps"><li>Inspect a test menu item and table, tab, or order context.</li><li>Create an order and add or remove an item before submitting.</li><li>Advance order status through the visible workflow.</li><li>Check order history, bill, and stock effect where the module tracks inventory.</li><li>For restaurant waste tools, use a test product and verify the waste record separately.</li></ol></article>
+      <article class="card"><h3>Gas and petroleum</h3><ol class="steps"><li>Use only test business and pump data assigned by the test lead.</li><li>Open pump configuration and confirm the selected pump is linked to the correct fuel product.</li><li>In the badge context bar on petroleum dashboard, pump, stock, sales history, upload, or review screens, open the guide, batch list, or accountability view.</li><li>Check that the selected badge filter shows matching fuel product batches. Long badge codes may be shortened visually; open the guide or expanded batch row to inspect the full reference.</li><li>Submit a daily pump upload using test opening and closing readings, payment totals, and required photos. Confirm it becomes pending review and that stock has not yet been deducted.</li><li>As an authorized manager, compare the pump, fuel product, readings, payment values, and photo evidence. Correct a genuine issue with an explanatory note; approve only matching evidence.</li><li>After approval, verify the linked fuel sale and stock movement. The approved volume should use eligible batches for that product in oldest-first order.</li><li>Open accountability. Compare badge expected balance, product expected-versus-actual tank quantities, payment methods, and deposits. Record a tank dip only from a verified physical measurement.</li></ol><p><strong>Do not:</strong> treat a badge as a pump or person, use the dropdown to choose which batch a sale consumes, create stock to force approval, or approve again just because stock appears unchanged. A tank dip records actual quantity; it does not add stock.</p></article>
+      <article class="card"><h3>Wholesale and warehouses</h3><ol class="steps"><li>Select the test store or warehouse.</li><li>Create or open a wholesale order or purchase order.</li><li>Inspect warehouse stock and create a transfer if enabled.</li><li>Check transfer status and both locations after completion.</li><li>Open warehouse reports and reconcile the affected item quantity.</li></ol></article>
+      <article class="card"><h3>Hotels, apartments, and property</h3><ol class="steps"><li>Use an approved synthetic listing, room, or unit.</li><li>Create a booking or viewing with valid test dates.</li><li>Update the available status or payment record using only test methods.</li><li>Return to the listing and history screens to verify the relationship.</li><li>Try overlapping dates or a missing required value and record the validation response.</li></ol></article>
+      <article class="card"><h3>Administrative services</h3><ol class="steps"><li>Create a fictional client and a test folder or document.</li><li>Assign a task and add a test comment or submission if offered.</li><li>Review the task using an authorized manager account.</li><li>Check invoice, financial entry, or obligation tools with synthetic values.</li><li>Verify permission boundaries and avoid uploading confidential files or real credentials.</li></ol></article>
+    </div>
+    <div class="notice"><strong>Keep test cases reversible.</strong> Before trying delete, refund, restriction, restore, batch update, or status-finalization actions, confirm the record is synthetic and that the test lead approves the action. Prefer creating a fresh test record over altering shared test data.</div>
+  </section>
+
+  <section id="directory">
+    <div class="section-head"><h2>Screen and route directory</h2><p>Use this index to identify the closest in-app destination.</p></div>
+    <p>These route strings are code-level names, included to help match a tester’s screen to an issue report. Most testers should navigate from the visible dashboard and menus rather than typing routes manually. Some screens require a business ID, selected record, role, or setup state and may not open directly.</p>
+    <div class="grid">
+      <article class="card"><h3>Sign-in, setup, and dashboards</h3><p class="route">/ · /login · /register · /business-selection · /business-details · /forgot-password · /restricted-business · /subscription-selection · /subscription-payment</p><p>Owner home: <span class="route">/owner-dashboard</span>. Worker home: <span class="route">/worker-dashboard</span>. Business switcher: <span class="route">/business/switch</span>. Test registration, selection, switching, recovery, and restricted/subscription states with the assigned account.</p></article>
+      <article class="card"><h3>Sales, checkout, and receipts</h3><p class="route">/sales · /bakery/sales · /sales/cart · /sales/checkout · /sales/history · /sales/refund-history · /sales/receipt · /receipt · /retail/receipt · /retail/pos · /wholesale/pos · /pharmacy/pos · /drink/pos</p><p>Use the POS appropriate to the business type. Check cart edits, checkout, receipt display, sale history, and refund history where enabled.</p></article>
+      <article class="card"><h3>Inventory, products, and stock alerts</h3><p class="route">/inventory · /inventory/add · /inventory/edit · /inventory/search · /inventory/product-details · /inventory/expiry-tracker · /inventory/stock-alert · /inventory/alerts · /inventory/low-stock · /inventory/distributor-sales-report · /bakery/resupply</p><p>Check product creation, editing, searching, stock changes, expiry, low stock, alert acknowledgement, and distributor sales reporting as available.</p></article>
+      <article class="card"><h3>Customers, loyalty, and reports</h3><p class="route">/customers · /customers/add · /customers/details · /customers/loyalty · /loyalty/dashboard · /reports · /reports/sales · /reports/inventory · /reports/customers · /reports/financial · /reports/expense · /reports/export · /reports/aggregated · /analytics/advanced</p><p>Use test customers and date ranges. Check filters, summary totals, empty periods, business context, and exports.</p></article>
+      <article class="card"><h3>Workers and daily operations</h3><p class="route">/workers · /workers/add · /workers/details · /workers/leaderboard · /workers/attendance · /workers/payroll · /worker/sales · /worker/inventory · /procurement · /procurement/history · /batch-operations</p><p>Check assignments, role behavior, attendance events, payroll screens, worker-specific lists, procurement history, and safe batch operations.</p></article>
+      <article class="card"><h3>Settings, communication, and logs</h3><p class="route">/settings · /settings/business · /settings/subscription · /settings/subscription/transactions · /settings/printer · /settings/customer-display · /settings/tax · /settings/profile · /settings/export-sales · /notifications · /settings/whatsapp · /settings/notification-logs · /settings/live-logs · /settings/thermal-receipt</p><p>Use the visible Settings menu. Check persistence, subscription records, tax and receipt settings, notification status, and safe export behavior.</p></article>
+      <article class="card"><h3>Retail, bakery, and wholesale</h3><p class="route">/retail · /retail/products · /retail/products/add · /retail/products/edit · /retail/suppliers · /retail/suppliers/add · /retail/stores · /retail/store-reports · /retail/promotions · /retail/wholesale · /bakery · /bakery/procurements · /bakery/baker-performance-report · /wholesale · /wholesale/inventory · /wholesale/purchase-orders · /wholesale/transfers · /wholesale/reports · /wholesale/warehouses</p><p>Check store or warehouse selection through orders, stock transfers, promotions, supplier details, procurement, and reports.</p></article>
+      <article class="card"><h3>Pharmacy</h3><p class="route">/pharmacy · /pharmacy/prescriptions · /pharmacy/prescriptions/add · /pharmacy/prescriptions/view · /pharmacy/treatments · /pharmacy/drugs · /pharmacy/drugs/add · /pharmacy/drugs/edit · /pharmacy/drugs/details · /pharmacy/expiry-tracker · /pharmacy/patients · /pharmacy/controlled-substances · /pharmacy/sales/history · /pharmacy/sales/report</p><p>Check test patient records, prescription lifecycle, drug catalog, expiry, controlled-substance access restrictions, and sale history.</p></article>
+      <article class="card"><h3>Agriculture and auto repair</h3><p class="route">Agriculture: /agri · /agri/farms · /agri/crops · /agri/crops/add · /agri/livestock · /agri/livestock/add · /agri/harvest · /agri/inputs · /agri/weather · /agri/market-prices</p><p class="route">Auto: /auto · /auto/service-orders · /auto/service-orders/create · /auto/job-cards · /auto/vehicles · /auto/vehicles/create · /auto/parts · /auto/services · /auto/mechanics · /auto/diagnostics · /auto/bookings · /auto/invoices</p><p>Test records within their parent farm or vehicle context. Confirm each operation updates the right history or status.</p></article>
+      <article class="card"><h3>Barbershop and salon</h3><p class="route">Barbershop: /barbershop · /barbershop/appointments · /barbershop/services · /barbershop/services/create · /barbershop/barbers · /barbershop/commission · /barbershop/payments · /barbershop/sales-history</p><p class="route">Salon: /salon · /salon/appointments · /salon/appointments/book · /salon/calendar · /salon/services · /salon/stylists · /salon/tips · /salon/commission · /salon/commission/tracker</p><p>Check appointment scheduling, calendar display, staff assignment, payments, tips, and commission records.</p></article>
+      <article class="card"><h3>Hotel and hospitality</h3><p class="route">/hotel · /hotel/front-desk · /hotel/rooms · /hotel/rooms/create · /hotel/bookings · /hotel/bookings/history · /hotel/bookings/create · /hotel/check-in · /hotel/check-out · /hotel/guests · /hotel/housekeeping · /hotel/restaurant · /hotel/bar · /hotel/billing · /hotel/hall-bookings · /hotel/pool-bookings · /hotel/analytics · /hotel/expenses</p><p>Check room availability, booking and guest association, check-in/out, housekeeping status, billing, and event bookings.</p></article>
+      <article class="card"><h3>Drink bar and restaurant</h3><p class="route">Drink: /drink · /drink/pos · /drink/inventory · /drink/bottles · /drink/tabs · /drink/menu · /drink/license · /drink/orders · /drink/orders/history · /drink/orders/payment · /drink/manage</p><p class="route">Restaurant: /restaurant · /restaurant/tables · /restaurant/orders · /restaurant/kitchen · /restaurant/menu · /restaurant/manage-menu · /restaurant/stock · /restaurant/reservations · /restaurant/delivery · /restaurant/waiters</p><p>Check the order lifecycle and the relationship between menu item, table/tab, kitchen or delivery status, payment, and stock.</p></article>
+      <article class="card"><h3>Real estate, apartments, and gym</h3><p class="route">Real estate: /realestate · /realestate/properties · /realestate/properties/add · /realestate/properties/details · /realestate/tenants · /realestate/leases · /realestate/rent-collection · /realestate/tenants/rent-history · /realestate/properties/rent-history · /realestate/maintenance · /realestate/maintenance/create · /realestate/documents</p><p class="route">Apartments: /apartment · /apartment/units · /apartment/bookings · /apartment/bookings/create</p><p class="route">Gym: /gym · /gym/members · /gym/members/details · /gym/trainers · /gym/memberships · /gym/classes · /gym/calendar · /gym/equipment · /gym/attendance · /gym/members/progress</p></article>
+      <article class="card"><h3>Gas and petroleum</h3><p class="route">/gas · /gas/pump · /gas/stock · /gas/history · /gas/pumps/configuration · /gas/pumps/upload · /gas/pumps/upload-history · /petroleum · /petroleum/pump · /petroleum/stock · /petroleum/history · /petroleum/pumps/configuration · /petroleum/pumps/upload · /petroleum/pumps/upload-history · /petroleum/pumps/upload-review · /petroleum/pumps/declined-uploads · /petroleum/cash-tracking · /petroleum/bank-deposits</p><p>Confirm the role, pump, and business context before changing data. The badge context bar is embedded in several petroleum views and opens the guide, read-only fuel batch list, and accountability screen. Use only assigned test readings, deposits, and batch records. The batch list is oldest-first and can be filtered by fuel product; the filter does not choose the batch used by a sale.</p></article>
+      <article class="card"><h3>Internal administration and partner tools</h3><p class="route">Admin: /admin_login · /admin/dashboard · /admin/businesses · /admin/users-and-workers · /admin/subscriptions · /admin/dunning · /admin/payments · /admin/payments-approval · /admin/installation-requests</p><p class="route">Marketer: /marketer/login · /marketer/forgot-password · /marketer/change-password · /marketer/register-user · /marketer/register-business · /marketer/dashboard</p><p class="route">Internal worker: /internal-worker/dashboard</p><p>These routes require dedicated accounts. Do not test real user deletion, business restrictions, subscription approvals, or payments without written test authorization.</p></article>
+      <article class="card"><h3>Product installation</h3><p class="route">/install/product · /install/receipt-upload · /install/my-requests</p><p>Test the customer or owner request flow and receipt upload with a synthetic request. If assigned an admin account, check the request review and status flow.</p></article>
+    </div>
+  </section>
+
+  <section id="test-runs">
+    <div class="section-head"><h2>Suggested test runs</h2><p>Choose the run that matches your assigned account.</p></div>
+    <div class="grid">
+      <article class="card"><div class="label">Owner smoke run</div><ol class="steps"><li>Register or sign in, then create or select a test business.</li><li>Open the correct business dashboard and verify the business type.</li><li>Add one product and one customer.</li><li>Sell one unit through checkout and open the receipt.</li><li>Verify stock, sales history, customer activity, and one report.</li><li>Change a safe business setting, reopen it, and confirm persistence.</li></ol></article>
+      <article class="card"><div class="label">Role and access run</div><ol class="steps"><li>Sign in as a manager, cashier, staff member, or viewer.</li><li>Complete the actions assigned to that role.</li><li>Try one operation the role should not have, through the UI if available.</li><li>Confirm the server also rejects unauthorized access.</li><li>Switch business if permitted and verify data stays in the selected business.</li></ol></article>
+      <article class="card"><div class="label">Industry run</div><ol class="steps"><li>Open the industry dashboard and locate the vertical-specific menu.</li><li>Choose one core record, such as a booking, prescription, pump upload, work order, or restaurant order.</li><li>Complete its normal status progression with synthetic data.</li><li>Return to the list or report and verify the updated status and relationships.</li></ol></article>
+      <article class="card"><div class="label">Network and resilience run</div><ol class="steps"><li>Load a test screen online and note the visible records.</li><li>Test cold start or a read while offline only if approved.</li><li>Reconnect and refresh. Confirm which changes reached the server.</li><li>Report cached data separately from confirmed server persistence.</li><li>For web checkout, label payment as mock unless provider settlement is independently confirmed.</li></ol></article>
+    </div>
+  </section>
+
+  <section id="quality">
+    <div class="section-head"><h2>Quality checks for every screen</h2><p>Apply these checks across the app, not only on the happy path.</p></div>
+    <div class="grid">
+      <article class="card"><h3>Forms and validation</h3><ul><li>Try a valid record, a missing required field, whitespace-only text, and a boundary value using test data.</li><li>Check that invalid input is explained beside the relevant field or in a clear message.</li><li>After a rejected save, verify no duplicate or partial record was created.</li><li>Check cancel/back behavior. Unsaved edits should not silently replace saved values.</li></ul></article>
+      <article class="card"><h3>Lists, search, and filters</h3><ul><li>Check the default list, a known search result, no-match search, and any category or date filters.</li><li>Clear the filter and confirm the full expected list returns.</li><li>Check that list totals and detail records agree after create, edit, or status change.</li><li>Note whether long names, large quantities, or empty values clip or overlap.</li></ul></article>
+      <article class="card"><h3>Loading, empty, and error states</h3><ul><li>Observe the screen while data loads. It should not look like a final empty result if loading is still in progress.</li><li>Use a test account or date range with no matching records and inspect the empty-state guidance.</li><li>When a safe network interruption occurs, check whether the app shows an understandable error and retry path.</li><li>Record the exact error and whether it appears once or repeatedly.</li></ul></article>
+      <article class="card"><h3>Business isolation and role checks</h3><ul><li>Verify the selected business name before each test. Re-check it after navigating back from details.</li><li>Repeat a read/write action with a second assigned role where possible.</li><li>Confirm unauthorized actions are rejected by the backend, not only hidden in the interface.</li><li>Do not probe another customer’s or business’s records. Use only accounts assigned to the test team.</li></ul></article>
+      <article class="card"><h3>Amounts, dates, and calculations</h3><ul><li>Use simple test values that make arithmetic easy to verify.</li><li>Check quantity, unit price, subtotal, tax, discount, total, and refund separately.</li><li>Test date filters at a period boundary if the feature matters. Note the device timezone.</li><li>Compare a report with the source transactions, not only with another summary tile.</li></ul></article>
+      <article class="card"><h3>Phone, desktop, and assistive use</h3><ul><li>Check the assigned platform and a narrow window if responsive behavior is in scope.</li><li>Verify buttons remain tappable, text does not overlap, and dialogs can be closed.</li><li>On desktop, test keyboard focus and tab order on the main forms.</li><li>Record platform-specific behavior separately. Do not compare hardware features on devices that cannot support them.</li></ul></article>
+    </div>
+    <div class="notice"><strong>Important behavior notes:</strong> backend initialization can fail while the interface still opens; some screens may then show cached or local data. Firebase push notifications are best-effort and may be unavailable when platform configuration or permissions are missing. Web or localhost payment can be mocked. Treat server persistence, notification delivery, and provider settlement as separate results.</div>
+  </section>
+
+  <section id="report">
+    <div class="section-head"><h2>Report a problem clearly</h2><p>Include enough context for someone else to reproduce it.</p></div>
+    <div class="split">
+      <div class="card">
+        <div class="label">Bug report checklist</div>
+        <ul class="checklist"><li>App version or build, platform, device/browser, and approximate time.</li><li>Account role and business type. Do not include passwords or access tokens.</li><li>Where you were: dashboard, business, and screen/menu name.</li><li>Exact steps and test data used. Use fake names or IDs in shared reports.</li><li>Expected result and actual result, including visible error text.</li><li>Whether it happens every time and whether network status changed.</li><li>Screenshot or short recording with personal and payment details hidden.</li></ul>
+      </div>
+      <div class="codebox">Title:
+Build / platform:
+Role / business type:
+Screen path:
+Steps to reproduce:
+1.
+2.
+3.
+Expected:
+Actual:
+Frequency:
+Network state:
+Evidence attached:
+Sensitive data removed: yes / no</div>
+    </div>
+    <div class="notice"><strong>Report behavior, not assumptions.</strong> If a screen is missing, say which business type and role you used, how you navigated there, and whether the feature appeared elsewhere. A registered route does not prove a feature is enabled or complete for every account.</div>
+  </section>
+
+  <footer>
+    <p><strong>Guide scope.</strong> This field guide reflects the app’s current route and permission inventory. Screen availability, subscription gates, data, device capabilities, and backend configuration vary by build and account. Confirm the test environment and use the visible in-app navigation as the source of truth during testing.</p>
+  </footer>
+</main>
+</body>
+</html>

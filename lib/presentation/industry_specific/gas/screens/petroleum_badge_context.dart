@@ -3,6 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../../../providers/business_provider.dart';
 import '../../../../providers/retail_provider.dart';
+import 'petroleum_badge_guide_screen.dart';
+import 'petroleum_batch_list_screen.dart';
+
+String _shortBadgeCode(String code) {
+  final value = code.trim();
+  if (value.length <= 16) return value;
+  return '${value.substring(0, 6)}…${value.substring(value.length - 4)}';
+}
 
 String petroleumBadgeAllocationSummary(
   List<Map<String, dynamic>> badges,
@@ -39,7 +47,11 @@ String petroleumBadgeAllocationSummary(
 }
 
 class PetroleumBadgeContextBar extends StatefulWidget {
-  const PetroleumBadgeContextBar({super.key});
+  const PetroleumBadgeContextBar({super.key, this.productId});
+
+  /// When shown on a pump upload screen, limit badge choices to the pump's
+  /// configured fuel product so a stale cross-product choice cannot be sent.
+  final String? productId;
 
   @override
   State<PetroleumBadgeContextBar> createState() =>
@@ -72,7 +84,25 @@ class _PetroleumBadgeContextBarState extends State<PetroleumBadgeContextBar> {
       return const SizedBox.shrink();
     }
     final retail = context.watch<RetailProvider>();
-    final selectedNumber = retail.selectedPetroleumBadgeNumber;
+    final productId = widget.productId?.trim();
+    final scopedBadges = productId == null || productId.isEmpty
+        ? retail.petroleumBadges
+        : retail.petroleumBadges.where((badge) {
+            final badgeProductId =
+                (badge['product_id'] ?? badge['productId'] ?? '').toString();
+            return badgeProductId == productId;
+          }).toList(growable: false);
+    final selectedBadge = retail.selectedPetroleumBadge;
+    final selectedBadgeProductId =
+        (selectedBadge?['product_id'] ?? selectedBadge?['productId'] ?? '')
+            .toString();
+    final selectionMatchesProduct = productId == null ||
+        productId.isEmpty ||
+        (selectedBadge != null && selectedBadgeProductId == productId);
+    final selectedNumber =
+        selectionMatchesProduct ? retail.selectedPetroleumBadgeNumber : null;
+    final dropdownBadgeId =
+        selectionMatchesProduct ? retail.selectedPetroleumBadgeId : null;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -85,14 +115,16 @@ class _PetroleumBadgeContextBarState extends State<PetroleumBadgeContextBar> {
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String?>(
                   isExpanded: true,
-                  value: retail.selectedPetroleumBadgeId,
+                  value: dropdownBadgeId,
                   hint: const Text('All badges'),
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
                       child: Text('All badges'),
                     ),
-                    ...retail.petroleumBadges.map((badge) {
+                    ...scopedBadges.asMap().entries.map((entry) {
+                      final badgeIndex = entry.key + 1;
+                      final badge = entry.value;
                       final id = (badge['id'] ??
                               badge['badge_id'] ??
                               badge['badgeId'] ??
@@ -108,8 +140,13 @@ class _PetroleumBadgeContextBarState extends State<PetroleumBadgeContextBar> {
                           .toString();
                       return DropdownMenuItem<String?>(
                         value: id,
-                        child: Text('Badge $number',
-                            overflow: TextOverflow.ellipsis),
+                        child: Tooltip(
+                          message: 'Full badge code: $number',
+                          child: Text(
+                            'Badge $badgeIndex · ${_shortBadgeCode(number)}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       );
                     }),
                   ],
@@ -124,6 +161,24 @@ class _PetroleumBadgeContextBarState extends State<PetroleumBadgeContextBar> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             IconButton(
+              tooltip: 'Badge and upload guide',
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PetroleumBadgeGuideScreen(),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Fuel stock batches',
+              icon: const Icon(Icons.inventory_2_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PetroleumBatchListScreen(),
+                ),
+              ),
+            ),
+            IconButton(
               tooltip: 'Badge accountability',
               icon: const Icon(Icons.fact_check_outlined),
               onPressed: () => Navigator.of(context).push(
@@ -135,8 +190,13 @@ class _PetroleumBadgeContextBarState extends State<PetroleumBadgeContextBar> {
             if (selectedNumber != null)
               Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: Text('Badge $selectedNumber',
-                    style: Theme.of(context).textTheme.labelSmall),
+                child: Tooltip(
+                  message: 'Full badge code: $selectedNumber',
+                  child: Text(
+                    'Badge ${_shortBadgeCode(selectedNumber)}',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ),
               ),
           ],
         ),
