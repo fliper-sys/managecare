@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/business_provider.dart';
 import '../core/constants/routes.dart';
 import '../presentation/auth/screens/splash_screen.dart';
 import '../presentation/auth/screens/login_screen.dart';
@@ -120,6 +122,7 @@ import '../presentation/industry_specific/retail/screens/add_product_screen.dart
 import '../presentation/industry_specific/retail/screens/add_supplier_screen.dart';
 import '../presentation/industry_specific/retail/screens/retail_dashboard.dart';
 import '../features/retail/reports/retail_reports_screen.dart';
+import '../features/owner/owner_home_screen.dart';
 import '../features/retail/shell/retail_shell.dart';
 import '../features/retail/stock/retail_stock_screen.dart';
 import '../features/retail/pos/retail_pos_screen.dart';
@@ -335,7 +338,7 @@ class AppRouter {
 
       // Dashboard Routes
       case Routes.ownerDashboard:
-        return _buildRoute(const SessionRoute(child: OwnerDashboardScreen()));
+        return _buildRoute(SessionRoute(child: _ownerHome()));
 
       case Routes.workerDashboard:
         return _buildRoute(const WorkerDashboardScreen());
@@ -1302,6 +1305,24 @@ class AppRouter {
     );
   }
 
+  /// Where login lands. A business whose type is on v2 (retail, bakery,
+  /// petroleum, gas) opens its v2 home straight away; every other type keeps
+  /// the owner dashboard it has always had.
+  Widget _ownerHome() {
+    return _catalogueSwitch(
+      v2: (_) => const RetailShell(),
+      legacy: (_) => UiV2Switch(
+        type: 'petroleum',
+        v2: (_) => const FuelHomeScreen(mode: FuelStationMode.petroleum),
+        legacy: (_) => UiV2Switch(
+          type: 'gas',
+          v2: (_) => const FuelHomeScreen(mode: FuelStationMode.gas),
+          legacy: (_) => const _GenericOwnerHome(),
+        ),
+      ),
+    );
+  }
+
   /// Stock screens that fuel stations also reach: retail, bakery, then petroleum, gas.
   Widget _stockSwitch({required WidgetBuilder v2, required WidgetBuilder legacy}) {
     return _catalogueSwitch(v2: v2, legacy: (_) => _fuelSwitch(v2: v2, legacy: legacy));
@@ -1325,5 +1346,22 @@ class AppRouter {
 
   void dispose() {
     // Cleanup if needed
+  }
+}
+
+
+/// Owner home for types without their own v2 profile: the generic v2 home when
+/// a business with a type is selected and v2 is not switched off, otherwise the
+/// old owner dashboard (which also handles loading and the no-business case).
+class _GenericOwnerHome extends StatelessWidget {
+  const _GenericOwnerHome();
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.select<BusinessProvider, String?>((p) => p.currentBusiness?.businessType);
+    if (UiV2.genericOwnerHome() && (type ?? '').trim().isNotEmpty) {
+      return const OwnerHomeScreen();
+    }
+    return const OwnerDashboardScreen();
   }
 }

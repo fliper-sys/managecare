@@ -10,10 +10,10 @@ flutter pub get
 flutter analyze                       # fix or report every error before going on
 flutter test test/ui_v2               # all tests must pass
 bash tool/check_ui_v2_colors.sh       # colour rule
-flutter run --dart-define=UI_V2=retail
+flutter run   # v2 is on by default; add --dart-define=UI_V2=off to see the old screens
 ```
 
-Without `UI_V2=retail` the old screens show, which is the safe fallback. Use a Retail business that has real products and customers. Take backups first, and run server migration `migration_082_customer_credit_ledger.sql` on a copy of the database, not on live data.
+With `UI_V2=off` the old screens show, which is the rollback. Use a Retail business that has real products and customers. Take backups first, and run server migration `migration_082_customer_credit_ledger.sql` on a copy of the database, not on live data.
 
 Report every analyzer error to the developer with the file and line. Expect some: no Dart in v2 has been compiled yet.
 

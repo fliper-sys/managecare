@@ -411,8 +411,8 @@ class _HomeTab extends StatefulWidget {
 class _HomeTabState extends State<_HomeTab> {
   bool _welcomeBackScheduled = false;
   late TextEditingController _searchController;
-  late List<_QuickActionItem> _allItems;
-  late List<_QuickActionItem> _filteredItems;
+  late List<OwnerQuickAction> _allItems;
+  late List<OwnerQuickAction> _filteredItems;
 
   // Saved provider references (for safe use in async callbacks)
   late WorkersProvider _workersProvider;
@@ -1043,7 +1043,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                 Builder(builder: (ctx) {
                   final bp = ctx.watch<BusinessProvider>();
                   final current = bp.currentBusiness;
-                  final actions = List<_QuickActionItem>.from(_filteredItems);
+                  final actions = List<OwnerQuickAction>.from(_filteredItems);
 
                   // Add industry-specific quick actions based on business type
                   if (current != null) {
@@ -1053,7 +1053,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Wholesale specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Purchase Order',
                           subtitle: 'Create bulk order',
                           icon: Icons.shopping_cart,
@@ -1063,7 +1063,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Stock Transfer',
                           subtitle: 'Move inventory',
                           icon: Icons.swap_horiz,
@@ -1076,7 +1076,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Agriculture specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Add Livestock',
                           subtitle: 'Record new animal',
                           icon: Icons.pets,
@@ -1086,7 +1086,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Farm Overview',
                           subtitle: 'View all farms',
                           icon: Icons.agriculture,
@@ -1098,7 +1098,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Auto service specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'New Service',
                           subtitle: 'Create service order',
                           icon: Icons.build,
@@ -1110,7 +1110,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Salon specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Book Appointment',
                           subtitle: 'Schedule service',
                           icon: Icons.calendar_today,
@@ -1120,7 +1120,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Services',
                           subtitle: 'Manage offerings',
                           icon: Icons.spa,
@@ -1132,7 +1132,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Barbershop specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'New Appointment',
                           subtitle: 'Book haircut',
                           icon: Icons.content_cut,
@@ -1142,7 +1142,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Services',
                           subtitle: 'Manage styles',
                           icon: Icons.style,
@@ -1154,7 +1154,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Hotel specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Check-In / Guests',
                           subtitle: 'Reception, bookings, and guest management',
                           icon: Icons.hotel,
@@ -1166,7 +1166,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Restaurant specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'New Order',
                           subtitle: 'Take customer order',
                           icon: Icons.restaurant_menu,
@@ -1176,7 +1176,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Table Management',
                           subtitle: 'Manage seating',
                           icon: Icons.table_restaurant,
@@ -1189,7 +1189,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Bar/Drink specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Bar Order',
                           subtitle: 'Quick drink sale',
                           icon: Icons.local_bar,
@@ -1199,7 +1199,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Bottle Tracking',
                           subtitle: 'Monitor inventory',
                           icon: Icons.liquor,
@@ -1212,7 +1212,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Real Estate specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Add Property',
                           subtitle: 'List new property',
                           icon: Icons.add_home,
@@ -1222,7 +1222,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Rent Collection',
                           subtitle: 'Collect payments',
                           icon: Icons.payments,
@@ -1234,7 +1234,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Apartment specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'New Booking',
                           subtitle: 'Reserve unit',
                           icon: Icons.home,
@@ -1245,7 +1245,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Unit Management',
                           subtitle: 'Manage properties',
                           icon: Icons.business,
@@ -1258,7 +1258,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       // Gym specific actions
                       actions.insert(
                         0,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'New Member',
                           subtitle: 'Register client',
                           icon: Icons.person_add,
@@ -1268,7 +1268,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                       );
                       actions.insert(
                         1,
-                        _QuickActionItem(
+                        OwnerQuickAction(
                           title: 'Class Schedule',
                           subtitle: 'Manage sessions',
                           icon: Icons.schedule,
@@ -2685,7 +2685,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
   }
 
   Widget _buildQuickActionsGrid(bool isDark,
-      [List<_QuickActionItem>? actions]) {
+      [List<OwnerQuickAction>? actions]) {
     final list = actions ?? _filteredItems;
     return GridView.builder(
       shrinkWrap: true,
@@ -2703,7 +2703,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
     );
   }
 
-  Widget _buildActionCard(_QuickActionItem item, int index, bool isDark) {
+  Widget _buildActionCard(OwnerQuickAction item, int index, bool isDark) {
     final handleTap = () {
       if (item.opensSupportWhatsapp) {
         _openSupportWhatsApp();
@@ -2826,6 +2826,20 @@ Future<void> _loadRetailMetrics(String businessId) async {
     final businessType = business.businessType.toLowerCase();
     Widget? screen;
 
+    // Types that have a v2 home go through the router, which picks v2 or
+    // legacy for the business's type.
+    const routed = {
+      'retail': Routes.retailDashboard,
+      'bakery': Routes.bakeryDashboard,
+      'gas': Routes.gasDashboard,
+      'petroleum': Routes.petroleumDashboard,
+    };
+    final named = routed[businessType];
+    if (named != null) {
+      Navigator.pushNamed(context, named);
+      return;
+    }
+
     switch (businessType) {
       case 'pharmacy':
         screen = const PharmacyDashboard();
@@ -2901,863 +2915,8 @@ Future<void> _loadRetailMetrics(String businessId) async {
     }
   }
 
-  List<_QuickActionItem> _getQuickActionItems([String? businessType]) {
-    final type = (businessType?.toLowerCase() ?? 'retail')
-        .replaceAll('_', '') // Remove underscores
-        .replaceAll(' ', ''); // Remove spaces
-
-    // Common items for all business types
-    final commonItems = [
-      _QuickActionItem(
-        title: 'Advanced Analytics',
-        subtitle: 'KPIs & trends',
-        icon: Icons.trending_up_rounded,
-        color: AppColors.primary,
-        route: Routes.advancedAnalytics,
-      ),
-      if (type != 'pharmacy')
-        _QuickActionItem(
-          title: 'Customers',
-          subtitle: 'View & manage',
-          icon: Icons.people_rounded,
-          color: Colors.purple,
-          route: Routes.customers,
-        ),
-      _QuickActionItem(
-        title: 'Settings',
-        subtitle: 'Configure',
-        icon: Icons.settings_rounded,
-        color: Colors.grey,
-        route: Routes.settings,
-      ),
-      _QuickActionItem(
-        title: 'Profile',
-        subtitle: 'Manage account',
-        icon: Icons.account_circle_rounded,
-        color: Colors.indigo,
-        route: Routes.profile,
-      ),
-      _QuickActionItem(
-        title: 'Notifications',
-        subtitle: 'Check updates',
-        icon: Icons.notifications_rounded,
-        color: Colors.red,
-        route: Routes.notifications,
-      ),
-      _QuickActionItem(
-        title: 'Support',
-        subtitle: 'Contact care',
-        icon: Icons.support_agent_rounded,
-        color: Colors.green,
-        opensSupportWhatsapp: true,
-      ),
-    ];
-
-    // Business-specific items
-    switch (type) {
-      case 'realestate':
-        return [
-          _QuickActionItem(
-            title: 'Properties',
-            subtitle: 'Manage properties',
-            icon: Icons.apartment_rounded,
-            color: Colors.blue,
-            route: Routes.realEstateProperties,
-          ),
-          _QuickActionItem(
-            title: 'Tenants',
-            subtitle: 'Manage tenants',
-            icon: Icons.people_rounded,
-            color: Colors.green,
-            route: Routes.realEstateTenants,
-          ),
-          _QuickActionItem(
-            title: 'Leases',
-            subtitle: 'Lease management',
-            icon: Icons.description_rounded,
-            color: Colors.orange,
-            route: Routes.realEstateLeases,
-          ),
-          _QuickActionItem(
-            title: 'Rent Collection',
-            subtitle: 'Collect payments',
-            icon: Icons.attach_money_rounded,
-            color: Colors.teal,
-            route: Routes.realEstateRentCollection,
-          ),
-          _QuickActionItem(
-            title: 'Maintenance',
-            subtitle: 'Manage tickets',
-            icon: Icons.build_rounded,
-            color: Colors.red,
-            route: Routes.realEstateMaintenance,
-          ),
-          _QuickActionItem(
-            title: 'Documents',
-            subtitle: 'Property documents',
-            icon: Icons.folder_rounded,
-            color: Colors.purple,
-            route: Routes.realEstateDocuments,
-          ),
-          ...commonItems,
-        ];
-
-      case 'apartment':
-        return [
-          _QuickActionItem(
-            title: 'Units',
-            subtitle: 'Manage units',
-            icon: Icons.home_rounded,
-            color: Colors.blue,
-            route: Routes.apartmentUnits,
-          ),
-          _QuickActionItem(
-            title: 'Bookings',
-            subtitle: 'Unit bookings',
-            icon: Icons.calendar_today_rounded,
-            color: Colors.green,
-            route: Routes.apartmentBookings,
-          ),
-          _QuickActionItem(
-            title: 'Create Booking',
-            subtitle: 'New reservation',
-            icon: Icons.add_rounded,
-            color: Colors.orange,
-            route: Routes.apartmentCreateBooking,
-          ),
-          ...commonItems,
-        ];
-
-      case 'pharmacy':
-        return [
-          _QuickActionItem(
-            title: 'Treatments',
-            subtitle: 'Manage patient treatments',
-            icon: Icons.medical_services_rounded,
-            color: Colors.blue,
-            route: Routes.pharmacyTreatments,
-          ),
-          _QuickActionItem(
-            title: 'Inventory',
-            subtitle: 'Manage drugs',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.green,
-            route: Routes.pharmacyDrugInventory,
-          ),
-          _QuickActionItem(
-            title: 'Patients',
-            subtitle: 'Patient records',
-            icon: Icons.people_rounded,
-            color: Colors.purple,
-            route: Routes.pharmacyPatients,
-          ),
-          _QuickActionItem(
-            title: 'New Sale',
-            subtitle: 'Add items and review cart',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.teal,
-            route: Routes.pharmacyPos,
-          ),
-          _QuickActionItem(
-            title: 'Expiry Tracker',
-            subtitle: 'Track expiries',
-            icon: Icons.schedule_rounded,
-            color: Colors.red,
-            route: Routes.pharmacyExpiryTracker,
-          ),
-          ...commonItems,
-        ];
-
-      case 'agri':
-      case 'agriculture':
-        return [
-          _QuickActionItem(
-            title: 'Farms',
-            subtitle: 'Manage farms',
-            icon: Icons.agriculture_rounded,
-            color: Colors.green,
-            route: Routes.agriFarms,
-          ),
-          _QuickActionItem(
-            title: 'Livestock',
-            subtitle: 'Animal management',
-            icon: Icons.pets_rounded,
-            color: Colors.brown,
-            route: Routes.agriLivestock,
-          ),
-          _QuickActionItem(
-            title: 'Crops',
-            subtitle: 'Crop tracking',
-            icon: Icons.grass_rounded,
-            color: Colors.orange,
-            route: Routes.agriCrops,
-          ),
-          _QuickActionItem(
-            title: 'Harvest',
-            subtitle: 'Harvest records',
-            icon: Icons.celebration_rounded,
-            color: Colors.amber,
-            route: Routes.agriHarvest,
-          ),
-          _QuickActionItem(
-            title: 'Inputs',
-            subtitle: 'Farm supplies',
-            icon: Icons.shopping_cart_rounded,
-            color: Colors.teal,
-            route: Routes.agriInputs,
-          ),
-          _QuickActionItem(
-            title: 'Weather',
-            subtitle: 'Weather data',
-            icon: Icons.wb_sunny_rounded,
-            color: Colors.blue,
-            route: Routes.agriWeather,
-          ),
-          _QuickActionItem(
-            title: 'New Sale',
-            subtitle: 'Create transaction',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.green,
-            route: Routes.sales,
-          ),
-          _QuickActionItem(
-            title: 'Low Stock',
-            subtitle: 'View alerts',
-            icon: Icons.warning_rounded,
-            color: Colors.orange,
-            route: Routes.lowStockProducts,
-          ),
-          _QuickActionItem(
-            title: 'Expiry Tracker',
-            subtitle: 'Track expiring stock',
-            icon: Icons.event_busy_rounded,
-            color: Colors.red,
-            route: Routes.expiryTracker,
-          ),
-          _QuickActionItem(
-            title: 'Procurement',
-            subtitle: 'Manage inventory',
-            icon: Icons.shopping_cart_rounded,
-            color: Colors.teal,
-            route: Routes.procurement,
-          ),
-          ...commonItems,
-        ];
-
-      case 'auto':
-      case 'autorepair':
-        return [
-          _QuickActionItem(
-            title: 'Service Orders',
-            subtitle: 'Manage orders',
-            icon: Icons.build_rounded,
-            color: Colors.blue,
-            route: Routes.autoServiceOrders,
-          ),
-          _QuickActionItem(
-            title: 'Job Cards',
-            subtitle: 'Service jobs',
-            icon: Icons.assignment_rounded,
-            color: Colors.orange,
-            route: Routes.autoJobCards,
-          ),
-          _QuickActionItem(
-            title: 'Vehicle History',
-            subtitle: 'Vehicle records',
-            icon: Icons.directions_car_rounded,
-            color: Colors.green,
-            route: Routes.autoVehicleHistory,
-          ),
-          _QuickActionItem(
-            title: 'Mechanic Schedule',
-            subtitle: 'Staff schedules',
-            icon: Icons.schedule_rounded,
-            color: Colors.purple,
-            route: Routes.autoMechanicSchedule,
-          ),
-          _QuickActionItem(
-            title: 'Services',
-            subtitle: 'Manage service presets',
-            icon: Icons.build_circle_outlined,
-            color: Colors.indigo,
-            route: Routes.autoServices,
-          ),
-          ...commonItems,
-        ];
-
-      case 'salon':
-        return [
-          _QuickActionItem(
-            title: 'Appointments',
-            subtitle: 'Manage bookings',
-            icon: Icons.calendar_today_rounded,
-            color: Colors.pink,
-            route: Routes.salonAppointments,
-          ),
-          _QuickActionItem(
-            title: 'Book Appointment',
-            subtitle: 'New booking',
-            icon: Icons.add_rounded,
-            color: Colors.green,
-            route: Routes.salonBookAppointment,
-          ),
-          _QuickActionItem(
-            title: 'Services',
-            subtitle: 'Service catalog',
-            icon: Icons.content_cut_rounded,
-            color: Colors.blue,
-            route: Routes.salonServices,
-          ),
-          _QuickActionItem(
-            title: 'Stylists',
-            subtitle: 'Manage staff',
-            icon: Icons.people_rounded,
-            color: Colors.purple,
-            route: Routes.salonStylists,
-          ),
-          _QuickActionItem(
-            title: 'Calendar',
-            subtitle: 'View schedule',
-            icon: Icons.calendar_view_month_rounded,
-            color: Colors.orange,
-            route: Routes.salonCalendar,
-          ),
-          _QuickActionItem(
-            title: 'Commission',
-            subtitle: 'Track earnings',
-            icon: Icons.attach_money_rounded,
-            color: Colors.teal,
-            route: Routes.salonCommission,
-          ),
-          ...commonItems,
-        ];
-
-      case 'barbershop':
-        return [
-          _QuickActionItem(
-            title: 'Appointments',
-            subtitle: 'Manage bookings',
-            icon: Icons.calendar_today_rounded,
-            color: Colors.blue,
-            route: Routes.barberShopAppointments,
-          ),
-          _QuickActionItem(
-            title: 'Services',
-            subtitle: 'Service catalog',
-            icon: Icons.content_cut_rounded,
-            color: Colors.green,
-            route: Routes.barberShopServices,
-          ),
-          _QuickActionItem(
-            title: 'Barbers',
-            subtitle: 'Manage staff',
-            icon: Icons.people_rounded,
-            color: Colors.purple,
-            route: Routes.barberShopBarbers,
-          ),
-          _QuickActionItem(
-            title: 'Commission',
-            subtitle: 'Track earnings',
-            icon: Icons.attach_money_rounded,
-            color: Colors.teal,
-            route: Routes.barberCommission,
-          ),
-          _QuickActionItem(
-            title: 'Payments',
-            subtitle: 'Payment history',
-            icon: Icons.payment_rounded,
-            color: Colors.orange,
-            route: Routes.barberShopPayments,
-          ),
-          ...commonItems,
-        ];
-
-      case 'hotel':
-        return [
-          
-          // Room Management removed from dashboard per requirements doc —
-          // it now lives under Settings → Room Management (a setup task,
-          // not a daily operation).
-          _QuickActionItem(
-            title: 'Housekeeping',
-            subtitle: 'Room cleaning',
-            icon: Icons.cleaning_services_rounded,
-            color: Colors.red,
-            route: Routes.hotelHousekeeping,
-          ),
-          _QuickActionItem(
-            title: 'New Sale',
-            subtitle: 'Create transaction',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.green,
-            route: Routes.sales,
-          ),
-          _QuickActionItem(
-            title: 'Low Stock',
-            subtitle: 'View alerts',
-            icon: Icons.warning_rounded,
-            color: Colors.orange,
-            route: Routes.lowStockProducts,
-          ),
-          _QuickActionItem(
-            title: 'Expiry Tracker',
-            subtitle: 'Track expiring stock',
-            icon: Icons.event_busy_rounded,
-            color: Colors.red,
-            route: Routes.expiryTracker,
-          ),
-          _QuickActionItem(
-            title: 'Procurement',
-            subtitle: 'Manage inventory',
-            icon: Icons.shopping_cart_rounded,
-            color: Colors.teal,
-            route: Routes.procurement,
-          ),
-          _QuickActionItem(
-            title: 'Inventory',
-            subtitle: 'Beverage stock',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.green,
-            route: Routes.inventory,
-          ),
-          _QuickActionItem(
-            title: 'Tabs',
-            subtitle: 'Customer tabs',
-            icon: Icons.account_balance_wallet_rounded,
-            color: Colors.teal,
-            route: Routes.drinkTabs,
-          ),
-          ...commonItems,
-        ];
-
-      case 'restaurant':
-        return [
-          _QuickActionItem(
-            title: 'Tables',
-            subtitle: 'Table management',
-            icon: Icons.table_restaurant_rounded,
-            color: Colors.blue,
-            route: Routes.restaurantTables,
-          ),
-          _QuickActionItem(
-            title: 'Orders',
-            subtitle: 'Order management',
-            icon: Icons.restaurant_menu_rounded,
-            color: Colors.green,
-            route: Routes.restaurantOrders,
-          ),
-          _QuickActionItem(
-            title: 'Kitchen',
-            subtitle: 'Kitchen display',
-            icon: Icons.kitchen_rounded,
-            color: Colors.orange,
-            route: Routes.restaurantKitchen,
-          ),
-          _QuickActionItem(
-            title: 'Menu',
-            subtitle: 'Menu management',
-            icon: Icons.menu_book_rounded,
-            color: Colors.teal,
-            route: Routes.restaurantMenu,
-          ),
-          _QuickActionItem(
-            title: 'Reservations',
-            subtitle: 'Table bookings',
-            icon: Icons.calendar_today_rounded,
-            color: Colors.purple,
-            route: Routes.restaurantReservations,
-          ),
-          _QuickActionItem(
-            title: 'Waiters',
-            subtitle: 'Staff management',
-            icon: Icons.people_rounded,
-            color: Colors.red,
-            route: Routes.restaurantWaiters,
-          ),
-          _QuickActionItem(
-            title: 'New Order',
-            subtitle: 'Take restaurant orders',
-            icon: Icons.post_add_rounded,
-            color: Colors.green,
-            route: Routes.restaurantMenu,
-          ),
-          _QuickActionItem(
-            title: 'Orders History',
-            subtitle: 'Track service and checkout',
-            icon: Icons.receipt_long_rounded,
-            color: Colors.green,
-            route: Routes.restaurantOrders,
-          ),
-          ...commonItems,
-        ];
-
-      case 'drink':
-      case 'bar':
-        return [
-          _QuickActionItem(
-            title: 'POS',
-            subtitle: 'Point of sale',
-            icon: Icons.local_bar_rounded,
-            color: Colors.blue,
-            route: Routes.drinkPos,
-          ),
-          _QuickActionItem(
-            title: 'New Sale',
-            subtitle: 'Create transaction',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.green,
-            route: Routes.sales,
-          ),
-          _QuickActionItem(
-            title: 'Inventory',
-            subtitle: 'Beverage stock',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.green,
-            route: Routes.inventory,
-          ),
-          _QuickActionItem(
-            title: 'Tabs',
-            subtitle: 'Customer tabs',
-            icon: Icons.account_balance_wallet_rounded,
-            color: Colors.teal,
-            route: Routes.drinkTabs,
-          ),
-          _QuickActionItem(
-            title: 'Low Stock',
-            subtitle: 'View alerts',
-            icon: Icons.warning_rounded,
-            color: Colors.orange,
-            route: Routes.lowStockProducts,
-          ),
-          _QuickActionItem(
-            title: 'Procurement',
-            subtitle: 'Manage inventory',
-            icon: Icons.shopping_cart_rounded,
-            color: Colors.teal,
-            route: Routes.procurement,
-          ),
-          ...commonItems,
-        ];
-
-      case 'gym':
-        return [
-          _QuickActionItem(
-            title: 'Members',
-            subtitle: 'Member management',
-            icon: Icons.fitness_center_rounded,
-            color: Colors.blue,
-            route: Routes.gymMembers,
-          ),
-          _QuickActionItem(
-            title: 'Trainers',
-            subtitle: 'Staff management',
-            icon: Icons.sports_rounded,
-            color: Colors.green,
-            route: Routes.gymTrainers,
-          ),
-          _QuickActionItem(
-            title: 'Memberships',
-            subtitle: 'Membership plans',
-            icon: Icons.card_membership_rounded,
-            color: Colors.orange,
-            route: Routes.gymMemberships,
-          ),
-          _QuickActionItem(
-            title: 'Classes',
-            subtitle: 'Class schedules',
-            icon: Icons.schedule_rounded,
-            color: Colors.teal,
-            route: Routes.gymClasses,
-          ),
-          _QuickActionItem(
-            title: 'Calendar',
-            subtitle: 'View schedule',
-            icon: Icons.calendar_view_month_rounded,
-            color: Colors.purple,
-            route: Routes.gymCalendar,
-          ),
-          _QuickActionItem(
-            title: 'Attendance',
-            subtitle: 'Track attendance',
-            icon: Icons.check_circle_rounded,
-            color: Colors.red,
-            route: Routes.gymAttendance,
-          ),
-          ...commonItems,
-        ];
-
-      case 'gas':
-        return [
-          _QuickActionItem(
-            title: 'Pump',
-            subtitle: 'Fuel dispensing',
-            icon: Icons.local_gas_station_rounded,
-            color: Colors.blue,
-            route: Routes.gasPump,
-          ),
-          _QuickActionItem(
-            title: 'Pump Upload',
-            subtitle: 'Daily total sales',
-            icon: Icons.cloud_upload_rounded,
-            color: Colors.indigo,
-            route: Routes.gasPumpUpload,
-          ),
-          _QuickActionItem(
-            title: 'Pump Upload History',
-            subtitle: 'Pump daily uploads',
-            icon: Icons.fact_check_rounded,
-            color: Colors.deepPurple,
-            route: Routes.gasPumpUploadHistory,
-          ),
-          _QuickActionItem(
-            title: 'Stock',
-            subtitle: 'Fuel inventory',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.green,
-            route: Routes.gasStock,
-          ),
-          _QuickActionItem(
-            title: 'Sales History',
-            subtitle: 'Pump and minimart sales',
-            icon: Icons.history_rounded,
-            color: Colors.orange,
-            route: Routes.gasSalesHistory,
-          ),
-           _QuickActionItem(
-            title: 'Mini Mart Sale',
-            subtitle: 'Sell retail station items',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.green,
-            route: Routes.retailPos,
-          ),
-          _QuickActionItem(
-            title: 'Inventory',
-            subtitle: 'Beverage stock',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.green,
-            route: Routes.inventory,
-          ),
-          _QuickActionItem(
-            title: 'Expenses',
-            subtitle: 'Record expenses',
-            icon: Icons.receipt_long_rounded,
-            color: Colors.brown,
-            route: Routes.expenseReport,
-          ),
-          _QuickActionItem(
-            title: 'Attendance',
-            subtitle: 'Schedules and check-ins',
-            icon: Icons.fingerprint_rounded,
-            color: Colors.teal,
-            route: Routes.attendance,
-          ),
-          ...commonItems,
-        ];
-
-      case 'petroleum':
-      case 'petrol station':
-      case 'petroleum station':
-      case 'filling station':
-      case 'petrol_station':
-      case 'petroleum_station':
-      case 'filling_station':
-      case 'petrolstation':
-      case 'petroleumstation':
-      case 'fillingstation':
-        return [
-          _QuickActionItem(
-            title: 'Pump',
-            subtitle: 'Fuel dispensing',
-            icon: Icons.local_gas_station_rounded,
-            color: Colors.blue,
-            route: Routes.petroleumPump,
-          ),
-          _QuickActionItem(
-            title: 'Pump Upload',
-            subtitle: 'Daily total sales',
-            icon: Icons.cloud_upload_rounded,
-            color: Colors.indigo,
-            route: Routes.petroleumPumpUpload,
-          ),
-          _QuickActionItem(
-            title: 'Pump Upload History',
-            subtitle: 'Pump daily uploads',
-            icon: Icons.fact_check_rounded,
-            color: Colors.deepPurple,
-            route: Routes.petroleumPumpUploadHistory,
-          ),
-          _QuickActionItem(
-            title: 'Stock',
-            subtitle: 'Fuel inventory',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.green,
-            route: Routes.petroleumStock,
-          ),
-          _QuickActionItem(
-            title: 'Sales History',
-            subtitle: 'Pump and minimart sales',
-            icon: Icons.history_rounded,
-            color: Colors.orange,
-            route: Routes.petroleumSalesHistory,
-          ),
-          _QuickActionItem(
-            title: 'Mini Mart Sale',
-            subtitle: 'Sell retail station items',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.green,
-            route: Routes.retailPos,
-          ),
-          _QuickActionItem(
-            title: 'Inventory',
-            subtitle: 'Station shop stock',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.green,
-            route: Routes.inventory,
-          ),
-          _QuickActionItem(
-            title: 'Expenses',
-            subtitle: 'Record expenses',
-            icon: Icons.receipt_long_rounded,
-            color: Colors.brown,
-            route: Routes.expenseReport,
-          ),
-          _QuickActionItem(
-            title: 'Attendance',
-            subtitle: 'Schedules and check-ins',
-            icon: Icons.fingerprint_rounded,
-            color: Colors.teal,
-            route: Routes.attendance,
-          ),
-          ...commonItems,
-        ];
-
-      case 'bakery':
-      case 'bakeryshop':
-      case 'bakeshop':
-        return [
-          _QuickActionItem(
-            title: 'Bakery POS',
-            subtitle: 'Sell bread and pastries',
-            icon: Icons.bakery_dining_rounded,
-            color: const Color(0xFFD97706),
-            route: Routes.bakerySales,
-          ),
-          _QuickActionItem(
-            title: 'Bakery Items',
-            subtitle: 'Manage baked goods',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.blue,
-            route: Routes.inventory,
-          ),
-          _QuickActionItem(
-            title: 'Ingredients',
-            subtitle: 'Manage bakery ingredients',
-            icon: Icons.kitchen_rounded,
-            color: Colors.amber,
-            route: Routes.inventory,
-            arguments: const {'showIngredientsOnly': true},
-          ),
-          _QuickActionItem(
-            title: 'Low Stock',
-            subtitle: 'Ingredients and products',
-            icon: Icons.warning_rounded,
-            color: Colors.orange,
-            route: Routes.lowStockProducts,
-          ),
-          _QuickActionItem(
-            title: 'Distributor Sales',
-            subtitle: 'Distributor sale records',
-            icon: Icons.local_shipping_rounded,
-            color: Colors.deepOrange,
-            route: Routes.distributorSalesReport,
-          ),
-          _QuickActionItem(
-            title: 'Reports',
-            subtitle: 'Bakery performance',
-            icon: Icons.bar_chart_rounded,
-            color: Colors.indigo,
-            route: Routes.retailStoreReports,
-          ),
-          ...commonItems,
-        ];
-
-      case 'wholesale':
-        return [
-          _QuickActionItem(
-            title: 'Purchase Orders',
-            subtitle: 'Manage orders',
-            icon: Icons.shopping_cart_rounded,
-            color: Colors.blue,
-            route: Routes.wholesalePurchaseOrders,
-          ),
-          _QuickActionItem(
-            title: 'Transfers',
-            subtitle: 'Stock transfers',
-            icon: Icons.swap_horiz_rounded,
-            color: Colors.green,
-            route: Routes.wholesaleTransfers,
-          ),
-          _QuickActionItem(
-            title: 'Warehouses',
-            subtitle: 'Warehouse management',
-            icon: Icons.warehouse_rounded,
-            color: Colors.orange,
-            route: Routes.wholesaleWarehouses,
-          ),
-          _QuickActionItem(
-            title: 'POS',
-            subtitle: 'Point of sale',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.teal,
-            route: Routes.wholesalePos,
-          ),
-          ...commonItems,
-        ];
-
-      case 'administrative':
-        return commonItems;
-
-      default: // retail and other businesses
-        return [
-          _QuickActionItem(
-            title: 'New Sale',
-            subtitle: 'Create transaction',
-            icon: Icons.point_of_sale_rounded,
-            color: Colors.green,
-            route: Routes.sales,
-          ),
-          _QuickActionItem(
-            title: 'Inventory',
-            subtitle: 'Manage products',
-            icon: Icons.inventory_2_rounded,
-            color: Colors.blue,
-            route: Routes.inventory,
-          ),
-          _QuickActionItem(
-            title: 'Low Stock',
-            subtitle: 'View alerts',
-            icon: Icons.warning_rounded,
-            color: Colors.orange,
-            route: Routes.lowStockProducts,
-          ),
-          _QuickActionItem(
-            title: 'Procurement',
-            subtitle: 'Manage inventory',
-            icon: Icons.shopping_cart_rounded,
-            color: Colors.teal,
-            route: Routes.procurement,
-          ),
-          _QuickActionItem(
-            title: 'Expenses',
-            subtitle: 'Document expenses',
-            icon: Icons.shop_rounded,
-            color: Colors.brown,
-            route: Routes.expenseReport,
-          ),
-          ...commonItems,
-        ];
-    }
-  }
+  List<OwnerQuickAction> _getQuickActionItems([String? businessType]) =>
+      ownerQuickActions(businessType);
 }
 
 // ============================================================================
@@ -4013,7 +3172,7 @@ class _BottomNavItem {
   });
 }
 
-class _QuickActionItem {
+class OwnerQuickAction {
   final String title;
   final String subtitle;
   final IconData icon;
@@ -4022,7 +3181,7 @@ class _QuickActionItem {
   final Map<String, dynamic>? arguments;
   final bool opensSupportWhatsapp;
 
-  _QuickActionItem({
+  OwnerQuickAction({
     required this.title,
     required this.subtitle,
     required this.icon,
@@ -4031,4 +3190,865 @@ class _QuickActionItem {
     this.arguments,
     this.opensSupportWhatsapp = false,
   });
+}
+
+
+/// The tiles the owner dashboard shows for a business type. Public so the v2
+/// owner home can show the very same destinations.
+List<OwnerQuickAction> ownerQuickActions([String? businessType]) {
+  final type = (businessType?.toLowerCase() ?? 'retail')
+      .replaceAll('_', '') // Remove underscores
+      .replaceAll(' ', ''); // Remove spaces
+
+  // Common items for all business types
+  final commonItems = [
+    OwnerQuickAction(
+      title: 'Advanced Analytics',
+      subtitle: 'KPIs & trends',
+      icon: Icons.trending_up_rounded,
+      color: AppColors.primary,
+      route: Routes.advancedAnalytics,
+    ),
+    if (type != 'pharmacy')
+      OwnerQuickAction(
+        title: 'Customers',
+        subtitle: 'View & manage',
+        icon: Icons.people_rounded,
+        color: Colors.purple,
+        route: Routes.customers,
+      ),
+    OwnerQuickAction(
+      title: 'Settings',
+      subtitle: 'Configure',
+      icon: Icons.settings_rounded,
+      color: Colors.grey,
+      route: Routes.settings,
+    ),
+    OwnerQuickAction(
+      title: 'Profile',
+      subtitle: 'Manage account',
+      icon: Icons.account_circle_rounded,
+      color: Colors.indigo,
+      route: Routes.profile,
+    ),
+    OwnerQuickAction(
+      title: 'Notifications',
+      subtitle: 'Check updates',
+      icon: Icons.notifications_rounded,
+      color: Colors.red,
+      route: Routes.notifications,
+    ),
+    OwnerQuickAction(
+      title: 'Support',
+      subtitle: 'Contact care',
+      icon: Icons.support_agent_rounded,
+      color: Colors.green,
+      opensSupportWhatsapp: true,
+    ),
+  ];
+
+  // Business-specific items
+  switch (type) {
+    case 'realestate':
+      return [
+        OwnerQuickAction(
+          title: 'Properties',
+          subtitle: 'Manage properties',
+          icon: Icons.apartment_rounded,
+          color: Colors.blue,
+          route: Routes.realEstateProperties,
+        ),
+        OwnerQuickAction(
+          title: 'Tenants',
+          subtitle: 'Manage tenants',
+          icon: Icons.people_rounded,
+          color: Colors.green,
+          route: Routes.realEstateTenants,
+        ),
+        OwnerQuickAction(
+          title: 'Leases',
+          subtitle: 'Lease management',
+          icon: Icons.description_rounded,
+          color: Colors.orange,
+          route: Routes.realEstateLeases,
+        ),
+        OwnerQuickAction(
+          title: 'Rent Collection',
+          subtitle: 'Collect payments',
+          icon: Icons.attach_money_rounded,
+          color: Colors.teal,
+          route: Routes.realEstateRentCollection,
+        ),
+        OwnerQuickAction(
+          title: 'Maintenance',
+          subtitle: 'Manage tickets',
+          icon: Icons.build_rounded,
+          color: Colors.red,
+          route: Routes.realEstateMaintenance,
+        ),
+        OwnerQuickAction(
+          title: 'Documents',
+          subtitle: 'Property documents',
+          icon: Icons.folder_rounded,
+          color: Colors.purple,
+          route: Routes.realEstateDocuments,
+        ),
+        ...commonItems,
+      ];
+
+    case 'apartment':
+      return [
+        OwnerQuickAction(
+          title: 'Units',
+          subtitle: 'Manage units',
+          icon: Icons.home_rounded,
+          color: Colors.blue,
+          route: Routes.apartmentUnits,
+        ),
+        OwnerQuickAction(
+          title: 'Bookings',
+          subtitle: 'Unit bookings',
+          icon: Icons.calendar_today_rounded,
+          color: Colors.green,
+          route: Routes.apartmentBookings,
+        ),
+        OwnerQuickAction(
+          title: 'Create Booking',
+          subtitle: 'New reservation',
+          icon: Icons.add_rounded,
+          color: Colors.orange,
+          route: Routes.apartmentCreateBooking,
+        ),
+        ...commonItems,
+      ];
+
+    case 'pharmacy':
+      return [
+        OwnerQuickAction(
+          title: 'Treatments',
+          subtitle: 'Manage patient treatments',
+          icon: Icons.medical_services_rounded,
+          color: Colors.blue,
+          route: Routes.pharmacyTreatments,
+        ),
+        OwnerQuickAction(
+          title: 'Inventory',
+          subtitle: 'Manage drugs',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.green,
+          route: Routes.pharmacyDrugInventory,
+        ),
+        OwnerQuickAction(
+          title: 'Patients',
+          subtitle: 'Patient records',
+          icon: Icons.people_rounded,
+          color: Colors.purple,
+          route: Routes.pharmacyPatients,
+        ),
+        OwnerQuickAction(
+          title: 'New Sale',
+          subtitle: 'Add items and review cart',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.teal,
+          route: Routes.pharmacyPos,
+        ),
+        OwnerQuickAction(
+          title: 'Expiry Tracker',
+          subtitle: 'Track expiries',
+          icon: Icons.schedule_rounded,
+          color: Colors.red,
+          route: Routes.pharmacyExpiryTracker,
+        ),
+        ...commonItems,
+      ];
+
+    case 'agri':
+    case 'agriculture':
+      return [
+        OwnerQuickAction(
+          title: 'Farms',
+          subtitle: 'Manage farms',
+          icon: Icons.agriculture_rounded,
+          color: Colors.green,
+          route: Routes.agriFarms,
+        ),
+        OwnerQuickAction(
+          title: 'Livestock',
+          subtitle: 'Animal management',
+          icon: Icons.pets_rounded,
+          color: Colors.brown,
+          route: Routes.agriLivestock,
+        ),
+        OwnerQuickAction(
+          title: 'Crops',
+          subtitle: 'Crop tracking',
+          icon: Icons.grass_rounded,
+          color: Colors.orange,
+          route: Routes.agriCrops,
+        ),
+        OwnerQuickAction(
+          title: 'Harvest',
+          subtitle: 'Harvest records',
+          icon: Icons.celebration_rounded,
+          color: Colors.amber,
+          route: Routes.agriHarvest,
+        ),
+        OwnerQuickAction(
+          title: 'Inputs',
+          subtitle: 'Farm supplies',
+          icon: Icons.shopping_cart_rounded,
+          color: Colors.teal,
+          route: Routes.agriInputs,
+        ),
+        OwnerQuickAction(
+          title: 'Weather',
+          subtitle: 'Weather data',
+          icon: Icons.wb_sunny_rounded,
+          color: Colors.blue,
+          route: Routes.agriWeather,
+        ),
+        OwnerQuickAction(
+          title: 'New Sale',
+          subtitle: 'Create transaction',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.green,
+          route: Routes.sales,
+        ),
+        OwnerQuickAction(
+          title: 'Low Stock',
+          subtitle: 'View alerts',
+          icon: Icons.warning_rounded,
+          color: Colors.orange,
+          route: Routes.lowStockProducts,
+        ),
+        OwnerQuickAction(
+          title: 'Expiry Tracker',
+          subtitle: 'Track expiring stock',
+          icon: Icons.event_busy_rounded,
+          color: Colors.red,
+          route: Routes.expiryTracker,
+        ),
+        OwnerQuickAction(
+          title: 'Procurement',
+          subtitle: 'Manage inventory',
+          icon: Icons.shopping_cart_rounded,
+          color: Colors.teal,
+          route: Routes.procurement,
+        ),
+        ...commonItems,
+      ];
+
+    case 'auto':
+    case 'autorepair':
+      return [
+        OwnerQuickAction(
+          title: 'Service Orders',
+          subtitle: 'Manage orders',
+          icon: Icons.build_rounded,
+          color: Colors.blue,
+          route: Routes.autoServiceOrders,
+        ),
+        OwnerQuickAction(
+          title: 'Job Cards',
+          subtitle: 'Service jobs',
+          icon: Icons.assignment_rounded,
+          color: Colors.orange,
+          route: Routes.autoJobCards,
+        ),
+        OwnerQuickAction(
+          title: 'Vehicle History',
+          subtitle: 'Vehicle records',
+          icon: Icons.directions_car_rounded,
+          color: Colors.green,
+          route: Routes.autoVehicleHistory,
+        ),
+        OwnerQuickAction(
+          title: 'Mechanic Schedule',
+          subtitle: 'Staff schedules',
+          icon: Icons.schedule_rounded,
+          color: Colors.purple,
+          route: Routes.autoMechanicSchedule,
+        ),
+        OwnerQuickAction(
+          title: 'Services',
+          subtitle: 'Manage service presets',
+          icon: Icons.build_circle_outlined,
+          color: Colors.indigo,
+          route: Routes.autoServices,
+        ),
+        ...commonItems,
+      ];
+
+    case 'salon':
+      return [
+        OwnerQuickAction(
+          title: 'Appointments',
+          subtitle: 'Manage bookings',
+          icon: Icons.calendar_today_rounded,
+          color: Colors.pink,
+          route: Routes.salonAppointments,
+        ),
+        OwnerQuickAction(
+          title: 'Book Appointment',
+          subtitle: 'New booking',
+          icon: Icons.add_rounded,
+          color: Colors.green,
+          route: Routes.salonBookAppointment,
+        ),
+        OwnerQuickAction(
+          title: 'Services',
+          subtitle: 'Service catalog',
+          icon: Icons.content_cut_rounded,
+          color: Colors.blue,
+          route: Routes.salonServices,
+        ),
+        OwnerQuickAction(
+          title: 'Stylists',
+          subtitle: 'Manage staff',
+          icon: Icons.people_rounded,
+          color: Colors.purple,
+          route: Routes.salonStylists,
+        ),
+        OwnerQuickAction(
+          title: 'Calendar',
+          subtitle: 'View schedule',
+          icon: Icons.calendar_view_month_rounded,
+          color: Colors.orange,
+          route: Routes.salonCalendar,
+        ),
+        OwnerQuickAction(
+          title: 'Commission',
+          subtitle: 'Track earnings',
+          icon: Icons.attach_money_rounded,
+          color: Colors.teal,
+          route: Routes.salonCommission,
+        ),
+        ...commonItems,
+      ];
+
+    case 'barbershop':
+      return [
+        OwnerQuickAction(
+          title: 'Appointments',
+          subtitle: 'Manage bookings',
+          icon: Icons.calendar_today_rounded,
+          color: Colors.blue,
+          route: Routes.barberShopAppointments,
+        ),
+        OwnerQuickAction(
+          title: 'Services',
+          subtitle: 'Service catalog',
+          icon: Icons.content_cut_rounded,
+          color: Colors.green,
+          route: Routes.barberShopServices,
+        ),
+        OwnerQuickAction(
+          title: 'Barbers',
+          subtitle: 'Manage staff',
+          icon: Icons.people_rounded,
+          color: Colors.purple,
+          route: Routes.barberShopBarbers,
+        ),
+        OwnerQuickAction(
+          title: 'Commission',
+          subtitle: 'Track earnings',
+          icon: Icons.attach_money_rounded,
+          color: Colors.teal,
+          route: Routes.barberCommission,
+        ),
+        OwnerQuickAction(
+          title: 'Payments',
+          subtitle: 'Payment history',
+          icon: Icons.payment_rounded,
+          color: Colors.orange,
+          route: Routes.barberShopPayments,
+        ),
+        ...commonItems,
+      ];
+
+    case 'hotel':
+      return [
+        
+        // Room Management removed from dashboard per requirements doc —
+        // it now lives under Settings → Room Management (a setup task,
+        // not a daily operation).
+        OwnerQuickAction(
+          title: 'Housekeeping',
+          subtitle: 'Room cleaning',
+          icon: Icons.cleaning_services_rounded,
+          color: Colors.red,
+          route: Routes.hotelHousekeeping,
+        ),
+        OwnerQuickAction(
+          title: 'New Sale',
+          subtitle: 'Create transaction',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.green,
+          route: Routes.sales,
+        ),
+        OwnerQuickAction(
+          title: 'Low Stock',
+          subtitle: 'View alerts',
+          icon: Icons.warning_rounded,
+          color: Colors.orange,
+          route: Routes.lowStockProducts,
+        ),
+        OwnerQuickAction(
+          title: 'Expiry Tracker',
+          subtitle: 'Track expiring stock',
+          icon: Icons.event_busy_rounded,
+          color: Colors.red,
+          route: Routes.expiryTracker,
+        ),
+        OwnerQuickAction(
+          title: 'Procurement',
+          subtitle: 'Manage inventory',
+          icon: Icons.shopping_cart_rounded,
+          color: Colors.teal,
+          route: Routes.procurement,
+        ),
+        OwnerQuickAction(
+          title: 'Inventory',
+          subtitle: 'Beverage stock',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.green,
+          route: Routes.inventory,
+        ),
+        OwnerQuickAction(
+          title: 'Tabs',
+          subtitle: 'Customer tabs',
+          icon: Icons.account_balance_wallet_rounded,
+          color: Colors.teal,
+          route: Routes.drinkTabs,
+        ),
+        ...commonItems,
+      ];
+
+    case 'restaurant':
+      return [
+        OwnerQuickAction(
+          title: 'Tables',
+          subtitle: 'Table management',
+          icon: Icons.table_restaurant_rounded,
+          color: Colors.blue,
+          route: Routes.restaurantTables,
+        ),
+        OwnerQuickAction(
+          title: 'Orders',
+          subtitle: 'Order management',
+          icon: Icons.restaurant_menu_rounded,
+          color: Colors.green,
+          route: Routes.restaurantOrders,
+        ),
+        OwnerQuickAction(
+          title: 'Kitchen',
+          subtitle: 'Kitchen display',
+          icon: Icons.kitchen_rounded,
+          color: Colors.orange,
+          route: Routes.restaurantKitchen,
+        ),
+        OwnerQuickAction(
+          title: 'Menu',
+          subtitle: 'Menu management',
+          icon: Icons.menu_book_rounded,
+          color: Colors.teal,
+          route: Routes.restaurantMenu,
+        ),
+        OwnerQuickAction(
+          title: 'Reservations',
+          subtitle: 'Table bookings',
+          icon: Icons.calendar_today_rounded,
+          color: Colors.purple,
+          route: Routes.restaurantReservations,
+        ),
+        OwnerQuickAction(
+          title: 'Waiters',
+          subtitle: 'Staff management',
+          icon: Icons.people_rounded,
+          color: Colors.red,
+          route: Routes.restaurantWaiters,
+        ),
+        OwnerQuickAction(
+          title: 'New Order',
+          subtitle: 'Take restaurant orders',
+          icon: Icons.post_add_rounded,
+          color: Colors.green,
+          route: Routes.restaurantMenu,
+        ),
+        OwnerQuickAction(
+          title: 'Orders History',
+          subtitle: 'Track service and checkout',
+          icon: Icons.receipt_long_rounded,
+          color: Colors.green,
+          route: Routes.restaurantOrders,
+        ),
+        ...commonItems,
+      ];
+
+    case 'drink':
+    case 'bar':
+      return [
+        OwnerQuickAction(
+          title: 'POS',
+          subtitle: 'Point of sale',
+          icon: Icons.local_bar_rounded,
+          color: Colors.blue,
+          route: Routes.drinkPos,
+        ),
+        OwnerQuickAction(
+          title: 'New Sale',
+          subtitle: 'Create transaction',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.green,
+          route: Routes.sales,
+        ),
+        OwnerQuickAction(
+          title: 'Inventory',
+          subtitle: 'Beverage stock',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.green,
+          route: Routes.inventory,
+        ),
+        OwnerQuickAction(
+          title: 'Tabs',
+          subtitle: 'Customer tabs',
+          icon: Icons.account_balance_wallet_rounded,
+          color: Colors.teal,
+          route: Routes.drinkTabs,
+        ),
+        OwnerQuickAction(
+          title: 'Low Stock',
+          subtitle: 'View alerts',
+          icon: Icons.warning_rounded,
+          color: Colors.orange,
+          route: Routes.lowStockProducts,
+        ),
+        OwnerQuickAction(
+          title: 'Procurement',
+          subtitle: 'Manage inventory',
+          icon: Icons.shopping_cart_rounded,
+          color: Colors.teal,
+          route: Routes.procurement,
+        ),
+        ...commonItems,
+      ];
+
+    case 'gym':
+      return [
+        OwnerQuickAction(
+          title: 'Members',
+          subtitle: 'Member management',
+          icon: Icons.fitness_center_rounded,
+          color: Colors.blue,
+          route: Routes.gymMembers,
+        ),
+        OwnerQuickAction(
+          title: 'Trainers',
+          subtitle: 'Staff management',
+          icon: Icons.sports_rounded,
+          color: Colors.green,
+          route: Routes.gymTrainers,
+        ),
+        OwnerQuickAction(
+          title: 'Memberships',
+          subtitle: 'Membership plans',
+          icon: Icons.card_membership_rounded,
+          color: Colors.orange,
+          route: Routes.gymMemberships,
+        ),
+        OwnerQuickAction(
+          title: 'Classes',
+          subtitle: 'Class schedules',
+          icon: Icons.schedule_rounded,
+          color: Colors.teal,
+          route: Routes.gymClasses,
+        ),
+        OwnerQuickAction(
+          title: 'Calendar',
+          subtitle: 'View schedule',
+          icon: Icons.calendar_view_month_rounded,
+          color: Colors.purple,
+          route: Routes.gymCalendar,
+        ),
+        OwnerQuickAction(
+          title: 'Attendance',
+          subtitle: 'Track attendance',
+          icon: Icons.check_circle_rounded,
+          color: Colors.red,
+          route: Routes.gymAttendance,
+        ),
+        ...commonItems,
+      ];
+
+    case 'gas':
+      return [
+        OwnerQuickAction(
+          title: 'Pump',
+          subtitle: 'Fuel dispensing',
+          icon: Icons.local_gas_station_rounded,
+          color: Colors.blue,
+          route: Routes.gasPump,
+        ),
+        OwnerQuickAction(
+          title: 'Pump Upload',
+          subtitle: 'Daily total sales',
+          icon: Icons.cloud_upload_rounded,
+          color: Colors.indigo,
+          route: Routes.gasPumpUpload,
+        ),
+        OwnerQuickAction(
+          title: 'Pump Upload History',
+          subtitle: 'Pump daily uploads',
+          icon: Icons.fact_check_rounded,
+          color: Colors.deepPurple,
+          route: Routes.gasPumpUploadHistory,
+        ),
+        OwnerQuickAction(
+          title: 'Stock',
+          subtitle: 'Fuel inventory',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.green,
+          route: Routes.gasStock,
+        ),
+        OwnerQuickAction(
+          title: 'Sales History',
+          subtitle: 'Pump and minimart sales',
+          icon: Icons.history_rounded,
+          color: Colors.orange,
+          route: Routes.gasSalesHistory,
+        ),
+         OwnerQuickAction(
+          title: 'Mini Mart Sale',
+          subtitle: 'Sell retail station items',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.green,
+          route: Routes.retailPos,
+        ),
+        OwnerQuickAction(
+          title: 'Inventory',
+          subtitle: 'Beverage stock',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.green,
+          route: Routes.inventory,
+        ),
+        OwnerQuickAction(
+          title: 'Expenses',
+          subtitle: 'Record expenses',
+          icon: Icons.receipt_long_rounded,
+          color: Colors.brown,
+          route: Routes.expenseReport,
+        ),
+        OwnerQuickAction(
+          title: 'Attendance',
+          subtitle: 'Schedules and check-ins',
+          icon: Icons.fingerprint_rounded,
+          color: Colors.teal,
+          route: Routes.attendance,
+        ),
+        ...commonItems,
+      ];
+
+    case 'petroleum':
+    case 'petrol station':
+    case 'petroleum station':
+    case 'filling station':
+    case 'petrol_station':
+    case 'petroleum_station':
+    case 'filling_station':
+    case 'petrolstation':
+    case 'petroleumstation':
+    case 'fillingstation':
+      return [
+        OwnerQuickAction(
+          title: 'Pump',
+          subtitle: 'Fuel dispensing',
+          icon: Icons.local_gas_station_rounded,
+          color: Colors.blue,
+          route: Routes.petroleumPump,
+        ),
+        OwnerQuickAction(
+          title: 'Pump Upload',
+          subtitle: 'Daily total sales',
+          icon: Icons.cloud_upload_rounded,
+          color: Colors.indigo,
+          route: Routes.petroleumPumpUpload,
+        ),
+        OwnerQuickAction(
+          title: 'Pump Upload History',
+          subtitle: 'Pump daily uploads',
+          icon: Icons.fact_check_rounded,
+          color: Colors.deepPurple,
+          route: Routes.petroleumPumpUploadHistory,
+        ),
+        OwnerQuickAction(
+          title: 'Stock',
+          subtitle: 'Fuel inventory',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.green,
+          route: Routes.petroleumStock,
+        ),
+        OwnerQuickAction(
+          title: 'Sales History',
+          subtitle: 'Pump and minimart sales',
+          icon: Icons.history_rounded,
+          color: Colors.orange,
+          route: Routes.petroleumSalesHistory,
+        ),
+        OwnerQuickAction(
+          title: 'Mini Mart Sale',
+          subtitle: 'Sell retail station items',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.green,
+          route: Routes.retailPos,
+        ),
+        OwnerQuickAction(
+          title: 'Inventory',
+          subtitle: 'Station shop stock',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.green,
+          route: Routes.inventory,
+        ),
+        OwnerQuickAction(
+          title: 'Expenses',
+          subtitle: 'Record expenses',
+          icon: Icons.receipt_long_rounded,
+          color: Colors.brown,
+          route: Routes.expenseReport,
+        ),
+        OwnerQuickAction(
+          title: 'Attendance',
+          subtitle: 'Schedules and check-ins',
+          icon: Icons.fingerprint_rounded,
+          color: Colors.teal,
+          route: Routes.attendance,
+        ),
+        ...commonItems,
+      ];
+
+    case 'bakery':
+    case 'bakeryshop':
+    case 'bakeshop':
+      return [
+        OwnerQuickAction(
+          title: 'Bakery POS',
+          subtitle: 'Sell bread and pastries',
+          icon: Icons.bakery_dining_rounded,
+          color: const Color(0xFFD97706),
+          route: Routes.bakerySales,
+        ),
+        OwnerQuickAction(
+          title: 'Bakery Items',
+          subtitle: 'Manage baked goods',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.blue,
+          route: Routes.inventory,
+        ),
+        OwnerQuickAction(
+          title: 'Ingredients',
+          subtitle: 'Manage bakery ingredients',
+          icon: Icons.kitchen_rounded,
+          color: Colors.amber,
+          route: Routes.inventory,
+          arguments: const {'showIngredientsOnly': true},
+        ),
+        OwnerQuickAction(
+          title: 'Low Stock',
+          subtitle: 'Ingredients and products',
+          icon: Icons.warning_rounded,
+          color: Colors.orange,
+          route: Routes.lowStockProducts,
+        ),
+        OwnerQuickAction(
+          title: 'Distributor Sales',
+          subtitle: 'Distributor sale records',
+          icon: Icons.local_shipping_rounded,
+          color: Colors.deepOrange,
+          route: Routes.distributorSalesReport,
+        ),
+        OwnerQuickAction(
+          title: 'Reports',
+          subtitle: 'Bakery performance',
+          icon: Icons.bar_chart_rounded,
+          color: Colors.indigo,
+          route: Routes.retailStoreReports,
+        ),
+        ...commonItems,
+      ];
+
+    case 'wholesale':
+      return [
+        OwnerQuickAction(
+          title: 'Purchase Orders',
+          subtitle: 'Manage orders',
+          icon: Icons.shopping_cart_rounded,
+          color: Colors.blue,
+          route: Routes.wholesalePurchaseOrders,
+        ),
+        OwnerQuickAction(
+          title: 'Transfers',
+          subtitle: 'Stock transfers',
+          icon: Icons.swap_horiz_rounded,
+          color: Colors.green,
+          route: Routes.wholesaleTransfers,
+        ),
+        OwnerQuickAction(
+          title: 'Warehouses',
+          subtitle: 'Warehouse management',
+          icon: Icons.warehouse_rounded,
+          color: Colors.orange,
+          route: Routes.wholesaleWarehouses,
+        ),
+        OwnerQuickAction(
+          title: 'POS',
+          subtitle: 'Point of sale',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.teal,
+          route: Routes.wholesalePos,
+        ),
+        ...commonItems,
+      ];
+
+    case 'administrative':
+      return commonItems;
+
+    default: // retail and other businesses
+      return [
+        OwnerQuickAction(
+          title: 'New Sale',
+          subtitle: 'Create transaction',
+          icon: Icons.point_of_sale_rounded,
+          color: Colors.green,
+          route: Routes.sales,
+        ),
+        OwnerQuickAction(
+          title: 'Inventory',
+          subtitle: 'Manage products',
+          icon: Icons.inventory_2_rounded,
+          color: Colors.blue,
+          route: Routes.inventory,
+        ),
+        OwnerQuickAction(
+          title: 'Low Stock',
+          subtitle: 'View alerts',
+          icon: Icons.warning_rounded,
+          color: Colors.orange,
+          route: Routes.lowStockProducts,
+        ),
+        OwnerQuickAction(
+          title: 'Procurement',
+          subtitle: 'Manage inventory',
+          icon: Icons.shopping_cart_rounded,
+          color: Colors.teal,
+          route: Routes.procurement,
+        ),
+        OwnerQuickAction(
+          title: 'Expenses',
+          subtitle: 'Document expenses',
+          icon: Icons.shop_rounded,
+          color: Colors.brown,
+          route: Routes.expenseReport,
+        ),
+        ...commonItems,
+      ];
+  }
 }

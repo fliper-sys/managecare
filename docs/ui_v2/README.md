@@ -25,7 +25,7 @@ lib/features/retail/       pilot: retail-only screens and state
 
 ## Switching v2 on (planned)
 `UiV2.enabledFor(businessType)` is checked where the router builds the home and sales screens.
-Start as a build setting: `flutter run --dart-define=UI_V2=retail`.
+v2 is on by default: every migrated business type (retail, bakery, petroleum, gas) gets the v2 screens from login, and other types keep their legacy screens. To narrow it use `--dart-define=UI_V2=retail`; to roll back to the old screens everywhere use `--dart-define=UI_V2=off`.
 Turning it off returns that business to the old screens.
 
 ## Order of work
@@ -69,7 +69,7 @@ flutter test test/ui_v2
 
 ## Fuel stations (petroleum and gas)
 
-Both types share `lib/features/fuel/`: `fuel_ops.dart` (role-aware operations list), `fuel_home_data.dart`, `fuel_home_view.dart` (pure view) and `fuel_home_screen.dart` (providers, metrics, upload counts). The router's `Routes.gasDashboard` and `Routes.petroleumDashboard` use `UiV2Switch`, so enable with `--dart-define=UI_V2=petroleum,gas`. Gas plants do not get upload review, upload status, bank deposits or cash tracking. Pump operators see pump tools and their declined uploads. Operation screens behind the tiles are still the old ones.
+Both types share `lib/features/fuel/`: `fuel_ops.dart` (role-aware operations list), `fuel_home_data.dart`, `fuel_home_view.dart` (pure view) and `fuel_home_screen.dart` (providers, metrics, upload counts). The router's `Routes.gasDashboard` and `Routes.petroleumDashboard` use `UiV2Switch`, which are on by default (narrow with `--dart-define=UI_V2=petroleum,gas`). Gas plants do not get upload review, upload status, bank deposits or cash tracking. Pump operators see pump tools and their declined uploads. Operation screens behind the tiles are still the old ones.
 
 ## Bakery
 
@@ -165,3 +165,23 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 ## Retail customers list and add (v2)
 - `RetailCustomerListScreen` and `RetailAddCustomerScreen` (`lib/features/retail/customers/`) replace the customer list and add screens for retail and bakery on v2. Rules in `customer_math.dart`, offline-capable save in `customer_save.dart` (backend first, local copy, sync queue when there was no remote id, same as before). Tests: `test/ui_v2/retail_customer_math_test.dart`.
 - Still on the old look: customer details (`customer_details_screen.dart`, about 1,100 lines), loyalty, the inventory report, printer settings, notifications and subscription (the last three are shared by every business type).
+
+## v2 on by default
+`UiV2` now defaults to `all` when no `UI_V2` define is given, so the v2 screens start right from login for every migrated type. Unmigrated types stay legacy. `UI_V2=off` (or `none`) is the rollback. Tests: `test/ui_v2/ui_v2_flag_test.dart`.
+
+## News and messages (admin) and the dashboard carousel
+- Admin: a new **News & Messages** section in the admin menu. The admin writes a title and message, picks a type (News, Message, Offer, Alert, Maintenance), who sees it (everyone or chosen business types), how long it stays (30 minutes up to 30 days, a picked end date, or until the admin ends it), when it starts (now or scheduled) and whether it is pinned. A live preview shows the exact slide. Each item can be edited, given more time (+1 hour, +1 day, +7 days; an expired one is run again from now), ended now, or deleted.
+- Dashboards: `AnnouncementCarousel` (`lib/features/announcements/`) sits under the header of the retail, bakery, petroleum and gas v2 homes. Swipeable slides with a parallax icon, a progress pill that auto-advances every 6 seconds (touch pauses it, reduced motion and covered screens stop it), a close button that remembers the dismissal on the device, and it takes no space when nothing is live.
+- Lasting time is enforced twice: the server only returns what is live, and the carousel sets a timer for the next expiry on the server's clock (so a wrong device clock does not matter), so a slide leaves at the moment it runs out. It refreshes every 5 minutes while visible and when the app resumes.
+- Backend: run `migration_083_app_announcements.sql`. Routes: `GET /api/announcements/active?businessType=` (any signed-in user), and under `/api/admin/announcements` (platform admin only): list, create, update, `/:id/extend`, `/:id/end`, delete. Sub admins cannot reach them.
+- Tests: `test/ui_v2/announcement_math_test.dart`.
+
+## Login now lands on the v2 home
+- Before: login went to `Routes.ownerDashboard`, which always showed the old generic owner dashboard, and the "open industry dashboard" tiles in it pushed the old retail, bakery and fuel dashboards directly, so the v2 homes were only reachable by their own routes.
+- Now: `Routes.ownerDashboard` resolves through `_ownerHome()` in the router. Retail and bakery open `RetailShell`, petroleum and gas open `FuelHomeScreen`, and every other business type keeps the old owner dashboard. The old dashboard's industry tiles now go through the retail, bakery, gas and petroleum routes, so they pick v2 too. `UI_V2=off` still rolls everything back.
+- The old owner dashboard also carried switch business, add business, workers, settings, profile, subscription and log out. The v2 homes now have an **Account** button in the header (`lib/shared_features/session/owner_account_menu.dart`) with all of them, so nothing is lost by landing on v2.
+- Not yet on v2: the other business types' owner dashboards (pharmacy, restaurant, hotel, salon, gym, auto, agriculture, drink and bar, apartment, real estate, wholesale) and the generic multi-business owner view.
+
+## Generic owner home (remaining business types)
+
+Types without their own v2 profile (pharmacy, restaurant, hotel, salon, gym, auto, agriculture, drink, apartment, real estate, wholesale) now land on `lib/features/owner/owner_home_screen.dart` after login: v2 header with notifications and Account menu, news carousel, plan card, tile search and a responsive tile grid. Tiles come from `ownerQuickActions(type)`, the same list the old dashboard used, so every destination is kept. No per-type KPI yet. `UI_V2=off` returns to the old dashboard. Business switching from the account menu now mirrors the old flow (`switchOwnerBusiness`).

@@ -481,6 +481,153 @@ module.exports = function(pool) {
     res.status(201).json({ message: 'Notifications sent', count: sent.length, attempted: targets.length });
   }));
 
+  // ── News and messages (dashboard carousel) ────────────────────────────
+  const ANNOUNCEMENT_KINDS = ['news', 'message', 'promo', 'alert', 'maintenance'];
+  const announcementStatusSql = `
+    CASE
+      WHEN NOT is_active THEN 'ended'
+      WHEN starts_at > NOW() THEN 'scheduled'
+      WHEN expires_at IS NOT NULL AND expires_at <= NOW() THEN 'expired'
+      ELSE 'live'
+    END`;
+
+  // Reads the editable fields from a request body and works out the end time:
+  // an explicit expiresAt wins, then durationMinutes from the start, else none
+  // (stays until the admin ends it).
+  function readAnnouncement(body, { partial }) {
+    const out = {};
+    const err = (message) => ({ error: message });
+    const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+    if (!partial || has('title')) {
+      const title = String(body.title || '').trim();
+      if (!title) return err('title is required');
+      if (title.length > 80) return err('title must be 80 characters or fewer');
+      out.title = title;
+    }
+    if (!partial || has('body')) {
+      const text = String(body.body || '').trim();
+      if (!text) return err('body is required');
+      if (text.length > 400) return err('body must be 400 characters or fewer');
+      out.body = text;
+    }
+    if (has('kind')) {
+      if (!ANNOUNCEMENT_KINDS.includes(body.kind)) return err('invalid kind');
+      out.kind = body.kind;
+    }
+    if (has('audience')) {
+      if (!Array.isArray(body.audience)) return err('audience must be a list of business types');
+      out.audience = body.audience.map((a) => String(a).trim().toLowerCase()).filter(Boolean);
+    }
+    if (has('pinned')) out.pinned = toBool(body.pinned);
+    if (has('priority')) out.priority = Math.max(-100, Math.min(100, parseInt(body.priority, 10) || 0));
+    if (has('isActive')) out.isActive = toBool(body.isActive);
+    if (has('startsAt')) {
+      const d = body.startsAt ? new Date(body.startsAt) : new Date();
+      if (Number.isNaN(d.getTime())) return err('invalid startsAt');
+      out.startsAt = d;
+    }
+    const timing = has('expiresAt') || has('durationMinutes') || has('untilRemoved');
+    if (timing) {
+      if (body.untilRemoved === true) {
+        out.expiresAt = null;
+      } else if (body.expiresAt) {
+        const d = new Date(body.expiresAt);
+        if (Number.isNaN(d.getTime())) return err('invalid expiresAt');
+        out.expiresAt = d;
+      } else if (Number(body.durationMinutes) > 0) {
+        const start = out.startsAt || new Date();
+        out.expiresAt = new Date(start.getTime() + Math.round(Number(body.durationMinutes)) * 60000);
+      } else {
+        return err('set a duration, an end time, or untilRemoved');
+      }
+      const start = out.startsAt || new Date();
+      if (out.expiresAt && out.expiresAt <= start) return err('end time must be after the start time');
+    }
+    return { value: out };
+  }
+
+  router.get('/announcements', asyncHandler(async (req, res) => {
+    const result = await pool.query(`
+      SELECT *, ${announcementStatusSql} AS status
+      FROM app_announcements
+      ORDER BY created_at DESC
+      LIMIT 200
+    `);
+    res.json({ data: result.rows, serverTime: new Date().toISOString() });
+  }));
+
+  router.post('/announcements', asyncHandler(async (req, res) => {
+    const parsed = readAnnouncement({ ...req.body, ...(req.body.startsAt === undefined ? { startsAt: null } : {}) }, { partial: false });
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const v = parsed.value;
+    if (v.expiresAt === undefined) return res.status(400).json({ error: 'set a duration, an end time, or untilRemoved' });
+    const result = await pool.query(`
+      INSERT INTO app_announcements
+        (title, body, kind, audience, pinned, priority, is_active, starts_at, expires_at, created_by)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING *, ${announcementStatusSql} AS status
+    `, [v.title, v.body, v.kind || 'news', v.audience || [], v.pinned || false, v.priority || 0, v.isActive !== false, v.startsAt, v.expiresAt, req.user?.id || null]);
+    res.status(201).json(result.rows[0]);
+  }));
+
+  router.put('/announcements/:id', asyncHandler(async (req, res) => {
+    const parsed = readAnnouncement(req.body || {}, { partial: true });
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const v = parsed.value;
+    const columns = { title: 'title', body: 'body', kind: 'kind', audience: 'audience', pinned: 'pinned', priority: 'priority', isActive: 'is_active', startsAt: 'starts_at', expiresAt: 'expires_at' };
+    const sets = [];
+    const values = [];
+    Object.entries(columns).forEach(([key, column]) => {
+      if (Object.prototype.hasOwnProperty.call(v, key)) {
+        values.push(v[key]);
+        sets.push(`${column} = $${values.length}`);
+      }
+    });
+    if (sets.length === 0) return res.status(400).json({ error: 'nothing to update' });
+    values.push(req.params.id);
+    const result = await pool.query(`
+      UPDATE app_announcements SET ${sets.join(', ')}, updated_at = NOW()
+      WHERE id = $${values.length}
+      RETURNING *, ${announcementStatusSql} AS status
+    `, values);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Announcement not found' });
+    res.json(result.rows[0]);
+  }));
+
+  // Add time. An announcement that already ran out is extended from now.
+  router.post('/announcements/:id/extend', asyncHandler(async (req, res) => {
+    const minutes = Math.round(Number(req.body?.minutes));
+    if (!(minutes > 0)) return res.status(400).json({ error: 'minutes must be more than 0' });
+    const result = await pool.query(`
+      UPDATE app_announcements
+      SET expires_at = GREATEST(COALESCE(expires_at, NOW()), NOW()) + ($1 || ' minutes')::interval,
+          is_active = true,
+          updated_at = NOW()
+      WHERE id = $2
+      RETURNING *, ${announcementStatusSql} AS status
+    `, [String(minutes), req.params.id]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Announcement not found' });
+    res.json(result.rows[0]);
+  }));
+
+  // End now: it leaves the carousel immediately but stays in the list.
+  router.post('/announcements/:id/end', asyncHandler(async (req, res) => {
+    const result = await pool.query(`
+      UPDATE app_announcements
+      SET is_active = false, updated_at = NOW()
+      WHERE id = $1
+      RETURNING *, ${announcementStatusSql} AS status
+    `, [req.params.id]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Announcement not found' });
+    res.json(result.rows[0]);
+  }));
+
+  router.delete('/announcements/:id', asyncHandler(async (req, res) => {
+    const result = await pool.query('DELETE FROM app_announcements WHERE id = $1 RETURNING id', [req.params.id]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Announcement not found' });
+    res.json({ success: true });
+  }));
+
   router.get('/emails', asyncHandler(async (req, res) => {
     const result = await pool.query('SELECT * FROM admin_email_logs ORDER BY created_at DESC LIMIT 200');
     res.json({ data: result.rows });

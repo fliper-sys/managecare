@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../business_profiles/business_profiles.dart';
 import '../../design/app_tokens.dart';
+import '../../shared_features/session/owner_account_menu.dart';
+import '../announcements/announcement_carousel.dart';
 import '../../design/app_type.dart';
 import '../../design/components/components.dart';
 import '../../design/format.dart';
@@ -90,8 +92,20 @@ class FuelHomeView extends StatelessWidget {
                 child: Center(child: Icon(Icons.notifications_none, size: 20, color: t.ink)),
               ),
             ),
+            const SizedBox(width: AppTokens.s8),
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: ManageCard(
+                padding: EdgeInsets.zero,
+                onTap: () => showOwnerAccountMenu(context),
+                semanticLabel: 'Account',
+                child: Center(child: Icon(Icons.account_circle_outlined, size: 20, color: t.ink)),
+              ),
+            ),
           ])),
           const SizedBox(height: AppTokens.s12),
+          stag(const AnnouncementCarousel()),
           stag(HeroKpiCard(
             accent: accent,
             label: profile.kpiLabel,
