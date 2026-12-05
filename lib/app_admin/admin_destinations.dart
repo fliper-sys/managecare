@@ -20,6 +20,7 @@ const adminDestinations = <AdminDestination>[
   AdminDestination('workers', 'Workers', Icons.badge_outlined, Icons.badge_rounded),
   AdminDestination('work', 'Work', Icons.task_alt_outlined, Icons.task_alt_rounded),
   AdminDestination('marketers', 'Marketers', Icons.campaign_outlined, Icons.campaign_rounded),
+  AdminDestination('news', 'News & Messages', Icons.newspaper_outlined, Icons.newspaper_rounded),
   AdminDestination('settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
 ];
 

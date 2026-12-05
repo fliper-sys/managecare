@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../business_profiles/business_profiles.dart';
 import '../../design/app_tokens.dart';
+import '../announcements/announcement_carousel.dart';
 import '../../design/app_type.dart';
 import '../../design/components/components.dart';
 import '../../design/format.dart';
@@ -92,6 +93,7 @@ class FuelHomeView extends StatelessWidget {
             ),
           ])),
           const SizedBox(height: AppTokens.s12),
+          stag(const AnnouncementCarousel()),
           stag(HeroKpiCard(
             accent: accent,
             label: profile.kpiLabel,

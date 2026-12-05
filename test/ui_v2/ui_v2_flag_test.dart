@@ -27,4 +27,16 @@ void main() {
   test('empty business type is off', () {
     expect(UiV2.enabledFor('', buildFlag: 'all', overrideSet: {}), isFalse);
   });
+
+  test('off or none switches v2 off for everyone', () {
+    expect(UiV2.enabledFor('retail', buildFlag: 'off', overrideSet: {}), isFalse);
+    expect(UiV2.enabledFor('retail', buildFlag: 'none', overrideSet: {}), isFalse);
+    expect(UiV2.enabledFor('retail', buildFlag: 'all,off', overrideSet: {}), isFalse);
+  });
+
+  test('on by default: no flag given means every migrated type', () {
+    expect(UiV2.enabledFor('retail', overrideSet: {}), isTrue);
+    expect(UiV2.enabledFor('bakery', overrideSet: {}), isTrue);
+    expect(UiV2.enabledFor('pharmacy', overrideSet: {}), isFalse);
+  });
 }

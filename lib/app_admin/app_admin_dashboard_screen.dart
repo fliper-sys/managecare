@@ -11,6 +11,7 @@ import '../core/utils/currency.dart';
 import '../core/constants/routes.dart';
 import '../routes/app_router.dart';
 import 'admin_destinations.dart';
+import 'pages/admin_news_page.dart';
 import 'admin_theme.dart';
 import 'admin_top_menu.dart';
 import 'pages/admin_notifications_page.dart';
@@ -82,6 +83,7 @@ class _DashboardHomeState extends State<DashboardHome> {
     const AdminWorkersPage(),
     const AdminWorkPage(),
     const MarketersPage(),
+    const AdminNewsPage(),
     const SettingsPage(),
   ];
 
