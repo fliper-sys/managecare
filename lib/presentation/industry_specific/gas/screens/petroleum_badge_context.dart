@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../features/fuel/badge/badge_accountability_screen.dart';
 import '../../../../features/fuel/badge/badge_bar.dart';
+import 'petroleum_badge_guide_screen.dart';
+import 'petroleum_batch_list_screen.dart';
 
 String petroleumBadgeAllocationSummary(
   List<Map<String, dynamic>> badges,
@@ -37,16 +39,32 @@ String petroleumBadgeAllocationSummary(
   return labels.join(', ');
 }
 
-/// Kept at its old name so every caller picks up the v2 bar. The bar and the
-/// accountability screen now live in `features/fuel/badge/`.
+/// Keeps the existing gas-screen API while using the redesign-v2 badge bar.
 class PetroleumBadgeContextBar extends StatelessWidget {
-  const PetroleumBadgeContextBar({super.key});
+  const PetroleumBadgeContextBar({super.key, this.productId});
+
+  /// When present, only badges assigned to this pump's product are selectable.
+  final String? productId;
+
   @override
-  Widget build(BuildContext context) => const PetroleumBadgeBar();
+  Widget build(BuildContext context) => PetroleumBadgeBar(
+        productId: productId,
+        onGuidePressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PetroleumBadgeGuideScreen(),
+          ),
+        ),
+        onBatchPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PetroleumBatchListScreen(),
+          ),
+        ),
+      );
 }
 
 class PetroleumBadgeAccountabilityScreen extends StatelessWidget {
   const PetroleumBadgeAccountabilityScreen({super.key});
+
   @override
   Widget build(BuildContext context) => const BadgeAccountabilityScreen();
 }

@@ -473,6 +473,16 @@ module.exports = function(pool) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: 'Upload is not linked to a fuel product' });
       }
+      const productResult = await client.query(
+        'SELECT id FROM inventory WHERE id = $1 AND business_id = $2',
+        [merged.product_id, businessId],
+      );
+      if (productResult.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({
+          error: 'The fuel product linked to this upload is missing from inventory. Restore or relink the product and reconcile its badge stock before approval.',
+        });
+      }
       if (soldVolume <= 0 || totalPaid <= 0) {
         await client.query('ROLLBACK');
         return res.status(400).json({ error: 'Approved upload needs sold volume and payment amount' });
@@ -517,11 +527,40 @@ module.exports = function(pool) {
         ]
       );
 
-      // The sale_items insert invokes the stock deduction trigger and stores FIFO badge attribution.
+      // Do not mark an upload approved unless the database trigger confirmed
+      // this sale item's stock deduction and its FIFO batch allocation.
       const allocationResult = await client.query(
-        `SELECT badge_allocations FROM sale_items WHERE sale_id=$1 ORDER BY id DESC LIMIT 1`, [sale.id]
+        `SELECT si.id, d.quantity AS deducted_quantity, si.badge_allocations
+           FROM sale_items si
+           LEFT JOIN sale_item_inventory_deductions d ON d.sale_item_id = si.id
+          WHERE si.sale_id = $1 AND si.product_id = $2
+          ORDER BY si.id DESC LIMIT 1`,
+        [sale.id, merged.product_id],
       );
-      const badgeAllocations = allocationResult.rows[0]?.badge_allocations || [];
+      const saleItem = allocationResult.rows[0];
+      const badgeAllocations = saleItem?.badge_allocations || [];
+      const deductionQuantity = Number.parseFloat(saleItem?.deducted_quantity);
+      const batchQuantity = Array.isArray(badgeAllocations)
+        ? badgeAllocations.reduce((sum, allocation) =>
+          allocation?.legacy_unallocated === true
+            ? sum
+            : sum + (Number.parseFloat(allocation?.quantity) || 0), 0)
+        : 0;
+      const legacyUnallocatedQuantity = Array.isArray(badgeAllocations)
+        ? badgeAllocations.reduce((sum, allocation) =>
+          allocation?.legacy_unallocated === true
+            ? sum + (Number.parseFloat(allocation?.quantity) || 0)
+            : sum, 0)
+        : 0;
+      const quantityTolerance = 0.001;
+      if (!saleItem || !Number.isFinite(deductionQuantity) ||
+          Math.abs(deductionQuantity - soldVolume) > quantityTolerance ||
+          Math.abs(batchQuantity + legacyUnallocatedQuantity - soldVolume) > quantityTolerance ||
+          (existing.batch_stock_enforced !== false && legacyUnallocatedQuantity > quantityTolerance)) {
+        const error = new Error('Fuel sale stock deduction was not confirmed; approval was cancelled.');
+        error.code = 'FUEL_STOCK_DEDUCTION_UNCONFIRMED';
+        throw error;
+      }
       await client.query('UPDATE petroleum_badge_allocations SET upload_id=$1 WHERE sale_id=$2', [id, sale.id]);
 
       await client.query(
@@ -618,6 +657,11 @@ module.exports = function(pool) {
       if (err.code === '23514' && /Insufficient petroleum badge stock/i.test(err.message || '')) {
         return res.status(409).json({
           error: 'Insufficient petroleum badge stock to approve this upload. Reconcile fuel inventory and try again.',
+        });
+      }
+      if (err.code === 'FUEL_STOCK_DEDUCTION_UNCONFIRMED') {
+        return res.status(503).json({
+          error: 'The fuel sale was rolled back because its stock deduction could not be confirmed. No approval was recorded.',
         });
       }
       throw err;
@@ -861,12 +905,44 @@ module.exports = function(pool) {
 
   router.get('/:businessId/badges', asyncHandler(async (req, res) => {
     const { businessId } = req.params;
-    const params = [businessId];
-    let filter = '';
-    if (req.query.badgeId) { params.push(req.query.badgeId); filter = ' AND b.id = $2'; }
+    const badgeId = req.query.badgeId || null;
+    const productId = req.query.productId || null;
     const result = await pool.query(
-      `SELECT b.*, COALESCE((SELECT SUM(a.quantity) FROM petroleum_badge_allocations a WHERE a.badge_batch_id=b.id AND a.reversed_at IS NULL),0) AS allocated_quantity
-       FROM petroleum_badge_batches b WHERE b.business_id=$1${filter} ORDER BY b.created_at,b.id`, params);
+      `SELECT b.*,
+              COALESCE(i.name, p.product_name, b.product_id::text) AS product_name,
+              COALESCE(i.unit, b.unit) AS product_unit,
+              COALESCE(a.allocated_quantity, 0) AS allocated_quantity,
+              m.movement_type AS last_movement_type,
+              m.quantity AS last_movement_quantity,
+              m.created_at AS last_movement_at,
+              m.note AS last_movement_note
+         FROM petroleum_badge_batches b
+         LEFT JOIN inventory i ON i.id = b.product_id AND i.business_id = b.business_id
+         LEFT JOIN LATERAL (
+           SELECT pump.product_name
+             FROM pumps pump
+            WHERE pump.business_id = b.business_id AND pump.product_id = b.product_id
+            ORDER BY pump.is_active DESC, pump.pump_number
+            LIMIT 1
+         ) p ON true
+         LEFT JOIN LATERAL (
+           SELECT SUM(allocation.quantity) AS allocated_quantity
+             FROM petroleum_badge_allocations allocation
+            WHERE allocation.badge_batch_id = b.id AND allocation.reversed_at IS NULL
+         ) a ON true
+         LEFT JOIN LATERAL (
+           SELECT movement_type, quantity, created_at, note
+             FROM petroleum_badge_movements movement
+            WHERE movement.badge_batch_id = b.id
+            ORDER BY movement.created_at DESC, movement.id DESC
+            LIMIT 1
+         ) m ON true
+        WHERE b.business_id = $1
+          AND ($2::text IS NULL OR b.id::text = $2)
+          AND ($3::text IS NULL OR b.product_id::text = $3)
+        ORDER BY b.created_at, b.id`,
+      [businessId, badgeId, productId],
+    );
     res.json({ data: result.rows });
   }));
 

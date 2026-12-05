@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/utils/worker_permissions.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../providers/business_provider.dart';
+import '../../../../providers/retail_provider.dart';
 import '../../../../services/managecare_api_client.dart';
 import '../utils/pump_row_mapper.dart';
 import 'petroleum_badge_context.dart';
@@ -310,7 +311,7 @@ class _ManagerPumpUploadReviewScreenState
 
       final auth = context.read<AuthProvider>().currentUser;
       if (action == 'approve') {
-        await ManagecareApiClient.instance.patch(
+        final reviewResponse = await ManagecareApiClient.instance.patch(
           '/api/pumps/$businessId/uploads/${upload['id']}/review',
           body: {
             'updates': {
@@ -334,6 +335,13 @@ class _ManagerPumpUploadReviewScreenState
             'reviewed_by_name': auth?.fullName ?? auth?.email,
           },
         );
+        final approvedSale =
+            reviewResponse is Map ? reviewResponse['approvedSale'] : null;
+        if (approvedSale is! Map || approvedSale['id'] == null) {
+          throw StateError(
+            'The server did not confirm a fuel sale. Do not count this upload as a stock deduction; ask an administrator to reconcile it.',
+          );
+        }
       } else {
         await ManagecareApiClient.instance.patch(
           '/api/pumps/$businessId/uploads/${upload['id']}/decline',
@@ -347,12 +355,19 @@ class _ManagerPumpUploadReviewScreenState
         );
       }
 
+      if (action == 'approve' && mounted) {
+        final retail = context.read<RetailProvider>();
+        await Future.wait([
+          retail.loadProducts(forceRefresh: true),
+          retail.loadPetroleumBadges(forceRefresh: true),
+        ]);
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             action == 'approve'
-                ? 'Pump upload approved'
+                ? 'Pump upload approved. Fuel stock was refreshed.'
                 : 'Pump upload marked $action',
           ),
         ),
