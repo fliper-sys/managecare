@@ -41,4 +41,11 @@ class UiV2 {
     if (flags.contains('off') || flags.contains('none')) return o.contains(id);
     return flags.contains('all') || flags.contains(id) || o.contains(id);
   }
+
+  /// The generic v2 owner home (for types without their own profile) is on
+  /// unless v2 is switched off with `UI_V2=off`.
+  static bool genericOwnerHome({String? buildFlag}) {
+    final flags = (buildFlag ?? _buildFlag).split(',').map((e) => e.trim().toLowerCase()).toSet();
+    return !(flags.contains('off') || flags.contains('none'));
+  }
 }

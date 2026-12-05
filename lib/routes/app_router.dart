@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/business_provider.dart';
 import '../core/constants/routes.dart';
 import '../presentation/auth/screens/splash_screen.dart';
 import '../presentation/auth/screens/login_screen.dart';
@@ -120,6 +122,7 @@ import '../presentation/industry_specific/retail/screens/add_product_screen.dart
 import '../presentation/industry_specific/retail/screens/add_supplier_screen.dart';
 import '../presentation/industry_specific/retail/screens/retail_dashboard.dart';
 import '../features/retail/reports/retail_reports_screen.dart';
+import '../features/owner/owner_home_screen.dart';
 import '../features/retail/shell/retail_shell.dart';
 import '../features/retail/stock/retail_stock_screen.dart';
 import '../features/retail/pos/retail_pos_screen.dart';
@@ -1314,7 +1317,7 @@ class AppRouter {
         legacy: (_) => UiV2Switch(
           type: 'gas',
           v2: (_) => const FuelHomeScreen(mode: FuelStationMode.gas),
-          legacy: (_) => const OwnerDashboardScreen(),
+          legacy: (_) => const _GenericOwnerHome(),
         ),
       ),
     );
@@ -1343,5 +1346,22 @@ class AppRouter {
 
   void dispose() {
     // Cleanup if needed
+  }
+}
+
+
+/// Owner home for types without their own v2 profile: the generic v2 home when
+/// a business with a type is selected and v2 is not switched off, otherwise the
+/// old owner dashboard (which also handles loading and the no-business case).
+class _GenericOwnerHome extends StatelessWidget {
+  const _GenericOwnerHome();
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.select<BusinessProvider, String?>((p) => p.currentBusiness?.businessType);
+    if (UiV2.genericOwnerHome() && (type ?? '').trim().isNotEmpty) {
+      return const OwnerHomeScreen();
+    }
+    return const OwnerDashboardScreen();
   }
 }

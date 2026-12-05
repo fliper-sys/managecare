@@ -39,4 +39,11 @@ void main() {
     expect(UiV2.enabledFor('bakery', overrideSet: {}), isTrue);
     expect(UiV2.enabledFor('pharmacy', overrideSet: {}), isFalse);
   });
+
+  test('generic owner home follows the off switch only', () {
+    expect(UiV2.genericOwnerHome(buildFlag: ''), isTrue);
+    expect(UiV2.genericOwnerHome(buildFlag: 'retail'), isTrue);
+    expect(UiV2.genericOwnerHome(buildFlag: 'off'), isFalse);
+    expect(UiV2.genericOwnerHome(), isTrue);
+  });
 }

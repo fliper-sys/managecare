@@ -10,6 +10,26 @@ import '../../providers/business_provider.dart';
 import 'business_switcher_sheet.dart';
 import 'provider_adapter.dart';
 
+/// Switches business the way the old owner dashboard did: the auth context,
+/// then the user selection marker, then a synced switch in the business
+/// provider. Reports failure instead of throwing.
+Future<void> switchOwnerBusiness(BuildContext context, String businessId) async {
+  final auth = context.read<AuthProvider>();
+  final business = context.read<BusinessProvider>();
+  final userId = auth.currentUser?.id;
+  if (userId == null || business.isSwitchingBusiness) return;
+  try {
+    final target = business.userBusinesses.firstWhere((b) => b.id == businessId);
+    final ok = await auth.switchBusiness(businessId);
+    if (!ok) throw Exception(auth.errorMessage ?? 'Unable to switch business context');
+    business.markUserSelection(userId);
+    await business.switchToBusinessAndSync(userId: userId, selectedBusiness: target);
+    if (context.mounted) notify(context, 'Now managing ${target.name}', subtitle: '', tone: IslandTone.ok);
+  } catch (e) {
+    if (context.mounted) notify(context, 'Could not switch business', subtitle: '$e', tone: IslandTone.warn);
+  }
+}
+
 /// The owner's account menu on the v2 homes: switch or add a business,
 /// workers, settings, profile, subscription and log out. These lived in the old
 /// owner dashboard, so a v2 home needs them to be a real landing screen.
@@ -41,7 +61,7 @@ Future<void> showOwnerAccountMenu(BuildContext context) {
       onTap: () => showBusinessSwitcher(
         context,
         state: sessionStateFrom(business),
-        onSelect: (b) => business.switchBusiness(b.id),
+        onSelect: (b) => switchOwnerBusiness(context, b.id),
         onAddBusiness: () => nav.pushNamed(Routes.businessSelection),
       ),
     ),
