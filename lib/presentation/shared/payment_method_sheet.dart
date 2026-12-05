@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/colors.dart';
+import 'package:flutter/services.dart';
 
-/// Simple reusable payment method selection sheet.
-/// Returns selected payment method as a `String` when confirmed.
 import 'package:provider/provider.dart';
 import '../../providers/workers_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/business_provider.dart';
+import '../../design/app_tokens.dart';
+import '../../design/app_type.dart';
+import '../../design/components/components.dart';
+import '../../design/format.dart';
+import 'payment_split.dart';
 
+/// The checkout sheet: cashier, payment method (or a split across cash, card
+/// and transfer), then confirm. Returns the method as a `String`. Shared by
+/// retail, fuel and the old gas screens.
 class PaymentMethodSheet extends StatefulWidget {
   final double? amount;
   final String initial;
@@ -88,47 +94,35 @@ class _PaymentMethodSheetState extends State<PaymentMethodSheet> {
     return null;
   }
 
+  String? _error;
+
   Future<void> _onConfirmPayment() async {
     if (_selectedCashierId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select a cashier')));
+      setState(() => _error = 'Select a cashier');
       return;
     }
-
     if (_selected == 'Multiple') {
-      final cash = double.tryParse(_cashController.text.trim()) ?? 0.0;
-      final card = double.tryParse(_cardController.text.trim()) ?? 0.0;
-      final transfer = double.tryParse(_transferController.text.trim()) ?? 0.0;
-      final total = cash + card + transfer;
-      if (widget.amount != null && (total - widget.amount!).abs() > 0.01) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Split payment must equal ${widget.amount!.toStringAsFixed(2)}',
-            ),
-          ),
-        );
+      final cash = parseAmount(_cashController.text);
+      final card = parseAmount(_cardController.text);
+      final transfer = parseAmount(_transferController.text);
+      if (!splitMatches(cash + card + transfer, widget.amount)) {
+        setState(() => _error = 'Split payment must equal ${widget.amount!.toStringAsFixed(2)}');
         return;
       }
-      Navigator.of(context).pop(
-        'Multiple (Cash: ${cash.toStringAsFixed(2)}, Card: ${card.toStringAsFixed(2)}, Transfer: ${transfer.toStringAsFixed(2)})',
-      );
+      Navigator.of(context).pop(splitLabel(cash, card, transfer));
       return;
     }
-
     Navigator.of(context).pop(_selected);
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
     final wp = context.watch<WorkersProvider>();
     final auth = context.watch<AuthProvider>();
-    final workers = wp.workers;
-
-    // Create extended workers list that includes current user if not already present
-    final extendedWorkers = List<Map<String, dynamic>>.from(workers);
+    final extendedWorkers = List<Map<String, dynamic>>.from(wp.workers);
     final currentUserId = auth.currentUser?.id;
-    final currentUserExists = workers.any((w) => (w['id'] ?? '') == currentUserId);
-    if (currentUserId != null && !currentUserExists) {
+    if (currentUserId != null && !wp.workers.any((w) => (w['id'] ?? '') == currentUserId)) {
       extendedWorkers.insert(0, {
         'id': currentUserId,
         'name': auth.currentUser?.fullName ?? auth.currentUser?.email ?? 'Current User',
@@ -136,109 +130,80 @@ class _PaymentMethodSheetState extends State<PaymentMethodSheet> {
         'email': auth.currentUser?.email,
       });
     }
-
+    final validId = _getValidCashierId(extendedWorkers);
+    String nameOf(Map<String, dynamic> w) => (w['name'] ?? w['fullName'] ?? w['email'] ?? w['id'] ?? '').toString();
+    final cashierName = validId == null ? 'Select a cashier' : nameOf(extendedWorkers.firstWhere((w) => (w['id'] ?? '') == validId));
+    final brand = t.brand;
+    final total = parseAmount(_cashController.text) + parseAmount(_cardController.text) + parseAmount(_transferController.text);
+    final remaining = widget.amount == null ? null : splitRemaining(total, widget.amount!);
+    const dec = TextInputType.numberWithOptions(decimal: true);
+    final decimals = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))];
+    Widget split(TextEditingController c, String label) => Padding(
+          padding: const EdgeInsets.only(top: AppTokens.s8),
+          child: ManageField(controller: c, accent: brand, label: label, prefixText: '₦', keyboardType: dec, inputFormatters: decimals, mono: true, onChanged: (_) => setState(() => _error = null)),
+        );
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s16, AppTokens.s16, AppTokens.s16 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Checkout', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            if (widget.amount != null) Text('Total: ₦${widget.amount!.toStringAsFixed(2)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-
-            // Cashier selection
-            const Text('Cashier', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
+            Text('Checkout', style: AppType.sans(size: 18, weight: FontWeight.w800, color: t.ink)),
+            if (widget.amount != null) Padding(padding: const EdgeInsets.only(top: AppTokens.s4), child: Text('Total ${formatNairaPrecise(widget.amount!)}', style: AppType.mono(size: 16, weight: FontWeight.w800, color: t.ink))),
+            const SizedBox(height: AppTokens.s16),
+            Text('Cashier', style: AppType.sans(size: 12, weight: FontWeight.w700, color: t.inkMuted)),
+            const SizedBox(height: AppTokens.s4),
             if (_isLoadingWorkers)
-              const SizedBox(height: 48, child: Center(child: CircularProgressIndicator()))
+              const SkeletonBlock(height: 52)
             else
-              DropdownButtonFormField<String>(
-                value: _getValidCashierId(extendedWorkers),
-                items: extendedWorkers.map((w) {
-                  final id = (w['id'] ?? '') as String;
-                  final name = (w['name'] ?? w['fullName'] ?? w['email'] ?? id) as String;
-                  return DropdownMenuItem(value: id, child: Text(name));
-                }).toList(),
-                onChanged: (v) {
-                  setState(() {
-                    _selectedCashierId = v;
-                  });
-                },
-                decoration: const InputDecoration(border: OutlineInputBorder()),
+              TactilePressable(
+                onTap: () => showActionSheet(context, title: 'Cashier', items: [
+                  for (final w in extendedWorkers) ActionSheetItem(icon: Icons.person_outline_rounded, label: nameOf(w), onTap: () => setState(() {
+                        _selectedCashierId = (w['id'] ?? '').toString();
+                        _error = null;
+                      })),
+                ]),
+                semanticLabel: 'Choose cashier',
+                child: Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
+                  decoration: BoxDecoration(color: t.raised, borderRadius: BorderRadius.circular(AppTokens.rControl), border: Border.all(color: t.line)),
+                  child: Row(children: [
+                    Expanded(child: Text(cashierName, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 14, weight: FontWeight.w700, color: validId == null ? t.inkMuted : t.ink))),
+                    Icon(Icons.unfold_more_rounded, size: 18, color: t.inkFaint),
+                  ]),
+                ),
               ),
-
-            const SizedBox(height: 12),
-
-            RadioListTile<String>(
-              title: const Text('Cash'),
-              value: 'Cash',
-              groupValue: _selected,
-              onChanged: (v) => setState(() => _selected = v!),
-            ),
-            RadioListTile<String>(
-              title: const Text('Card'),
-              value: 'Card',
-              groupValue: _selected,
-              onChanged: (v) => setState(() => _selected = v!),
-            ),
-            RadioListTile<String>(
-              title: const Text('Transfer'),
-              value: 'Transfer',
-              groupValue: _selected,
-              onChanged: (v) => setState(() => _selected = v!),
-            ),
-            RadioListTile<String>(
-              title: const Text('Multiple'),
-              value: 'Multiple',
-              groupValue: _selected,
-              onChanged: (v) => setState(() => _selected = v!),
-            ),
+            const SizedBox(height: AppTokens.s16),
+            Text('Payment method', style: AppType.sans(size: 12, weight: FontWeight.w700, color: t.inkMuted)),
+            const SizedBox(height: AppTokens.s4),
+            Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s4, children: [
+              for (final m in const ['Cash', 'Card', 'Transfer', 'Multiple']) ManageChip(label: m, on: _selected == m, accent: brand, onTap: () => setState(() {
+                    _selected = m;
+                    _error = null;
+                  })),
+            ]),
             if (_selected == 'Multiple') ...[
-              const SizedBox(height: 8),
-              TextField(
-                controller: _cashController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Cash amount',
-                  border: OutlineInputBorder(),
+              split(_cashController, 'Cash amount'),
+              split(_cardController, 'Card amount'),
+              split(_transferController, 'Transfer amount'),
+              if (remaining != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppTokens.s8),
+                  child: Text(
+                    remaining.abs() <= 0.01 ? 'Split matches the total' : (remaining > 0 ? '${formatNairaPrecise(remaining)} left to allocate' : '${formatNairaPrecise(-remaining)} over the total'),
+                    style: AppType.sans(size: 13, color: remaining.abs() <= 0.01 ? t.success : t.warning),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _cardController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Card amount',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _transferController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Transfer amount',
-                  border: OutlineInputBorder(),
-                ),
-              ),
             ],
-            const SizedBox(height: 8),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-                onPressed: _onConfirmPayment,
-                child: const Text('Confirm Payment'),
-              ),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: AppTokens.s8), child: Text(_error!, style: AppType.sans(size: 13, color: t.danger))),
+            const SizedBox(height: AppTokens.s16),
+            TactilePressable(
+              onTap: _onConfirmPayment,
+              semanticLabel: 'Confirm payment',
+              child: Container(height: 52, alignment: Alignment.center, decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(AppTokens.rControl)), child: Text('Confirm payment', style: AppType.sans(size: 15, weight: FontWeight.w800, color: t.onAccent))),
             ),
-            const SizedBox(height: 8),
           ],
         ),
       ),

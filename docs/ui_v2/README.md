@@ -136,3 +136,7 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 ### Width cap on retail screens
 
 `AmbientBackground` takes `maxContentWidth`; the nine retail screens (home, POS, stock, history, sale detail, refund, credit, customer ledger, reports) pass 720, so on tablets and the web the ground fills the window and the content stays centred at 720 dp, as on the fuel and inventory screens.
+
+### Payment method sheet (shared)
+
+`presentation/shared/payment_method_sheet.dart` is restyled with the design system (it is shared by retail, fuel and the old gas screens) and its split rules moved to `payment_split.dart` (+ test). Same result strings, so callers are unchanged. New: a live "left to allocate / over the total" line for split payments, comma-friendly amounts, errors shown inside the sheet (a snackbar was hidden behind it), and the keyboard no longer covers the confirm button. The cashier is still required but, as before, is not part of the returned value.
