@@ -10,7 +10,9 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/currency.dart';
 import '../core/constants/routes.dart';
 import '../routes/app_router.dart';
+import 'admin_destinations.dart';
 import 'admin_theme.dart';
+import 'admin_top_menu.dart';
 import 'pages/admin_notifications_page.dart';
 import 'pages/all_businesses_page.dart';
 import 'pages/admin_payments_page.dart';
@@ -69,8 +71,7 @@ class DashboardHome extends StatefulWidget {
 }
 
 class _DashboardHomeState extends State<DashboardHome> {
-  late int _selectedIndex;
-
+  // Order matches `adminDestinations`.
   final List<Widget> _pages = [
     const DashboardPage(),
     const BusinessesPage(),
@@ -87,114 +88,37 @@ class _DashboardHomeState extends State<DashboardHome> {
   @override
   void initState() {
     super.initState();
-    _selectedIndex = widget.initialIndex.clamp(0, _pages.length - 1).toInt();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<AdminProvider>().fetchAdminStats();
     });
   }
 
+  Future<bool> _confirmExit() async {
+    final shouldExit = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Exit App'),
+            content: const Text('Do you want to exit the app?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('No')),
+              TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Yes')),
+            ],
+          ),
+        ) ??
+        false;
+    if (shouldExit) await SystemNavigator.pop();
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return WillPopScope(
-        onWillPop: () async {
-          final shouldExit = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Exit App'),
-                  content: const Text('Do you want to exit the app?'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        child: const Text('No')),
-                    TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        child: const Text('Yes')),
-                  ],
-                ),
-              ) ??
-              false;
-          if (shouldExit) await SystemNavigator.pop();
-          return false;
-        },
-        child: Scaffold(
-          backgroundColor: context.adminBackground,
-          body: DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.adminBackground,
-            ),
-            child: _pages[_selectedIndex],
-          ),
-          bottomNavigationBar: SafeArea(
-            top: false,
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              decoration: context.adminCardDecoration(
-                color: theme.navigationBarTheme.backgroundColor ??
-                    context.adminSurface,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: NavigationBar(
-                selectedIndex: _selectedIndex,
-                onDestinationSelected: (index) =>
-                    setState(() => _selectedIndex = index),
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.dashboard_outlined),
-                    selectedIcon: Icon(Icons.dashboard_rounded),
-                    label: 'Dashboard',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.business_outlined),
-                    selectedIcon: Icon(Icons.business_rounded),
-                    label: 'Business',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.payments_outlined),
-                    selectedIcon: Icon(Icons.payments_rounded),
-                    label: 'Payments',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.groups_outlined),
-                    selectedIcon: Icon(Icons.groups_rounded),
-                    label: 'Users',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.gpp_bad_outlined),
-                    selectedIcon: Icon(Icons.gpp_bad_rounded),
-                    label: 'Restricted',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.account_balance_wallet_outlined),
-                    selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-                    label: 'Expenses',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.badge_outlined),
-                    selectedIcon: Icon(Icons.badge_rounded),
-                    label: 'Workers',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.task_alt_outlined),
-                    selectedIcon: Icon(Icons.task_alt_rounded),
-                    label: 'Work',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.campaign_outlined),
-                    selectedIcon: Icon(Icons.campaign_rounded),
-                    label: 'Marketers',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.settings_outlined),
-                    selectedIcon: Icon(Icons.settings_rounded),
-                    label: 'Settings',
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ));
+    return AdminTopMenuShell(
+      destinations: adminDestinations,
+      pages: _pages,
+      initialIndex: widget.initialIndex.clamp(0, _pages.length - 1).toInt(),
+      onBack: _confirmExit,
+    );
   }
 }
 

@@ -37,17 +37,57 @@ function pickColumns(body, allowed) {
 }
 
 module.exports = function(pool) {
-  router.use((req, res, next) => {
+  // Platform admins reach everything. Active internal workers (managecare_workers)
+  // reach only their own self-scoped routes, and a worker whose role_key is
+  // 'sub_admin' additionally reaches the read-only routes the daily WhatsApp
+  // screen needs. Everything else stays platform-admin only.
+  const SELF_ROUTES = [
+    ['GET', /^\/internal-workers\/me$/],
+    ['PUT', /^\/internal-workers\/me\/password$/],
+    ['GET', /^\/work-items\/mine$/],
+    ['PATCH', /^\/work-items\/[^/]+\/worker-status$/],
+  ];
+  const SUB_ADMIN_ROUTES = [
+    ['GET', /^\/sub-admin\/businesses$/],
+    ['GET', /^\/businesses\/[^/]+$/],
+    ['GET', /^\/businesses\/[^/]+\/daily-sales$/],
+  ];
+  const routeAllowed = (list, req) => list.some(([method, re]) => req.method === method && re.test(req.path));
+
+  router.use(asyncHandler(async (req, res, next) => {
     const configuredAdminEmails = process.env.PLATFORM_ADMIN_EMAILS || process.env.PLATFORM_ADMIN_EMAIL;
     const allowedEmails = (configuredAdminEmails || 'MCadmin@mc.c')
       .split(',')
       .map((email) => email.trim().toLowerCase())
       .filter(Boolean);
-    if (!allowedEmails.includes(String(req.user?.email || '').toLowerCase())) {
-      return res.status(403).json({ error: 'Platform admin access required' });
+    if (allowedEmails.includes(String(req.user?.email || '').toLowerCase())) return next();
+
+    if (req.user?.id && (routeAllowed(SELF_ROUTES, req) || routeAllowed(SUB_ADMIN_ROUTES, req))) {
+      const worker = await pool.query(
+        'SELECT role_key FROM managecare_workers WHERE id = $1 AND is_active = true',
+        [req.user.id]
+      );
+      if (worker.rows.length > 0) {
+        const isSubAdmin = worker.rows[0].role_key === 'sub_admin';
+        if (routeAllowed(SELF_ROUTES, req) || (isSubAdmin && routeAllowed(SUB_ADMIN_ROUTES, req))) {
+          req.internalWorker = { id: req.user.id, roleKey: worker.rows[0].role_key };
+          return next();
+        }
+      }
     }
-    next();
-  });
+    return res.status(403).json({ error: 'Platform admin access required' });
+  }));
+
+  // Sub admin: just what the daily WhatsApp screen lists (no owner or payment data).
+  router.get('/sub-admin/businesses', asyncHandler(async (req, res) => {
+    const result = await pool.query(`
+      SELECT id, name, business_type, phone, settings
+      FROM businesses
+      WHERE COALESCE(is_deleted, false) = false
+      ORDER BY name ASC
+    `);
+    res.json({ data: result.rows });
+  }));
 
   router.get('/dashboard', asyncHandler(async (req, res) => {
     const [

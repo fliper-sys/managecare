@@ -20,6 +20,7 @@ class _AdminWorkersPageState extends State<AdminWorkersPage> {
     'Tester',
     'Operations',
     'Admin',
+    'Sub Admin', // daily WhatsApp section only
   ];
 
   @override

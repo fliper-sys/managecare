@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../app_admin/sub_admin/daily_whatsapp_math.dart';
 import '../../core/constants/routes.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../../providers/marketer_provider.dart';
@@ -78,7 +79,9 @@ class _MarketerLoginScreenState extends State<MarketerLoginScreen> {
       }
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(
-        Routes.internalWorkerDashboard,
+        isSubAdmin(worker)
+            ? Routes.subAdminDashboard
+            : Routes.internalWorkerDashboard,
         (route) => false,
       );
     } catch (_) {

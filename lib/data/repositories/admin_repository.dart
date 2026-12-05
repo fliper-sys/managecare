@@ -302,6 +302,14 @@ class AdminRepository {
     return _api.patch('/api/admin/work-items/$id', body: {'status': status});
   }
 
+  /// Sub admin: the slim business list for the daily WhatsApp section.
+  Future<List<Map<String, dynamic>>> fetchSubAdminBusinesses() async {
+    final response = await _api.get('/api/admin/sub-admin/businesses');
+    return ((response['data'] as List?) ?? [])
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
+  }
+
   Future<Map<String, dynamic>> fetchMyWorkerProfile() async {
     final response = await _api.get('/api/admin/internal-workers/me');
     return _internalWorkerRow(Map<String, dynamic>.from(response as Map));

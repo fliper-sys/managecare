@@ -306,4 +306,5 @@ class Routes {
   static const String marketerRegisterBusiness = '/marketer/register-business';
   static const String marketerDashboard = '/marketer/dashboard';
   static const String internalWorkerDashboard = '/internal-worker/dashboard';
+  static const String subAdminDashboard = '/sub-admin/dashboard';
 }

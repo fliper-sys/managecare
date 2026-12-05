@@ -145,3 +145,10 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 - `lib/features/fuel/badge/`: `badge_math.dart` (tested in `test/ui_v2/badge_math_test.dart`), `badge_bar.dart` (`PetroleumBadgeBar`), `badge_accountability_screen.dart`.
 - The old `PetroleumBadgeContextBar` and `PetroleumBadgeAccountabilityScreen` are now thin wrappers, so every gas and fuel screen picks up the new look without call-site changes.
 - Behaviour kept: petroleum-only visibility, All badges + per-badge selection, tank dip and deposit allocation (now sheets, with status-island feedback), 720 dp cap.
+
+## App admin top menu and Sub Admin
+- The app admin bottom tab bar is now a top bar with a menu button that drops an open menu of sections (2/3/4 columns by width). Only the open page is built, as before. Code: `lib/app_admin/admin_top_menu.dart`, `admin_destinations.dart`.
+- New internal-worker role **Sub Admin** (`role_key = sub_admin`, chosen in Admin > Workers). It logs in through the existing worker login and lands on `SubAdminDashboardScreen`, whose menu holds only **Daily WhatsApp** (per-business WhatsApp daily summary and send daily report), Change password and Log out.
+- Backend (`routes/admin.js`): the admin gate now lets active internal workers reach only their documented self routes (`/internal-workers/me`, `/me/password`, `/work-items/mine`, `/work-items/:id/worker-status`); a sub admin also gets read-only `GET /sub-admin/businesses`, `GET /businesses/:id` and `GET /businesses/:id/daily-sales`. Everything else stays platform-admin only.
+- Note: `GET /businesses/:id` returns the full business row (needed for the WhatsApp send, which reads the business WhatsApp settings), so a sub admin can read that data.
+- Tests: `test/app_admin/daily_whatsapp_math_test.dart`.
