@@ -161,3 +161,7 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 ## Retail stores and suppliers (v2)
 - `RetailStoresScreen` and `RetailSuppliersScreen` (`lib/features/retail/stores/`, rules in `stores_math.dart`, tests in `test/ui_v2/retail_stores_math_test.dart`) replace Multi-Store and Suppliers for retail and bakery on v2. Add, edit and delete stores keep the tier 1 one-store limit; forms are sheets, feedback is the status island.
 - Suppliers still have no backend (see `RetailProvider.addSupplier`): the v2 screen lists and adds. The old Delete menu only showed a "Supplier deleted" message without deleting anything, so it was not carried over.
+
+## Retail customers list and add (v2)
+- `RetailCustomerListScreen` and `RetailAddCustomerScreen` (`lib/features/retail/customers/`) replace the customer list and add screens for retail and bakery on v2. Rules in `customer_math.dart`, offline-capable save in `customer_save.dart` (backend first, local copy, sync queue when there was no remote id, same as before). Tests: `test/ui_v2/retail_customer_math_test.dart`.
+- Still on the old look: customer details (`customer_details_screen.dart`, about 1,100 lines), loyalty, the inventory report, printer settings, notifications and subscription (the last three are shared by every business type).

@@ -244,6 +244,8 @@ import '../presentation/marketer/register_business_screen.dart';
 import '../presentation/internal_worker/internal_worker_dashboard_screen.dart';
 import '../app_admin/sub_admin/sub_admin_dashboard_screen.dart';
 import '../features/retail/stock/product_form_screen.dart';
+import '../features/retail/customers/add_customer_screen.dart';
+import '../features/retail/customers/customer_list_screen.dart';
 import '../features/retail/stores/stores_screen.dart';
 import '../features/retail/stores/suppliers_screen.dart';
 import '../presentation/workers/screens/add_worker_screen.dart';
@@ -417,10 +419,14 @@ class AppRouter {
         ));
 
       case Routes.customers:
-        return _buildRoute(const CustomerListScreen());
+        return _buildRoute(_catalogueSwitch(
+            v2: (_) => const RetailCustomerListScreen(),
+            legacy: (_) => const CustomerListScreen()));
 
       case Routes.customersAdd:
-        return _buildRoute(const AddCustomerScreen());
+        return _buildRoute(_catalogueSwitch(
+            v2: (_) => const RetailAddCustomerScreen(),
+            legacy: (_) => const AddCustomerScreen()));
 
       case Routes.customerDetails:
         final args = settings.arguments as Map<String, dynamic>?;
