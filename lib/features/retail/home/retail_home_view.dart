@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../business_profiles/business_profiles.dart';
 import '../../../design/app_tokens.dart';
+import '../../../shared_features/session/owner_account_menu.dart';
 import '../../announcements/announcement_carousel.dart';
 import '../../../design/app_type.dart';
 import '../../../design/components/components.dart';
@@ -163,6 +164,8 @@ class _Header extends StatelessWidget {
         round(Icons.search, 'Search', onSearch),
         const SizedBox(width: AppTokens.s8),
         round(Icons.notifications_none, 'Notifications', onNotifications),
+        const SizedBox(width: AppTokens.s8),
+        round(Icons.account_circle_outlined, 'Account', () => showOwnerAccountMenu(context)),
       ],
     );
   }

@@ -335,7 +335,7 @@ class AppRouter {
 
       // Dashboard Routes
       case Routes.ownerDashboard:
-        return _buildRoute(const SessionRoute(child: OwnerDashboardScreen()));
+        return _buildRoute(SessionRoute(child: _ownerHome()));
 
       case Routes.workerDashboard:
         return _buildRoute(const WorkerDashboardScreen());
@@ -1299,6 +1299,24 @@ class AppRouter {
       type: 'petroleum',
       v2: v2,
       legacy: (_) => UiV2Switch(type: 'gas', v2: v2, legacy: legacy),
+    );
+  }
+
+  /// Where login lands. A business whose type is on v2 (retail, bakery,
+  /// petroleum, gas) opens its v2 home straight away; every other type keeps
+  /// the owner dashboard it has always had.
+  Widget _ownerHome() {
+    return _catalogueSwitch(
+      v2: (_) => const RetailShell(),
+      legacy: (_) => UiV2Switch(
+        type: 'petroleum',
+        v2: (_) => const FuelHomeScreen(mode: FuelStationMode.petroleum),
+        legacy: (_) => UiV2Switch(
+          type: 'gas',
+          v2: (_) => const FuelHomeScreen(mode: FuelStationMode.gas),
+          legacy: (_) => const OwnerDashboardScreen(),
+        ),
+      ),
     );
   }
 

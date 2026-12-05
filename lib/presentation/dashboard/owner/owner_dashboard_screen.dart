@@ -2826,6 +2826,20 @@ Future<void> _loadRetailMetrics(String businessId) async {
     final businessType = business.businessType.toLowerCase();
     Widget? screen;
 
+    // Types that have a v2 home go through the router, which picks v2 or
+    // legacy for the business's type.
+    const routed = {
+      'retail': Routes.retailDashboard,
+      'bakery': Routes.bakeryDashboard,
+      'gas': Routes.gasDashboard,
+      'petroleum': Routes.petroleumDashboard,
+    };
+    final named = routed[businessType];
+    if (named != null) {
+      Navigator.pushNamed(context, named);
+      return;
+    }
+
     switch (businessType) {
       case 'pharmacy':
         screen = const PharmacyDashboard();

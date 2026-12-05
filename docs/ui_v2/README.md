@@ -175,3 +175,9 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 - Lasting time is enforced twice: the server only returns what is live, and the carousel sets a timer for the next expiry on the server's clock (so a wrong device clock does not matter), so a slide leaves at the moment it runs out. It refreshes every 5 minutes while visible and when the app resumes.
 - Backend: run `migration_083_app_announcements.sql`. Routes: `GET /api/announcements/active?businessType=` (any signed-in user), and under `/api/admin/announcements` (platform admin only): list, create, update, `/:id/extend`, `/:id/end`, delete. Sub admins cannot reach them.
 - Tests: `test/ui_v2/announcement_math_test.dart`.
+
+## Login now lands on the v2 home
+- Before: login went to `Routes.ownerDashboard`, which always showed the old generic owner dashboard, and the "open industry dashboard" tiles in it pushed the old retail, bakery and fuel dashboards directly, so the v2 homes were only reachable by their own routes.
+- Now: `Routes.ownerDashboard` resolves through `_ownerHome()` in the router. Retail and bakery open `RetailShell`, petroleum and gas open `FuelHomeScreen`, and every other business type keeps the old owner dashboard. The old dashboard's industry tiles now go through the retail, bakery, gas and petroleum routes, so they pick v2 too. `UI_V2=off` still rolls everything back.
+- The old owner dashboard also carried switch business, add business, workers, settings, profile, subscription and log out. The v2 homes now have an **Account** button in the header (`lib/shared_features/session/owner_account_menu.dart`) with all of them, so nothing is lost by landing on v2.
+- Not yet on v2: the other business types' owner dashboards (pharmacy, restaurant, hotel, salon, gym, auto, agriculture, drink and bar, apartment, real estate, wholesale) and the generic multi-business owner view.
