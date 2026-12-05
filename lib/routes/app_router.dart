@@ -16,6 +16,7 @@ import '../features/fuel/review/fuel_review_screen.dart';
 import '../features/fuel/status/fuel_upload_status_screen.dart';
 import '../features/fuel/config/fuel_pump_config_screen.dart';
 import '../features/fuel/upload/fuel_upload_screen.dart';
+import '../features/inventory/bakery/resupply_screen.dart';
 import '../features/inventory/expiry_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/inventory/low_stock_screen.dart';
@@ -405,8 +406,10 @@ class AppRouter {
 
       case Routes.bakeryResupply:
         final args = settings.arguments as Map<String, dynamic>?;
-        return _buildRoute(BakeryResupplyScreen(
-          initialIngredientId: args?['ingredientId']?.toString(),
+        return _buildRoute(UiV2Switch(
+          type: 'bakery',
+          v2: (_) => BakeryResupplyV2Screen(initialIngredientId: args?['ingredientId']?.toString()),
+          legacy: (_) => BakeryResupplyScreen(initialIngredientId: args?['ingredientId']?.toString()),
         ));
 
       case Routes.customers:

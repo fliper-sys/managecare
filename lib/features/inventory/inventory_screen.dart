@@ -12,7 +12,6 @@ import '../../design/components/components.dart';
 import '../../design/format.dart';
 import '../../design/notify.dart';
 import '../../design/status_island.dart';
-import '../../presentation/inventory/screens/bakery_inventory_workflow_screen.dart';
 import '../../presentation/inventory/screens/low_stock_products_screen.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/business_provider.dart';
@@ -22,6 +21,7 @@ import '../../services/barcode_service.dart';
 import '../../services/inventory_export_service.dart';
 import '../../shared_features/active_profile.dart';
 import '../../shared_features/session/tenant_scope.dart';
+import 'bakery/workflow_screen.dart';
 import 'inventory_alerts_screen.dart';
 import 'inventory_list_math.dart';
 
@@ -400,7 +400,7 @@ class _BodyState extends State<_Body> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, 0),
                   child: Row(children: [
-                    Expanded(child: _pill(t, accent, Icons.history, 'Requests & history', () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BakeryInventoryWorkflowScreen())))),
+                    Expanded(child: _pill(t, accent, Icons.history, 'Requests & history', () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const BakeryWorkflowV2Screen())))),
                     const SizedBox(width: AppTokens.s8),
                     Expanded(child: _pill(t, accent, Icons.shopping_cart_checkout, 'Bakery resupply', () => Navigator.pushNamed(context, Routes.bakeryResupply), filled: true)),
                   ]),
