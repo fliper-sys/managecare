@@ -117,6 +117,7 @@ class _DetailBodyState extends State<_DetailBody> {
       },
       child: Scaffold(
       body: AmbientBackground(
+        maxContentWidth: 720,
         accent: accent,
         child: SafeArea(
           child: Column(children: [

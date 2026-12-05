@@ -149,6 +149,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       },
       child: Scaffold(
         body: AmbientBackground(
+          maxContentWidth: 720,
           accent: accent,
           child: SafeArea(
             child: Column(children: [

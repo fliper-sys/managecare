@@ -281,6 +281,7 @@ class _HistoryBodyState extends State<_HistoryBody> {
 
     return Scaffold(
       body: AmbientBackground(
+        maxContentWidth: 720,
         accent: profile.accent,
         child: SafeArea(
           child: Column(children: [

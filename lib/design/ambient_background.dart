@@ -13,11 +13,16 @@ class AmbientBackground extends StatelessWidget {
     required this.child,
     this.accent,
     this.grain = true,
+    this.maxContentWidth,
   });
 
   final Widget child;
   final Color? accent;
   final bool grain;
+
+  /// When set, the content is centred and capped at this width on wide
+  /// screens while the ground still fills the whole window.
+  final double? maxContentWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +53,10 @@ class AmbientBackground extends StatelessWidget {
               ),
             ),
           ),
-        child,
+        if (maxContentWidth == null)
+          child
+        else
+          Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxContentWidth!), child: child)),
         if (grain) const Positioned.fill(child: GrainOverlay()),
       ],
     );

@@ -97,6 +97,7 @@ class _CreditBodyState extends State<_CreditBody> {
     ];
     return Scaffold(
       body: AmbientBackground(
+        maxContentWidth: 720,
         accent: accent,
         child: SafeArea(
           child: Column(children: [

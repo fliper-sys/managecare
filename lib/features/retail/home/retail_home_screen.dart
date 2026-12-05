@@ -99,6 +99,7 @@ class _RetailHomeBodyState extends State<_RetailHomeBody> {
 
     return Scaffold(
       body: AmbientBackground(
+        maxContentWidth: 720,
         accent: profile.accent,
         child: SafeArea(
           child: RetailHomeView(

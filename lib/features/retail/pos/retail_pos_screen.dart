@@ -377,6 +377,7 @@ class _PosBodyState extends State<_PosBody> {
 
     return Scaffold(
       body: AmbientBackground(
+        maxContentWidth: 720,
         accent: profile.accent,
         child: SafeArea(
           child: Column(children: [

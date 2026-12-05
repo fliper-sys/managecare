@@ -148,6 +148,7 @@ class _ReportsBodyState extends State<_ReportsBody> {
     final accent = profile.accent;
     return Scaffold(
       body: AmbientBackground(
+        maxContentWidth: 720,
         accent: accent,
         child: SafeArea(
           child: Column(children: [

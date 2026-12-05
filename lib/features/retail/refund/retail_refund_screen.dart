@@ -223,6 +223,7 @@ class _RefundBodyState extends State<_RefundBody> {
 
     return Scaffold(
       body: AmbientBackground(
+        maxContentWidth: 720,
         accent: accent,
         child: SafeArea(
           child: Column(children: [

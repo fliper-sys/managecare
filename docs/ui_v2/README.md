@@ -101,7 +101,7 @@ Done: Fuel sales history (`features/fuel/history/`) and Pump sale (`features/fue
 
 Kept from the old screen: access check, ingredient-only mode, pharmacy drugs merged by name, search by name/SKU/barcode with relevance order, category filter, barcode scan, inline stock +1/-1/+10, edit product, card opens product procurements, history, item editing (quantity, unit conversion, bag weight, cost, batch, expiry), confirm step with supplier, invoice, reference image, bakery baker and sales rep, the `pharmacy_` id strip, owner email fallback order, offline notice.
 
-Changes: snackbars and dialogs became the status island and sheets; content is capped at 720 dp; the unit sheet opens when a product is selected, as before; an exact barcode (scan or Enter in search) selects its product; the saved-category preference was never read back, so it is dropped; Edit on pharmacy drugs shows a hint instead of opening a form that could not save them. `Routes.procurement` goes through the retail/bakery switch, then the petroleum/gas switch, because fuel stock opens it too. History screens still use the old versions.
+Changes: snackbars and dialogs became the status island and sheets; content is capped at 720 dp; the unit sheet opens when a product is selected, as before; an exact barcode (scan or Enter in search) selects its product; the saved-category preference was never read back, so it is dropped; Edit on pharmacy drugs shows a hint instead of opening a form that could not save them. `Routes.procurement` goes through the retail/bakery switch, then the petroleum/gas switch, because fuel stock opens it too.
 
 ### Procurement history (v2)
 
@@ -132,3 +132,7 @@ Changes: the favourite and "Add to cart" buttons only showed a message, so they 
 Kept: ingredient-only list, search by name or SKU, cart, baker choice (bakers and pastry staff), expected and actual output, notes, the baker's last six assignments, send for approval; requests with Pending, History and Spoilage, approve or reject for owners and managers, edit a pending resupply, report spoilage with the five reasons.
 
 Changes: the cart check now counts what is already in the cart (adding 6 then 5 against 10 on hand used to pass); the cart, baker and output fields moved to a "Review & assign" sheet so the list is no longer squeezed by a long form; item pickers are searchable sheets instead of dropdowns; double taps on approve/reject are ignored while a request is in flight.
+
+### Width cap on retail screens
+
+`AmbientBackground` takes `maxContentWidth`; the nine retail screens (home, POS, stock, history, sale detail, refund, credit, customer ledger, reports) pass 720, so on tablets and the web the ground fills the window and the content stays centred at 720 dp, as on the fuel and inventory screens.
