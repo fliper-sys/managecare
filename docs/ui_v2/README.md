@@ -140,3 +140,8 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 ### Payment method sheet (shared)
 
 `presentation/shared/payment_method_sheet.dart` is restyled with the design system (it is shared by retail, fuel and the old gas screens) and its split rules moved to `payment_split.dart` (+ test). Same result strings, so callers are unchanged. New: a live "left to allocate / over the total" line for split payments, comma-friendly amounts, errors shown inside the sheet (a snackbar was hidden behind it), and the keyboard no longer covers the confirm button. The cashier is still required but, as before, is not part of the returned value.
+
+## Petroleum badge bar and accountability
+- `lib/features/fuel/badge/`: `badge_math.dart` (tested in `test/ui_v2/badge_math_test.dart`), `badge_bar.dart` (`PetroleumBadgeBar`), `badge_accountability_screen.dart`.
+- The old `PetroleumBadgeContextBar` and `PetroleumBadgeAccountabilityScreen` are now thin wrappers, so every gas and fuel screen picks up the new look without call-site changes.
+- Behaviour kept: petroleum-only visibility, All badges + per-badge selection, tank dip and deposit allocation (now sheets, with status-island feedback), 720 dp cap.
