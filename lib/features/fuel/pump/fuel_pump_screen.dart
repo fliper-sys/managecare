@@ -34,8 +34,9 @@ class FuelPumpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final id = context.select<BusinessProvider, String?>((p) => p.currentBusiness?.id);
-    if (id == null) return const Scaffold(body: FuelMessage(title: 'No business selected'));
+    final id = context.watch<BusinessProvider>().currentBusiness?.id;
+    if (id == null)
+      return const Scaffold(body: FuelMessage(title: 'No business selected'));
     return TenantScope(tenantId: id, child: _Body(businessId: id));
   }
 }
@@ -86,14 +87,18 @@ class _BodyState extends State<_Body> {
     super.dispose();
   }
 
-  bool get _isOperator => (context.read<AuthProvider>().currentUser?.role.toLowerCase() ?? '') == 'pump_operator';
+  bool get _isOperator =>
+      (context.read<AuthProvider>().currentUser?.role.toLowerCase() ?? '') ==
+      'pump_operator';
 
   Future<void> _syncPending() async {
     if (_syncing) return;
     _syncing = true;
     try {
       final n = await context.read<RetailProvider>().syncPendingPumpSales();
-      if (mounted && n > 0) notify(context, '$n pending pump ${n == 1 ? 'sale' : 'sales'} synced', badge: 'SYNCED');
+      if (mounted && n > 0)
+        notify(context, '$n pending pump ${n == 1 ? 'sale' : 'sales'} synced',
+            badge: 'SYNCED');
     } catch (e) {
       debugPrint('[FuelPump] Pending sync skipped: $e');
     } finally {
@@ -115,8 +120,11 @@ class _BodyState extends State<_Body> {
   Future<void> _fetchPumps() async {
     if (!mounted) return;
     try {
-      final r = await ManagecareApiClient.instance.get('/api/pumps/${widget.businessId}/pumps', query: {'isActive': 'true'});
-      final rows = ((r['data'] as List?) ?? const []).cast<Map<String, dynamic>>();
+      final r = await ManagecareApiClient.instance.get(
+          '/api/pumps/${widget.businessId}/pumps',
+          query: {'isActive': 'true'});
+      final rows =
+          ((r['data'] as List?) ?? const []).cast<Map<String, dynamic>>();
       final fresh = PumpConfigCache.sort(rows.map(pumpRowToJson).toList());
       if (fresh.isEmpty || PumpConfigCache.same(fresh, _pumps)) return;
       await PumpConfigCache.save(widget.businessId, fresh);
@@ -133,9 +141,14 @@ class _BodyState extends State<_Body> {
       return;
     }
     try {
-      final r = await ManagecareApiClient.instance.get('/api/workers/${widget.businessId}/${user.id}');
-      final perms = r == null ? const <String, dynamic>{} : Map<String, dynamic>.from(r['permissions'] as Map? ?? {});
-      final ids = ((perms['assignedPumpIds'] as List?) ?? const []).map((e) => e.toString()).where((e) => e.isNotEmpty);
+      final r = await ManagecareApiClient.instance
+          .get('/api/workers/${widget.businessId}/${user.id}');
+      final perms = r == null
+          ? const <String, dynamic>{}
+          : Map<String, dynamic>.from(r['permissions'] as Map? ?? {});
+      final ids = ((perms['assignedPumpIds'] as List?) ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty);
       if (!mounted) return;
       setState(() {
         _assigned
@@ -148,7 +161,10 @@ class _BodyState extends State<_Body> {
     }
   }
 
-  List<Map<String, dynamic>> get _visiblePumps => _isOperator && _assigned.isNotEmpty ? _pumps.where((p) => _assigned.contains(p['id'])).toList() : _pumps;
+  List<Map<String, dynamic>> get _visiblePumps =>
+      _isOperator && _assigned.isNotEmpty
+          ? _pumps.where((p) => _assigned.contains(p['id'])).toList()
+          : _pumps;
 
   void _choosePump(Map<String, dynamic> p) {
     HapticFeedback.selectionClick();
@@ -160,15 +176,24 @@ class _BodyState extends State<_Body> {
     });
   }
 
-  double get _entered => (_byAmount ? parseNaira(_amount.text) : double.tryParse(_volume.text.replaceAll(',', '').trim())) ?? 0;
+  double get _entered =>
+      (_byAmount
+          ? parseNaira(_amount.text)
+          : double.tryParse(_volume.text.replaceAll(',', '').trim())) ??
+      0;
 
   Future<void> _confirm(dynamic product) async {
     final retail = context.read<RetailProvider>();
     final auth = context.read<AuthProvider>();
     final business = context.read<BusinessProvider>().currentBusiness;
     if (business == null) return;
-    final quote = quotePumpSale(price: product.price, unit: product.unit, byAmount: _byAmount, entered: _entered);
-    final blocker = pumpSaleBlocker(quote: quote, isPumpOperator: _isOperator, pumpId: _pumpId);
+    final quote = quotePumpSale(
+        price: product.price,
+        unit: product.unit,
+        byAmount: _byAmount,
+        entered: _entered);
+    final blocker = pumpSaleBlocker(
+        quote: quote, isPumpOperator: _isOperator, pumpId: _pumpId);
     if (blocker != null) {
       notify(context, blocker, tone: IslandTone.warn);
       return;
@@ -182,7 +207,8 @@ class _BodyState extends State<_Body> {
 
     setState(() => _processing = true);
     final workerId = auth.currentUser?.id;
-    final workerName = auth.currentUser?.fullName ?? auth.currentUser?.email ?? 'Pump';
+    final workerName =
+        auth.currentUser?.fullName ?? auth.currentUser?.email ?? 'Pump';
     try {
       final res = await retail.fuelSale(
         productId: product.id,
@@ -227,10 +253,13 @@ class _BodyState extends State<_Body> {
         pumpName: _pumpName,
       );
       try {
-        if (await sendFuelSaleEmails(context, sale, label) && mounted) notify(context, 'Receipt emailed', badge: 'EMAIL', tone: IslandTone.info);
+        if (await sendFuelSaleEmails(context, sale, label) && mounted)
+          notify(context, 'Receipt emailed',
+              badge: 'EMAIL', tone: IslandTone.info);
       } catch (e) {
         debugPrint('[FuelPump] Email failed: $e');
-        if (mounted) notify(context, 'Sale saved, email failed', tone: IslandTone.warn);
+        if (mounted)
+          notify(context, 'Sale saved, email failed', tone: IslandTone.warn);
       }
       await Future<void>.delayed(const Duration(milliseconds: 500));
       if (!mounted) return;
@@ -248,7 +277,8 @@ class _BodyState extends State<_Body> {
       });
       if (Navigator.of(context).canPop()) Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) notify(context, 'Sale failed', subtitle: '$e', tone: IslandTone.warn);
+      if (mounted)
+        notify(context, 'Sale failed', subtitle: '$e', tone: IslandTone.warn);
     } finally {
       if (mounted && _processing) setState(() => _processing = false);
     }
@@ -259,10 +289,14 @@ class _BodyState extends State<_Body> {
     final t = AppTokens.of(context);
     final profile = activeProfile(context);
     final retail = context.watch<RetailProvider>();
-    final online = context.select<ConnectivityProvider, bool>((c) => c.isConnected);
-    if (online) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _syncPending() : null);
+    final online =
+        context.select<ConnectivityProvider, bool>((c) => c.isConnected);
+    if (online)
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => mounted ? _syncPending() : null);
 
-    final products = retail.products.where((p) => isPumpCategory(p.category)).toList();
+    final products =
+        retail.products.where((p) => isPumpCategory(p.category)).toList();
     final pumps = _visiblePumps;
     if (_pumpId == null && pumps.isNotEmpty) {
       // Same as the old screen: the first pump is chosen until the cashier picks another.
@@ -271,9 +305,17 @@ class _BodyState extends State<_Body> {
       });
     }
     final operatorBlocked = _isOperator && _assignmentLoaded && pumps.isEmpty;
-    final selected = products.where((p) => p.id == _productId).firstOrNull ?? (products.isNotEmpty ? products.first : null);
-    final quote = selected == null ? const PumpQuote(quantity: 0, amount: 0) : quotePumpSale(price: selected.price, unit: selected.unit, byAmount: _byAmount, entered: _entered);
-    final businessName = context.read<BusinessProvider>().currentBusiness?.name ?? '';
+    final selected = products.where((p) => p.id == _productId).firstOrNull ??
+        (products.isNotEmpty ? products.first : null);
+    final quote = selected == null
+        ? const PumpQuote(quantity: 0, amount: 0)
+        : quotePumpSale(
+            price: selected.price,
+            unit: selected.unit,
+            byAmount: _byAmount,
+            entered: _entered);
+    final businessName =
+        context.read<BusinessProvider>().currentBusiness?.name ?? '';
 
     return Scaffold(
       body: AmbientBackground(
@@ -284,50 +326,85 @@ class _BodyState extends State<_Body> {
               FuelHeader(title: 'Pump sale', subtitle: businessName),
               Expanded(
                 child: products.isEmpty
-                    ? const FuelMessage(title: 'No fuel products yet', body: 'Add a product with the category Fuel, Petrol, Diesel, Kerosene or Gas.')
+                    ? const FuelMessage(
+                        title: 'No fuel products yet',
+                        body:
+                            'Add a product with the category Fuel, Petrol, Diesel, Kerosene or Gas.')
                     : ListView(
-                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s12, AppTokens.s16, AppTokens.s16),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(AppTokens.s16,
+                            AppTokens.s12, AppTokens.s16, AppTokens.s16),
                         children: [
                           const _BadgeRow(),
                           if (operatorBlocked)
-                            ManageCard(child: Text('No pump is assigned to this account. Ask the owner or manager to assign a pump before recording sales.', style: AppType.sans(size: 13, color: t.ink)))
-                          else if (!_pumpsLoaded || (_isOperator && !_assignmentLoaded))
-                            const SkeletonBlock(height: 48, radius: AppTokens.rControl)
+                            ManageCard(
+                                child: Text(
+                                    'No pump is assigned to this account. Ask the owner or manager to assign a pump before recording sales.',
+                                    style:
+                                        AppType.sans(size: 13, color: t.ink)))
+                          else if (!_pumpsLoaded ||
+                              (_isOperator && !_assignmentLoaded))
+                            const SkeletonBlock(
+                                height: 48, radius: AppTokens.rControl)
                           else if (pumps.isNotEmpty) ...[
                             _Label('Pump'),
                             const SizedBox(height: AppTokens.s8),
-                            Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s8, children: [
-                              for (final p in pumps)
-                                ManageChip(
-                                  label: 'Pump ${p['pumpNumber'] ?? ''} · ${p['productName'] ?? 'Fuel'}',
-                                  on: _pumpId == p['id']?.toString(),
-                                  accent: profile.accent,
-                                  onTap: () => _choosePump(p),
-                                ),
-                            ]),
+                            Wrap(
+                                spacing: AppTokens.s8,
+                                runSpacing: AppTokens.s8,
+                                children: [
+                                  for (final p in pumps)
+                                    ManageChip(
+                                      label:
+                                          'Pump ${p['pumpNumber'] ?? ''} · ${p['productName'] ?? 'Fuel'}',
+                                      on: _pumpId == p['id']?.toString(),
+                                      accent: profile.accent,
+                                      onTap: () => _choosePump(p),
+                                    ),
+                                ]),
                           ] else ...[
                             _Label('Fuel product'),
                             const SizedBox(height: AppTokens.s8),
-                            Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s8, children: [
-                              for (final p in products)
-                                ManageChip(
-                                  label: '${p.name} · ${formatNairaPrecise(p.price)}/${p.unit}',
-                                  on: selected?.id == p.id,
-                                  accent: profile.accent,
-                                  onTap: () => setState(() => _productId = p.id),
-                                ),
-                            ]),
+                            Wrap(
+                                spacing: AppTokens.s8,
+                                runSpacing: AppTokens.s8,
+                                children: [
+                                  for (final p in products)
+                                    ManageChip(
+                                      label:
+                                          '${p.name} · ${formatNairaPrecise(p.price)}/${p.unit}',
+                                      on: selected?.id == p.id,
+                                      accent: profile.accent,
+                                      onTap: () =>
+                                          setState(() => _productId = p.id),
+                                    ),
+                                ]),
                           ],
                           if (selected != null) ...[
                             const SizedBox(height: AppTokens.s12),
-                            Text('${selected.name} at ${formatNairaPrecise(selected.price)} per ${selected.unit}', style: AppType.sans(size: 12, color: t.inkMuted)),
+                            Text(
+                                '${selected.name} at ${formatNairaPrecise(selected.price)} per ${selected.unit}',
+                                style:
+                                    AppType.sans(size: 12, color: t.inkMuted)),
                           ],
                           const SizedBox(height: AppTokens.s16),
                           Row(children: [
-                            Expanded(child: _Mode(label: 'By amount', on: _byAmount, accent: profile.accent, onTap: () => setState(() => _byAmount = true))),
+                            Expanded(
+                                child: _Mode(
+                                    label: 'By amount',
+                                    on: _byAmount,
+                                    accent: profile.accent,
+                                    onTap: () =>
+                                        setState(() => _byAmount = true))),
                             const SizedBox(width: AppTokens.s8),
-                            Expanded(child: _Mode(label: 'By volume', on: !_byAmount, accent: profile.accent, onTap: () => setState(() => _byAmount = false))),
+                            Expanded(
+                                child: _Mode(
+                                    label: 'By volume',
+                                    on: !_byAmount,
+                                    accent: profile.accent,
+                                    onTap: () =>
+                                        setState(() => _byAmount = false))),
                           ]),
                           const SizedBox(height: AppTokens.s16),
                           if (_byAmount)
@@ -339,7 +416,9 @@ class _BodyState extends State<_Body> {
                               mono: true,
                               accent: profile.accent,
                               autofocus: true,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               inputFormatters: const [NairaInputFormatter()],
                               onChanged: (_) => setState(() {}),
                             )
@@ -352,8 +431,13 @@ class _BodyState extends State<_Body> {
                               mono: true,
                               accent: profile.accent,
                               autofocus: true,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                    RegExp(r'[0-9.]'))
+                              ],
                               onChanged: (_) => setState(() {}),
                             ),
                           const SizedBox(height: AppTokens.s16),
@@ -361,26 +445,50 @@ class _BodyState extends State<_Body> {
                             padding: const EdgeInsets.all(AppTokens.s16),
                             child: Row(children: [
                               Expanded(
-                                child: Text(_byAmount ? 'Volume' : 'Total cost', style: AppType.sans(size: 14, weight: FontWeight.w600, color: t.inkMuted)),
+                                child: Text(_byAmount ? 'Volume' : 'Total cost',
+                                    style: AppType.sans(
+                                        size: 14,
+                                        weight: FontWeight.w600,
+                                        color: t.inkMuted)),
                               ),
                               if (_byAmount)
-                                Text(pumpQuantityText(quote.quantity, selected?.unit ?? ''), style: AppType.mono(size: 24, weight: FontWeight.w800, color: t.ink))
+                                Text(
+                                    pumpQuantityText(
+                                        quote.quantity, selected?.unit ?? ''),
+                                    style: AppType.mono(
+                                        size: 24,
+                                        weight: FontWeight.w800,
+                                        color: t.ink))
                               else
-                                OdometerText(value: quote.amount, format: formatNairaPrecise, style: AppType.mono(size: 24, weight: FontWeight.w800, color: t.ink)),
+                                OdometerText(
+                                    value: quote.amount,
+                                    format: formatNairaPrecise,
+                                    style: AppType.mono(
+                                        size: 24,
+                                        weight: FontWeight.w800,
+                                        color: t.ink)),
                             ]),
                           ),
-                          if (_byAmount && quote.isValid && (quote.amount - _entered).abs() > 0.005) ...[
+                          if (_byAmount &&
+                              quote.isValid &&
+                              (quote.amount - _entered).abs() > 0.005) ...[
                             const SizedBox(height: AppTokens.s8),
-                            Text('Whole units only. You will be charged ${formatNairaPrecise(quote.amount)}.', style: AppType.sans(size: 12, color: t.inkMuted)),
+                            Text(
+                                'Whole units only. You will be charged ${formatNairaPrecise(quote.amount)}.',
+                                style:
+                                    AppType.sans(size: 12, color: t.inkMuted)),
                           ],
                         ],
                       ),
               ),
               if (selected != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, AppTokens.s16),
+                  padding: const EdgeInsets.fromLTRB(AppTokens.s16,
+                      AppTokens.s8, AppTokens.s16, AppTokens.s16),
                   child: TactilePressable(
-                    onTap: _processing || operatorBlocked ? null : () => _confirm(selected),
+                    onTap: _processing || operatorBlocked
+                        ? null
+                        : () => _confirm(selected),
                     semanticLabel: 'Confirm sale',
                     child: AnimatedOpacity(
                       duration: const Duration(milliseconds: 160),
@@ -388,10 +496,24 @@ class _BodyState extends State<_Body> {
                       child: Container(
                         height: 56,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: profile.accent, borderRadius: BorderRadius.circular(AppTokens.rControl)),
+                        decoration: BoxDecoration(
+                            color: profile.accent,
+                            borderRadius:
+                                BorderRadius.circular(AppTokens.rControl)),
                         child: _processing
-                            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: t.onAccent))
-                            : Text(quote.isValid ? 'Confirm sale · ${formatNairaPrecise(quote.amount)}' : 'Confirm sale', style: AppType.sans(size: 16, weight: FontWeight.w800, color: t.onAccent)),
+                            ? SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2.4, color: t.onAccent))
+                            : Text(
+                                quote.isValid
+                                    ? 'Confirm sale · ${formatNairaPrecise(quote.amount)}'
+                                    : 'Confirm sale',
+                                style: AppType.sans(
+                                    size: 16,
+                                    weight: FontWeight.w800,
+                                    color: t.onAccent)),
                       ),
                     ),
                   ),
@@ -410,12 +532,20 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         header: true,
-        child: Text(text, style: AppType.sans(size: 13, weight: FontWeight.w800, color: AppTokens.of(context).ink)),
+        child: Text(text,
+            style: AppType.sans(
+                size: 13,
+                weight: FontWeight.w800,
+                color: AppTokens.of(context).ink)),
       );
 }
 
 class _Mode extends StatelessWidget {
-  const _Mode({required this.label, required this.on, required this.accent, required this.onTap});
+  const _Mode(
+      {required this.label,
+      required this.on,
+      required this.accent,
+      required this.onTap});
   final String label;
   final bool on;
   final Color accent;
@@ -435,7 +565,11 @@ class _Mode extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppTokens.rControl),
           border: Border.all(color: on ? accent : t.line),
         ),
-        child: Text(label, style: AppType.sans(size: 14, weight: FontWeight.w700, color: on ? AppTokens.deepen(accent) : t.inkMuted)),
+        child: Text(label,
+            style: AppType.sans(
+                size: 14,
+                weight: FontWeight.w700,
+                color: on ? AppTokens.deepen(accent) : t.inkMuted)),
       ),
     );
   }
@@ -461,35 +595,55 @@ class _BadgeRowState extends State<_BadgeRow> {
     });
   }
 
-  String _id(Map<String, dynamic> b) => '${b['id'] ?? b['badge_id'] ?? b['badgeId'] ?? ''}';
-  String _number(Map<String, dynamic> b) => '${b['badge_number'] ?? b['badgeNumber'] ?? b['badge_code'] ?? b['badgeCode'] ?? b['number'] ?? b['name'] ?? _id(b)}';
+  String _id(Map<String, dynamic> b) =>
+      '${b['id'] ?? b['badge_id'] ?? b['badgeId'] ?? ''}';
+  String _number(Map<String, dynamic> b) =>
+      '${b['badge_number'] ?? b['badgeNumber'] ?? b['badge_code'] ?? b['badgeCode'] ?? b['number'] ?? b['name'] ?? _id(b)}';
 
   @override
   Widget build(BuildContext context) {
-    final type = context.select<BusinessProvider, String>((p) => p.currentBusiness?.businessType.toLowerCase() ?? '');
-    if (!(type.contains('petroleum') || type.contains('petrol'))) return const SizedBox.shrink();
+    final type = context.select<BusinessProvider, String>(
+        (p) => p.currentBusiness?.businessType.toLowerCase() ?? '');
+    if (!(type.contains('petroleum') || type.contains('petrol')))
+      return const SizedBox.shrink();
     final t = AppTokens.of(context);
     final retail = context.watch<RetailProvider>();
     final number = retail.selectedPetroleumBadgeNumber;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTokens.s16),
       child: ManageCard(
-        padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s4, AppTokens.s4),
+        padding: const EdgeInsets.fromLTRB(
+            AppTokens.s16, AppTokens.s4, AppTokens.s4, AppTokens.s4),
         onTap: () => showActionSheet(context, title: 'Stock badge', items: [
-          ActionSheetItem(icon: Icons.all_inclusive_rounded, label: 'All badges', onTap: () => retail.selectPetroleumBadge(null)),
+          ActionSheetItem(
+              icon: Icons.all_inclusive_rounded,
+              label: 'All badges',
+              onTap: () => retail.selectPetroleumBadge(null)),
           for (final b in retail.petroleumBadges)
-            ActionSheetItem(icon: Icons.badge_outlined, label: 'Badge ${_number(b)}', onTap: () => retail.selectPetroleumBadge(_id(b))),
+            ActionSheetItem(
+                icon: Icons.badge_outlined,
+                label: 'Badge ${_number(b)}',
+                onTap: () => retail.selectPetroleumBadge(_id(b))),
         ]),
-        semanticLabel: 'Stock badge, ${number == null ? 'all badges' : 'badge $number'}',
+        semanticLabel:
+            'Stock badge, ${number == null ? 'all badges' : 'badge $number'}',
         child: Row(children: [
           Icon(Icons.badge_outlined, size: 20, color: t.inkMuted),
           const SizedBox(width: AppTokens.s12),
-          Expanded(child: Text(number == null ? 'All badges' : 'Badge $number', style: AppType.sans(size: 14, weight: FontWeight.w700, color: t.ink))),
-          if (retail.isLoadingPetroleumBadges) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          Expanded(
+              child: Text(number == null ? 'All badges' : 'Badge $number',
+                  style: AppType.sans(
+                      size: 14, weight: FontWeight.w700, color: t.ink))),
+          if (retail.isLoadingPetroleumBadges)
+            const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2)),
           ManageIconButton(
             tooltip: 'Badge accountability',
             icon: Icon(Icons.fact_check_outlined, color: t.inkMuted),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PetroleumBadgeAccountabilityScreen())),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const PetroleumBadgeAccountabilityScreen())),
           ),
         ]),
       ),

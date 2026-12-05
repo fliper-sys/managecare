@@ -40,7 +40,10 @@ class CatalogueItem {
 
 @immutable
 class CartLine {
-  const CartLine(this.item, this.qty, {double? unitPrice, this.mode = PriceMode.retail, this.overridden = false})
+  const CartLine(this.item, this.qty,
+      {double? unitPrice,
+      this.mode = PriceMode.retail,
+      this.overridden = false})
       : _unit = unitPrice;
   final CatalogueItem item;
   final int qty;
@@ -52,7 +55,9 @@ class CartLine {
   double get unitPrice => _unit ?? item.price;
 
   /// Base units of stock used by one unit sold on this line.
-  double get multiplier => (mode == PriceMode.wholesale && item.hasWholesale) ? item.wholesaleMultiplier : 1;
+  double get multiplier => (mode == PriceMode.wholesale && item.hasWholesale)
+      ? item.wholesaleMultiplier
+      : 1;
 
   /// Total base units leaving stock for this line.
   double get inventoryQty => multiplier * qty;
@@ -83,7 +88,10 @@ extension PayMethodLabel on PayMethod {
 /// The cart for one business. Create one per tenant (inside `TenantScope`)
 /// so a switch cannot carry lines across businesses.
 class CartState extends ChangeNotifier {
-  CartState({double taxPercent = 0, this.canEditPrice = true, this.canDiscount = true})
+  CartState(
+      {double taxPercent = 0,
+      this.canEditPrice = true,
+      this.canDiscount = true})
       : _taxPercent = taxPercent < 0 ? 0 : taxPercent;
 
   /// Who may change a price or give a discount. Enforced here, not only in the
@@ -111,7 +119,8 @@ class CartState extends ChangeNotifier {
   Map<String, double> get overrides => Map.unmodifiable(_overrides);
 
   /// Never below zero.
-  double get total => (subtotal + taxAmount - _discount).clamp(0, double.infinity).toDouble();
+  double get total =>
+      (subtotal + taxAmount - _discount).clamp(0, double.infinity).toDouble();
 
   CartLine? lineOf(String id) => _lines[id];
 
@@ -119,18 +128,27 @@ class CartState extends ChangeNotifier {
 
   /// The list price shown in the catalogue for the cart's current mode.
   double listPriceOf(CatalogueItem i) =>
-      (_mode == PriceMode.wholesale && i.hasWholesale) ? i.wholesalePrice! : i.price;
+      (_mode == PriceMode.wholesale && i.hasWholesale)
+          ? i.wholesalePrice!
+          : i.price;
 
   double _priceFor(CatalogueItem i, PriceMode m) {
     final o = _overrides[i.id];
     if (o != null) return o;
-    return (m == PriceMode.wholesale && i.hasWholesale) ? i.wholesalePrice! : i.price;
+    return (m == PriceMode.wholesale && i.hasWholesale)
+        ? i.wholesalePrice!
+        : i.price;
   }
 
   CartLine _line(CatalogueItem i, int qty) {
     final wanted = _lineModes[i.id] ?? _mode;
-    final m = (wanted == PriceMode.wholesale && i.hasWholesale) ? PriceMode.wholesale : PriceMode.retail;
-    return CartLine(i, qty, unitPrice: _priceFor(i, m), mode: m, overridden: _overrides.containsKey(i.id));
+    final m = (wanted == PriceMode.wholesale && i.hasWholesale)
+        ? PriceMode.wholesale
+        : PriceMode.retail;
+    return CartLine(i, qty,
+        unitPrice: _priceFor(i, m),
+        mode: m,
+        overridden: _overrides.containsKey(i.id));
   }
 
   /// Adds one unit. Returns false when stock is already fully in the cart.
@@ -216,7 +234,9 @@ class CartState extends ChangeNotifier {
   void setOverride(String id, double? price) {
     final l = _lines[id];
     if (l == null || !canEditPrice) return;
-    final list = (l.mode == PriceMode.wholesale && l.item.hasWholesale) ? l.item.wholesalePrice! : l.item.price;
+    final list = (l.mode == PriceMode.wholesale && l.item.hasWholesale)
+        ? l.item.wholesalePrice!
+        : l.item.price;
     if (price == null || price < 0 || (price - list).abs() < 0.0001) {
       _overrides.remove(id);
     } else {
@@ -260,11 +280,13 @@ class CartState extends ChangeNotifier {
   /// Rebuilds the cart from [toJson] output. Items that no longer exist are
   /// skipped and quantities are capped to current stock. Returns how many
   /// lines were dropped or reduced so the screen can say so.
-  int restoreFrom(Map<String, Object?> json, Map<String, CatalogueItem> catalogue) {
+  int restoreFrom(
+      Map<String, Object?> json, Map<String, CatalogueItem> catalogue) {
     _lines.clear();
     _overrides.clear();
     _lineModes.clear();
-    _mode = json['mode'] == 'wholesale' ? PriceMode.wholesale : PriceMode.retail;
+    _mode =
+        json['mode'] == 'wholesale' ? PriceMode.wholesale : PriceMode.retail;
     var changed = 0;
 
     final overrides = json['overrides'];
@@ -275,7 +297,8 @@ class CartState extends ChangeNotifier {
     }
     final modes = json['lineModes'];
     if (modes is Map) {
-      modes.forEach((k, v) => _lineModes[k.toString()] = v == 'wholesale' ? PriceMode.wholesale : PriceMode.retail);
+      modes.forEach((k, v) => _lineModes[k.toString()] =
+          v == 'wholesale' ? PriceMode.wholesale : PriceMode.retail);
     }
     final lines = json['lines'];
     if (lines is Map) {
@@ -307,7 +330,9 @@ class CartState extends ChangeNotifier {
       _lines[id] = _line(_lines[id]!.item, _lines[id]!.qty);
     }
     final d = json['discount'];
-    _discount = canDiscount && d is num ? d.toDouble().clamp(0, subtotal).toDouble() : 0;
+    _discount = canDiscount && d is num
+        ? d.toDouble().clamp(0, subtotal).toDouble()
+        : 0;
     notifyListeners();
     return changed;
   }
@@ -320,14 +345,20 @@ class CartState extends ChangeNotifier {
 /// Several carts open at once, for a cashier serving more than one customer.
 /// Always has at least one cart.
 class CartSessions extends ChangeNotifier {
-  CartSessions({this.taxPercent = 0, this.canEditPrice = true, this.canDiscount = true}) {
+  CartSessions(
+      {this.taxPercent = 0,
+      this.canEditPrice = true,
+      this.canDiscount = true}) {
     _add(_Named('Cart 1', _newCart()));
   }
 
   final bool canEditPrice;
   final bool canDiscount;
 
-  CartState _newCart() => CartState(taxPercent: taxPercent, canEditPrice: canEditPrice, canDiscount: canDiscount);
+  CartState _newCart() => CartState(
+      taxPercent: taxPercent,
+      canEditPrice: canEditPrice,
+      canDiscount: canDiscount);
 
   /// Child carts notify this object too, so the cart strip and saving see
   /// every change.
@@ -366,8 +397,11 @@ class CartSessions extends ChangeNotifier {
     final gone = _carts.removeAt(i);
     gone.cart.removeListener(notifyListeners);
     gone.cart.dispose();
-    if (_active >= _carts.length) _active = _carts.length - 1;
-    if (i < _active) _active--;
+    if (i < _active) {
+      _active--;
+    } else if (i == _active && _active >= _carts.length) {
+      _active = _carts.length - 1;
+    }
     notifyListeners();
   }
 
@@ -382,7 +416,8 @@ class CartSessions extends ChangeNotifier {
       };
 
   /// Restores saved carts. Returns the number of lines dropped or reduced.
-  int restoreFrom(Map<String, Object?> json, Map<String, CatalogueItem> catalogue) {
+  int restoreFrom(
+      Map<String, Object?> json, Map<String, CatalogueItem> catalogue) {
     final saved = json['carts'];
     if (saved is! List || saved.isEmpty) return 0;
     for (final c in _carts) {
@@ -395,7 +430,8 @@ class CartSessions extends ChangeNotifier {
       if (entry is! Map) continue;
       final cart = _newCart();
       final data = entry['cart'];
-      if (data is Map) changed += cart.restoreFrom(Map<String, Object?>.from(data), catalogue);
+      if (data is Map)
+        changed += cart.restoreFrom(Map<String, Object?>.from(data), catalogue);
       _add(_Named(entry['label']?.toString() ?? 'Cart', cart));
     }
     if (_carts.isEmpty) _add(_Named('Cart 1', _newCart()));
@@ -426,7 +462,8 @@ class _Named {
 /// A saved customer the cashier can attach to a sale.
 @immutable
 class CustomerOption {
-  const CustomerOption({required this.id, required this.name, this.phone, this.email});
+  const CustomerOption(
+      {required this.id, required this.name, this.phone, this.email});
   final String id;
   final String name;
   final String? phone;
@@ -448,7 +485,14 @@ typedef CreditLookup = Future<CreditView?> Function(CustomerOption customer);
 /// What the cashier chose in the checkout sheet.
 @immutable
 class CheckoutInput {
-  const CheckoutInput({required this.method, this.customer, this.splits = const [], this.storeId, this.customerRef, this.creditDeposit = 0, this.creditDueDays});
+  const CheckoutInput(
+      {required this.method,
+      this.customer,
+      this.splits = const [],
+      this.storeId,
+      this.customerRef,
+      this.creditDeposit = 0,
+      this.creditDueDays});
 
   /// For a credit sale: the part paid now. The rest is owed.
   final double creditDeposit;

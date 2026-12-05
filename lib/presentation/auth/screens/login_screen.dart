@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/routes.dart';
 import '../../../core/constants/business_types.dart';
+import '../../../design/app_tokens.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../providers/auth_provider.dart';
@@ -25,8 +26,10 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
+  late Animation<double> _heroFadeAnimation;
+  late Animation<double> _cardFadeAnimation;
+  late Animation<Offset> _heroSlideAnimation;
+  late Animation<Offset> _cardSlideAnimation;
   late Animation<double> _scaleAnimation;
 
   final _formKey = GlobalKey<FormState>();
@@ -59,17 +62,37 @@ class _LoginScreenState extends State<LoginScreen>
       vsync: this,
     );
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeIn),
+    _heroFadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0, 0.72, curve: Curves.easeOutCubic),
+      ),
     );
-
-    _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+    _cardFadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.16, 0.94, curve: Curves.easeOutCubic),
+      ),
     );
-
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.elasticOut),
+    _heroSlideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0, 0.76, curve: Curves.easeOutCubic),
+      ),
+    );
+    _cardSlideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.16, 1, curve: Curves.easeOutCubic),
+      ),
+    );
+    _scaleAnimation = Tween<double>(begin: 0.86, end: 1).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0, 0.76, curve: Curves.easeOutBack),
+      ),
     );
 
     _animationController.forward();
@@ -356,37 +379,45 @@ class _LoginScreenState extends State<LoginScreen>
                       constraints: const BoxConstraints(maxWidth: 1180),
                       child: Form(
                         key: _formKey,
-                        child: FadeTransition(
-                          opacity: _fadeAnimation,
-                          child: SlideTransition(
-                            position: _slideAnimation,
-                            child: isWide
-                                ? Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        flex: 11,
-                                        child: _buildHeroPanel(isWide: true),
-                                      ),
-                                      const SizedBox(width: 28),
-                                      Expanded(
-                                        flex: 10,
-                                        child: _buildAuthCard(isWide: true),
-                                      ),
-                                    ],
-                                  )
-                                : Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      _buildHeroPanel(isWide: false),
-                                      const SizedBox(height: 24),
-                                      _buildAuthCard(isWide: false),
-                                    ],
+                        child: isWide
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 11,
+                                    child: _entryTransition(
+                                      opacity: _heroFadeAnimation,
+                                      slide: _heroSlideAnimation,
+                                      child: _buildHeroPanel(isWide: true),
+                                    ),
                                   ),
-                          ),
-                        ),
+                                  const SizedBox(width: 28),
+                                  Expanded(
+                                    flex: 10,
+                                    child: _entryTransition(
+                                      opacity: _cardFadeAnimation,
+                                      slide: _cardSlideAnimation,
+                                      child: _buildAuthCard(isWide: true),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _entryTransition(
+                                    opacity: _heroFadeAnimation,
+                                    slide: _heroSlideAnimation,
+                                    child: _buildHeroPanel(isWide: false),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  _entryTransition(
+                                    opacity: _cardFadeAnimation,
+                                    slide: _cardSlideAnimation,
+                                    child: _buildAuthCard(isWide: false),
+                                  ),
+                                ],
+                              ),
                       ),
                     ),
                   ),
@@ -398,6 +429,16 @@ class _LoginScreenState extends State<LoginScreen>
       ),
     );
   }
+
+  Widget _entryTransition({
+    required Animation<double> opacity,
+    required Animation<Offset> slide,
+    required Widget child,
+  }) =>
+      FadeTransition(
+        opacity: opacity,
+        child: SlideTransition(position: slide, child: child),
+      );
 
   Widget _buildHeroPanel({required bool isWide}) {
     return Padding(
@@ -569,20 +610,15 @@ class _LoginScreenState extends State<LoginScreen>
 
   Widget _buildAuthCard({required bool isWide}) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final cardColor =
-        isDark ? const Color(0xFF0F1D36).withOpacity(0.96) : Colors.white;
-    final titleColor = isDark ? Colors.white : const Color(0xFF10223F);
-    final bodyColor =
-        isDark ? Colors.white.withOpacity(0.72) : const Color(0xFF61708A);
-    final segmentedBackground =
-        isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFF4F7FB);
-    final segmentedBorder =
-        isDark ? Colors.white.withOpacity(0.12) : const Color(0xFFE2E8F0);
-    final supportSurface =
-        isDark ? Colors.white.withOpacity(0.06) : const Color(0xFFF8FAFC);
-    final supportBorder =
-        isDark ? Colors.white.withOpacity(0.10) : const Color(0xFFE2E8F0);
+    final tokens = AppTokens.of(context);
+    final isDark = tokens.brightness == Brightness.dark;
+    final cardColor = tokens.surface;
+    final titleColor = tokens.ink;
+    final bodyColor = tokens.inkMuted;
+    final segmentedBackground = tokens.page;
+    final segmentedBorder = tokens.line;
+    final supportSurface = tokens.page;
+    final supportBorder = tokens.line;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -592,6 +628,7 @@ class _LoginScreenState extends State<LoginScreen>
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(34),
+        border: Border.all(color: tokens.line.withOpacity(isDark ? 0.75 : 0.9)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDark ? 0.32 : 0.24),
@@ -609,6 +646,33 @@ class _LoginScreenState extends State<LoginScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Container(
+              margin: const EdgeInsets.only(bottom: 22),
+              child: Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppTokens.tint(AppColors.primary, amount: 0.12),
+                    borderRadius: BorderRadius.circular(AppTokens.rControl),
+                  ),
+                  child: Icon(
+                    Icons.verified_user_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Text(
+                  'MANAGECARE  /  SECURE SIGN IN',
+                  style: AppTextStyles.caption.copyWith(
+                    color: bodyColor,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ]),
+            ),
             ValueListenableBuilder<String?>(
               valueListenable: DeviceLoggerService.recoveryNotice,
               builder: (context, notice, _) {
@@ -656,21 +720,53 @@ class _LoginScreenState extends State<LoginScreen>
                 );
               },
             ),
-            Text(
-              _isWorkerLogin ? 'Worker Sign In' : 'Owner Sign In',
-              style: AppTextStyles.heading3.copyWith(
-                fontWeight: FontWeight.w800,
-                color: titleColor,
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.08),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: Text(
+                _isWorkerLogin ? 'Worker Sign In' : 'Owner Sign In',
+                key: ValueKey('title-$_isWorkerLogin'),
+                style: AppTextStyles.heading3.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: titleColor,
+                ),
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              _isWorkerLogin
-                  ? 'Use your worker email and password to access shift tools.'
-                  : 'Use your business email and password to continue.',
-              style: AppTextStyles.body2.copyWith(
-                color: bodyColor,
-                height: 1.5,
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.06),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: Text(
+                _isWorkerLogin
+                    ? 'Use your worker email and password to access shift tools.'
+                    : 'Use your business email and password to continue.',
+                key: ValueKey('subtitle-$_isWorkerLogin'),
+                style: AppTextStyles.body2.copyWith(
+                  color: bodyColor,
+                  height: 1.5,
+                ),
               ),
             ),
             const SizedBox(height: 24),

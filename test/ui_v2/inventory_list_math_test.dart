@@ -1,8 +1,24 @@
 import 'package:business_manager/features/inventory/inventory_list_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, dynamic> row(String id, String name, {num q = 20, num? min, num price = 100, String cat = 'Food', String sku = '', String barcode = '', Object? ing}) => {
-      'id': id, 'name': name, 'quantity': q, if (min != null) 'min_stock_level': min, 'unit_price': price, 'category': cat, 'sku': sku, 'barcode': barcode, if (ing != null) 'isIngredient': ing,
+Map<String, dynamic> row(String id, String name,
+        {num q = 20,
+        num? min,
+        num price = 100,
+        String cat = 'Food',
+        String sku = '',
+        String barcode = '',
+        Object? ing}) =>
+    {
+      'id': id,
+      'name': name,
+      'quantity': q,
+      if (min != null) 'min_stock_level': min,
+      'unit_price': price,
+      'category': cat,
+      'sku': sku,
+      'barcode': barcode,
+      if (ing != null) 'isIngredient': ing,
     };
 
 void main() {
@@ -29,9 +45,12 @@ void main() {
 
   test('filters', () {
     expect(filterInv(items, status: InvStatus.out).map((e) => e.id), ['1']);
-    expect(filterInv(items, status: InvStatus.low).map((e) => e.id), ['2', '5']);
-    expect(filterInv(items, category: 'Ingredient').map((e) => e.id), ['4', '5']);
-    expect(filterInv(items, category: 'Food').map((e) => e.id), ['1', '2', '3']);
+    expect(
+        filterInv(items, status: InvStatus.low).map((e) => e.id), ['2', '5']);
+    expect(
+        filterInv(items, category: 'Ingredient').map((e) => e.id), ['4', '5']);
+    expect(
+        filterInv(items, category: 'Food').map((e) => e.id), ['1', '2', '3']);
     expect(filterInv(items, ingredientsOnly: true).length, 2);
     expect(filterInv(items, hideIngredients: true).length, 3);
     expect(filterInv(items, query: 'BR-1').map((e) => e.id), contains('1'));
@@ -74,7 +93,8 @@ void main() {
     final ok = parseDistributor('', '1,500');
     expect((ok.error, ok.discount, ok.price), (null, 0.0, 1500.0));
     expect(parseDistributor('10', '').price, isNull);
-    final d = distributorOf({'distributor_discount_percent': 5, 'distributorPrice': '250'});
+    final d = distributorOf(
+        {'distributor_discount_percent': 5, 'distributorPrice': '250'});
     expect((d.discount, d.price), (5.0, 250.0));
   });
 }

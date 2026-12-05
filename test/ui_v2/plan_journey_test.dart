@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PlanChoice _c(String tier, String label, int days, double price) => PlanChoice(
-    planId: '${tier}_$label', tierId: tier, durationLabel: label, days: days, price: price, features: const ['700 products']);
+    planId: '${tier}_$label',
+    tierId: tier,
+    durationLabel: label,
+    days: days,
+    price: price,
+    features: const ['700 products']);
 
 final _plans = [
   _c('tier2', '12 months', 365, 100000),
@@ -26,7 +31,10 @@ void main() {
   test('saving compares per-month price of longest with shortest', () {
     final g = groupTiers(_plans).first; // 30000/3mo vs 99000/12mo
     expect(g.bestSavingPercent, 19);
-    expect(TierGroup(tierId: 't', name: 't', choices: [_plans.first]).bestSavingPercent, 0);
+    expect(
+        TierGroup(tierId: 't', name: 't', choices: [_plans.first])
+            .bestSavingPercent,
+        0);
   });
 
   testWidgets('choose, confirm, pay reports the selected plan', (tester) async {
@@ -42,9 +50,15 @@ void main() {
     expect(find.text('Current'), findsOneWidget);
     expect(find.text('Popular'), findsOneWidget);
 
-    await tester.tap(find.text('12 months').last); // pick tier 2 yearly
+    final yearly = find.text('12 months').last;
+    await tester.ensureVisible(yearly);
+    await tester.pumpAndSettle();
+    await tester.tap(yearly); // pick tier 2 yearly
     await tester.pump();
-    await tester.tap(find.text('Choose Tier 2'));
+    final chooseTier = find.text('Choose Tier 2');
+    await tester.ensureVisible(chooseTier);
+    await tester.pumpAndSettle();
+    await tester.tap(chooseTier);
     await tester.pumpAndSettle();
     expect(find.text('Confirm plan'), findsOneWidget);
     await tester.tap(find.textContaining('Pay'));
@@ -65,7 +79,8 @@ void main() {
   });
 
   testWidgets('empty list shows a message', (tester) async {
-    await tester.pumpWidget(_app(PlanJourneyView(tiers: const [], accent: Colors.teal, onConfirm: (_) {})));
+    await tester.pumpWidget(_app(PlanJourneyView(
+        tiers: const [], accent: Colors.teal, onConfirm: (_) {})));
     expect(find.textContaining('No plans'), findsOneWidget);
   });
 }

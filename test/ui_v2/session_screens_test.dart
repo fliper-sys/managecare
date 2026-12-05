@@ -1,11 +1,10 @@
-import 'package:business_manager/design/app_tokens.dart';
 import 'package:business_manager/shared_features/session/session.dart';
 import 'package:business_manager/shared_features/session/session_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget child) => MaterialApp(
-      theme: ThemeData(extensions: [AppTokens.light]),
+      theme: ThemeData.light(),
       home: child,
     );
 

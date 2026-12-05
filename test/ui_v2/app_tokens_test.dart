@@ -11,7 +11,8 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  for (final entry in {'light': AppTokens.light, 'dark': AppTokens.dark}.entries) {
+  for (final entry
+      in {'light': AppTokens.light, 'dark': AppTokens.dark}.entries) {
     final t = entry.value;
     group('contrast (${entry.key})', () {
       test('ink on page and surface is at least 7:1', () {
@@ -53,6 +54,7 @@ void main() {
         return const SizedBox();
       }),
     ));
+    await tester.pumpAndSettle();
     expect(seen.brightness, Brightness.light);
   });
 }

@@ -716,8 +716,8 @@ class SettingsScreen extends StatelessWidget {
               style: AppTextStyles.heading3,
             ),
             SizedBox(height: 8),
-            Text('Version: 1.0.0'),
-            Text('Build: 1'),
+            Text('Version: 3.0.116'),
+            Text('Build: 3'),
             SizedBox(height: 16),
             Text(
               'A comprehensive business management app supporting 9+ industries including pharmacy, retail, agriculture, auto repair, salon, hotel, restaurant, bar, and real estate.',

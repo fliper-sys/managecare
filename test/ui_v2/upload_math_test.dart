@@ -16,12 +16,19 @@ void main() {
     expect(e.length, uploadDenominations.length);
     expect(e.first.denomination, 1000);
     expect(cashEntriesTotal(e), 2000 + 1500 + 50);
-    expect(e.first.toJson(), {'denomination': 1000, 'pieces': 2, 'amount': 2000});
+    expect(
+        e.first.toJson(), {'denomination': 1000, 'pieces': 2, 'amount': 2000});
   });
 
   test('breakdown restores from a map or a list', () {
     expect(restoreBreakdown({'500': 4, 'x': 1, '200': '2'}), {500: 4, 200: 2});
-    expect(restoreBreakdown([{'denomination': 100, 'count': 7}, {'denomination': 50, 'quantity': 1}, 'bad']), {100: 7, 50: 1});
+    expect(
+        restoreBreakdown([
+          {'denomination': 100, 'count': 7},
+          {'denomination': 50, 'quantity': 1},
+          'bad'
+        ]),
+        {100: 7, 50: 1});
     expect(restoreBreakdown(null), isEmpty);
   });
 
@@ -31,7 +38,7 @@ void main() {
     expect(expectedAmount(10, 700), 7000);
     expect(expectedAmount(0, 700), 0);
     expect(expectedAmount(10, 0), 0);
-    expect(expectedAmount(3.333, 699.99), 2333.33);
+    expect(expectedAmount(3.333, 699.99), 2333.07);
   });
 
   test('cash derived volume', () {
@@ -42,7 +49,17 @@ void main() {
   });
 
   test('fingerprint is stable and sensitive to every reading', () {
-    String f({double closing = 200, double pos = 0}) => uploadFingerprint(pumpId: 'p', productId: 'x', opening: 100, closing: closing, analogOpening: 0, analogClosing: 0, shiftOpeningCash: 0, shiftCloseCash: 0, cash: 0, pos: pos);
+    String f({double closing = 200, double pos = 0}) => uploadFingerprint(
+        pumpId: 'p',
+        productId: 'x',
+        opening: 100,
+        closing: closing,
+        analogOpening: 0,
+        analogClosing: 0,
+        shiftOpeningCash: 0,
+        shiftCloseCash: 0,
+        cash: 0,
+        pos: pos);
     expect(f(), f());
     expect(f(), 'p|x|100.000|200.000|0.000|0.000|0.00|0.00|0.00|0.00');
     expect(f(closing: 201), isNot(f()));
@@ -52,18 +69,24 @@ void main() {
   test('photos', () {
     final none = <UploadPhoto, PhotoRef>{};
     expect(allPhotosTaken(none), isFalse);
-    final all = {for (final p in UploadPhoto.values) p: const PhotoRef(url: 'u')};
+    final all = {
+      for (final p in UploadPhoto.values) p: const PhotoRef(url: 'u')
+    };
     expect(allPhotosTaken(all), isTrue);
     expect(photosTaken(all), 4);
-    final web = {for (final p in UploadPhoto.values) p: const PhotoRef(path: '/x')};
+    final web = {
+      for (final p in UploadPhoto.values) p: const PhotoRef(path: '/x')
+    };
     expect(allPhotosTaken(web), isTrue);
     expect(photosTaken({UploadPhoto.opening: const PhotoRef(url: 'u')}), 1);
     expect(const PhotoRef(url: '').has, isFalse);
   });
 
   test('blockers and prefill', () {
-    expect(uploadBlocker(photosOk: false, opening: 1, closing: 2), contains('images'));
-    expect(uploadBlocker(photosOk: true, opening: 5, closing: 5), contains('greater'));
+    expect(uploadBlocker(photosOk: false, opening: 1, closing: 2),
+        contains('images'));
+    expect(uploadBlocker(photosOk: true, opening: 5, closing: 5),
+        contains('greater'));
     expect(uploadBlocker(photosOk: true, opening: 5, closing: 6), isNull);
     expect(prefillNumber(0), '');
     expect(prefillNumber(null), '');
@@ -77,8 +100,18 @@ void main() {
     final e = {
       'queuedId': 'Q1',
       'queuedAt': '2026-12-02T10:00:00.000Z',
-      'body': {'pump_number': '3', 'product_name': 'PMS', 'opening_volume': 100, 'closing_volume': 160.5, 'total_paid': 5000, 'opening_photo_url': 'u'},
-      'photoPaths': {'closing_photo_url': '/p', 'shift_close_cash_photo_url': ''},
+      'body': {
+        'pump_number': '3',
+        'product_name': 'PMS',
+        'opening_volume': 100,
+        'closing_volume': 160.5,
+        'total_paid': 5000,
+        'opening_photo_url': 'u'
+      },
+      'photoPaths': {
+        'closing_photo_url': '/p',
+        'shift_close_cash_photo_url': ''
+      },
     };
     final l = offlineLine(e);
     expect(l.queuedId, 'Q1');

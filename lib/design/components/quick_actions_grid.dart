@@ -6,7 +6,8 @@ import 'manage_card.dart';
 
 @immutable
 class QuickActionTileData {
-  const QuickActionTileData({required this.id, required this.label, required this.icon});
+  const QuickActionTileData(
+      {required this.id, required this.label, required this.icon});
 
   final String id;
   final String label;
@@ -30,13 +31,13 @@ class QuickActionsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < actions.length; i++) ...[
           if (i > 0) const SizedBox(width: AppTokens.s8),
           Expanded(
             child: ManageCard(
-              padding: const EdgeInsets.symmetric(vertical: AppTokens.s12, horizontal: AppTokens.s4),
+              padding: const EdgeInsets.symmetric(
+                  vertical: AppTokens.s12, horizontal: AppTokens.s4),
               semanticLabel: actions[i].label,
               onTap: () => onTap(actions[i]),
               child: Column(
@@ -57,7 +58,11 @@ class QuickActionsGrid extends StatelessWidget {
                     maxLines: 2,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: AppType.sans(size: 10, weight: FontWeight.w700, color: t.ink, height: 1.15),
+                    style: AppType.sans(
+                        size: 10,
+                        weight: FontWeight.w700,
+                        color: t.ink,
+                        height: 1.15),
                   ),
                 ],
               ),
