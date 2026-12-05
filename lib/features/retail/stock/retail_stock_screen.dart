@@ -11,7 +11,7 @@ import '../../../design/format.dart';
 import '../../../design/notify.dart';
 import '../../../design/status_island.dart';
 import '../../../design/v2_route.dart';
-import '../../../presentation/industry_specific/retail/screens/add_product_screen.dart';
+import 'product_form_screen.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
@@ -75,12 +75,12 @@ class _StockBodyState extends State<_StockBody> {
 
   Future<void> _refresh() => context.read<RetailProvider>().loadProducts(forceRefresh: true);
 
-  void _add() => Navigator.of(context).push(v2Route<void>((_) => const AddProductScreen()));
+  void _add() => Navigator.of(context).push(v2Route<void>((_) => const RetailProductFormScreen()));
 
   void _edit(String id) {
     final p = context.read<RetailProvider>().products.where((e) => e.id == id).firstOrNull;
     if (p == null) return;
-    Navigator.of(context).push(v2Route<void>((_) => AddProductScreen(product: p)));
+    Navigator.of(context).push(v2Route<void>((_) => RetailProductFormScreen(product: p)));
   }
 
   Future<void> _delete(StockEntry e) async {

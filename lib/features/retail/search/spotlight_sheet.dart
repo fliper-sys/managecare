@@ -9,7 +9,7 @@ import '../../../design/app_type.dart';
 import '../../../design/components/components.dart';
 import '../../../design/format.dart';
 import '../../../design/v2_route.dart';
-import '../../../presentation/industry_specific/retail/screens/add_product_screen.dart';
+import '../stock/product_form_screen.dart';
 import '../../../presentation/sales/screens/customer_tracking_screen.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/business_provider.dart';
@@ -68,7 +68,7 @@ Future<void> showSpotlight(BuildContext context) {
         }
       case SpotlightKind.product:
         final p = retail.products.where((x) => x.id == item.id).firstOrNull;
-        if (p != null) nav.push(v2Route<void>((_) => AddProductScreen(product: p)));
+        if (p != null) nav.push(v2Route<void>((_) => RetailProductFormScreen(product: p)));
       case SpotlightKind.customer:
         if (manager && businessId != null) {
           nav.push(v2Route<void>((_) => CustomerLedgerScreen(repo: CreditRepository(businessId), customerId: item.id, name: item.title)));

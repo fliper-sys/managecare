@@ -152,3 +152,8 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 - Backend (`routes/admin.js`): the admin gate now lets active internal workers reach only their documented self routes (`/internal-workers/me`, `/me/password`, `/work-items/mine`, `/work-items/:id/worker-status`); a sub admin also gets read-only `GET /sub-admin/businesses`, `GET /businesses/:id` and `GET /businesses/:id/daily-sales`. Everything else stays platform-admin only.
 - Note: `GET /businesses/:id` returns the full business row (needed for the WhatsApp send, which reads the business WhatsApp settings), so a sub admin can read that data.
 - Tests: `test/app_admin/daily_whatsapp_math_test.dart`.
+
+## Retail add and edit product (v2)
+- `RetailProductFormScreen` (`lib/features/retail/stock/product_form_screen.dart`, rules in `product_form_math.dart`, tested in `test/ui_v2/retail_product_form_math_test.dart`) replaces `AddProductScreen` for retail and bakery on v2. It saves through `RetailProvider.addProduct/updateProduct` as before and keeps every field: price, cost, wholesale, distributor price and discount, sale unit and multiplier, expiry, batch, image, barcode, store (required for retail), bakery category defaults, product-limit and no-store prompts.
+- `Routes.retailAddProduct`, the stock list add/edit and the search sheet edit now open it. The legacy screen is still used by the old product management and owner procurement screens.
+- The POS pharmacy merge needs no v2 work: the retail v2 POS only runs for the `retail` business type, and pharmacy drugs were only ever merged for pharmacy businesses, which keep their own POS.

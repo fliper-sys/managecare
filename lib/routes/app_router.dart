@@ -243,6 +243,7 @@ import '../presentation/marketer/register_user_screen.dart';
 import '../presentation/marketer/register_business_screen.dart';
 import '../presentation/internal_worker/internal_worker_dashboard_screen.dart';
 import '../app_admin/sub_admin/sub_admin_dashboard_screen.dart';
+import '../features/retail/stock/product_form_screen.dart';
 import '../presentation/workers/screens/add_worker_screen.dart';
 import '../presentation/workers/screens/worker_details_screen.dart';
 import '../presentation/workers/screens/attendance_screen.dart';
@@ -807,7 +808,9 @@ class AppRouter {
             legacy: (_) => const ProductManagementScreen()));
 
       case Routes.retailAddProduct:
-        return _buildRoute(const AddProductScreen());
+        return _buildRoute(_catalogueSwitch(
+            v2: (_) => const RetailProductFormScreen(),
+            legacy: (_) => const AddProductScreen()));
 
       case Routes.retailAddSupplier:
         return _buildRoute(const AddSupplierScreen());
