@@ -185,3 +185,29 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 ## Generic owner home (remaining business types)
 
 Types without their own v2 profile (pharmacy, restaurant, hotel, salon, gym, auto, agriculture, drink, apartment, real estate, wholesale) now land on `lib/features/owner/owner_home_screen.dart` after login: v2 header with notifications and Account menu, news carousel, plan card, tile search and a responsive tile grid. Tiles come from `ownerQuickActions(type)`, the same list the old dashboard used, so every destination is kept. No per-type KPI yet. `UI_V2=off` returns to the old dashboard. Business switching from the account menu now mirrors the old flow (`switchOwnerBusiness`).
+
+## Login and register (v2)
+
+`lib/features/auth/v2/` holds the v2 sign-in and create-account screens (`LoginV2View`, `RegisterV2View`, shared `AuthShell`). The old `LoginScreen`/`RegisterScreen` keep all sign-in, worker login, subscription checks, routing and registration logic and only swap their `build` to the v2 view; `UI_V2=off` brings the old look back. Validation rules are the old ones, extracted to `auth_math.dart` (tested in `test/ui_v2/auth_math_test.dart`). Errors show under the fields. The seven-tap hidden admin entry on the brand mark is kept. `ManageField` gained `obscureText`, `suffix`, `errorText`, `textInputAction`, `autofillHints`, `textCapitalization`. Forgot-password still uses the old look.
+
+## Retail and bakery: all tools on the home
+
+Audit of the four v2 homes against the old dashboards: the fuel homes (petroleum, gas) already list every old tool through `fuelOperations`. The retail and bakery home had only four quick actions, so procurement, suppliers, stores, expiry/freshness, low stock, inventory report, expenses, workers, attendance, printer and customer care were unreachable from it. `lib/features/retail/home/retail_tools.dart` now lists them in five groups (Sell, Stock, Buy, Reports & money, Team & setup) with a search box in an "All tools" section at the bottom of the home. Bakeries get their own names (Bakery POS, Outlets, Freshness tracker, Ingredient suppliers) and the bakery-only tools: record resupply, bakery procurements, baker performance, distributor sales. Tests: `test/ui_v2/retail_tools_test.dart`.
+
+### Access rules on the retail and bakery home
+
+`RetailAccess` (in `retail_tools.dart`) carries the old dashboard's rules: owner, admin, sub admin and manager open everything; anyone else is decided by role and the permissions the admin set (sales, sales history/analytics, refund, inventory, procurement, reports, expenses, staff, attendance). Stores and printer settings stay full-access only. A tool the person cannot open is shown dimmed with a lock and tapping it says to ask the admin, as before. The same rules guard the quick actions, the Sales/Stock/Reports tabs and the New sale button, and the Account menu hides Add a business and Subscription from non-owners and Workers from anyone without staff access. Tests in `test/ui_v2/retail_tools_test.dart`. The generic owner home (other business types) is owner-only, like the old owner dashboard, and is not gated per tool.
+
+## Customer details (v2)
+
+`CustomerDetailsView` (`lib/features/retail/customers/`) draws the customer page for business types on v2: header with initials and status, orders / total spent / points, Start a sale, tap-to-copy contacts, and the purchase history newest first with the average sale. `CustomerDetailsScreen` keeps loading, local caching, editing, deleting and starting a sale, and swaps its `build` when `UiV2.enabledFor(type)`; pull down to refresh. Access: edit and Start a sale need sales access; delete needs refund/delete access (owner, admin, manager), otherwise the buttons are hidden. Editing still opens the old edit form. Rules in `customer_details_math.dart`, tests in `test/ui_v2/customer_details_math_test.dart`.
+
+## Sales screen: grid / list and live stock
+
+The catalogue in the sales screen (`CatalogueCartView`, used by retail and bakery) has a List / Grid switch beside the search field; the choice is remembered on the device. Each item, in both layouts, shows how many are still free after the current cart (stock on hand minus the cart's quantity, wholesale units counted by their stock multiplier): it counts down as items are added and back up when removed, turns amber under 10 and red at none ("None left", or "Sold out" when there was no stock to begin with). Stock on hand itself still changes only at checkout. Rules in `lib/templates/catalogue_cart/stock_math.dart`, tests in `test/ui_v2/catalogue_stock_math_test.dart`.
+
+## Complete sale sheet: store and payment pickers
+
+Stores and payment methods no longer share one chip style. Each group has a caption ("Sell from", "Pay with"). Stores are pills with a shop icon and a tick on the chosen one; payment methods are equal-width tiles with an icon over the name (cash, transfer, card, credit, split), the chosen one filled with the accent. Only the picker widgets changed; selection, credit lookup and split logic are as before.
+
+Credit is now offered in the retail and bakery sale sheet (it was missing from the methods list, although the sheet and the sale completion already handled it: pick a customer, the limit is checked, optional deposit and due date). The Retail / Wholesale switch on a cart line is a joined segmented control, and the credit due-date options are pills with a calendar icon.

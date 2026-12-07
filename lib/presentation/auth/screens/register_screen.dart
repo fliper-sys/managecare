@@ -7,6 +7,9 @@ import '../../../providers/auth_provider.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../../widgets/loading_indicator.dart';
+import '../../../features/auth/auth_math.dart';
+import '../../../features/auth/v2/register_v2_view.dart';
+import '../../../shared_features/ui_v2.dart';
 
 enum PasswordStrength { weak, fair, good, strong }
 
@@ -35,6 +38,8 @@ class _RegisterScreenState extends State<RegisterScreen>
   bool _isLoading = false;
   bool _acceptedTerms = false;
   PasswordStrength _passwordStrength = PasswordStrength.weak;
+  Map<String, String> _errors = const {};
+  bool get _v2 => UiV2.authScreens();
 
   @override
   void initState() {
@@ -109,10 +114,57 @@ class _RegisterScreenState extends State<RegisterScreen>
     super.dispose();
   }
 
-  Future<void> _handleRegister() async {
-    if (!_formKey.currentState!.validate()) return;
+  bool _validateV2() {
+    final e = <String, String>{};
+    void add(String k, String? m) {
+      if (m != null) e[k] = m;
+    }
 
-    if (!_acceptedTerms) {
+    add('name', fullNameError(_fullNameController.text));
+    add('email', registerEmailError(_emailController.text));
+    add('phone', phoneError(_phoneController.text));
+    add('referral', referralError(_referralController.text));
+    add('password', newPasswordError(_passwordController.text));
+    add('confirm', confirmPasswordError(_confirmPasswordController.text, _passwordController.text));
+    if (!_acceptedTerms) e['terms'] = 'Please accept the terms and conditions';
+    setState(() => _errors = e);
+    return e.isEmpty;
+  }
+
+  Widget _buildV2() => RegisterV2View(
+        name: _fullNameController,
+        email: _emailController,
+        phone: _phoneController,
+        referral: _referralController,
+        password: _passwordController,
+        confirm: _confirmPasswordController,
+        passwordVisible: _isPasswordVisible,
+        confirmVisible: _isConfirmPasswordVisible,
+        onTogglePassword: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+        onToggleConfirm: () => setState(() => _isConfirmPasswordVisible = !_isConfirmPasswordVisible),
+        errors: _errors,
+        onEdited: () {
+          if (_errors.isNotEmpty) setState(() => _errors = const {});
+        },
+        accepted: _acceptedTerms,
+        onAccepted: (v) => setState(() {
+          _acceptedTerms = v;
+          _errors = Map.of(_errors)..remove('terms');
+        }),
+        busy: _isLoading,
+        onSubmit: _handleRegister,
+        onSignIn: () => Navigator.pop(context),
+      );
+
+  Future<void> _handleRegister() async {
+    if (_isLoading) return;
+    if (_v2) {
+      if (!_validateV2()) return;
+    } else if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (!_v2 && !_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please accept the terms and conditions'),
@@ -151,6 +203,7 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_v2) return _buildV2();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(

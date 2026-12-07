@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/routes.dart';
+import '../../core/utils/worker_permissions.dart';
 import '../../design/components/components.dart';
 import '../../design/notify.dart';
 import '../../design/status_island.dart';
@@ -37,6 +38,9 @@ Future<void> showOwnerAccountMenu(BuildContext context) {
   final nav = Navigator.of(context);
   final business = context.read<BusinessProvider>();
   final auth = context.read<AuthProvider>();
+  final user = auth.currentUser;
+  final isOwner = auth.isOwnerUser;
+  final canStaff = isOwner || (user != null && WorkerPermissions.canManageStaffForUser(user.role, user.permissions));
 
   Future<void> logout() async {
     final ok = await showManageDialog<bool>(
@@ -62,14 +66,14 @@ Future<void> showOwnerAccountMenu(BuildContext context) {
         context,
         state: sessionStateFrom(business),
         onSelect: (b) => switchOwnerBusiness(context, b.id),
-        onAddBusiness: () => nav.pushNamed(Routes.businessSelection),
+        onAddBusiness: isOwner ? () => nav.pushNamed(Routes.businessSelection) : null,
       ),
     ),
-    ActionSheetItem(icon: Icons.add_business_outlined, label: 'Add a business', onTap: () => nav.pushNamed(Routes.businessSelection)),
-    ActionSheetItem(icon: Icons.groups_outlined, label: 'Workers', onTap: () => nav.pushNamed(Routes.workers)),
+    if (isOwner) ActionSheetItem(icon: Icons.add_business_outlined, label: 'Add a business', onTap: () => nav.pushNamed(Routes.businessSelection)),
+    if (canStaff) ActionSheetItem(icon: Icons.groups_outlined, label: 'Workers', onTap: () => nav.pushNamed(Routes.workers)),
     ActionSheetItem(icon: Icons.settings_outlined, label: 'Settings', onTap: () => nav.pushNamed(Routes.settings)),
     ActionSheetItem(icon: Icons.account_circle_outlined, label: 'Profile', onTap: () => nav.pushNamed(Routes.profile)),
-    ActionSheetItem(icon: Icons.workspace_premium_outlined, label: 'Subscription', onTap: () => nav.pushNamed(Routes.subscription)),
+    if (isOwner) ActionSheetItem(icon: Icons.workspace_premium_outlined, label: 'Subscription', onTap: () => nav.pushNamed(Routes.subscription)),
     ActionSheetItem(icon: Icons.logout_rounded, label: 'Log out', onTap: logout),
   ]);
 }
