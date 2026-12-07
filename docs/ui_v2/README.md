@@ -205,3 +205,7 @@ Audit of the four v2 homes against the old dashboards: the fuel homes (petroleum
 ## Sales screen: grid / list and live stock
 
 The catalogue in the sales screen (`CatalogueCartView`, used by retail and bakery) has a List / Grid switch beside the search field; the choice is remembered on the device. Each item, in both layouts, shows how many are still free after the current cart (stock on hand minus the cart's quantity, wholesale units counted by their stock multiplier): it counts down as items are added and back up when removed, turns amber under 10 and red at none ("None left", or "Sold out" when there was no stock to begin with). Stock on hand itself still changes only at checkout. Rules in `lib/templates/catalogue_cart/stock_math.dart`, tests in `test/ui_v2/catalogue_stock_math_test.dart`.
+
+## Complete sale sheet: store and payment pickers
+
+Stores and payment methods no longer share one chip style. Each group has a caption ("Sell from", "Pay with"). Stores are pills with a shop icon and a tick on the chosen one; payment methods are equal-width tiles with an icon over the name (cash, transfer, card, credit, split), the chosen one filled with the accent. Only the picker widgets changed; selection, credit lookup and split logic are as before.

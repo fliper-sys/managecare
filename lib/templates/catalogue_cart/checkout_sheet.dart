@@ -257,6 +257,85 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     );
   }
 
+  Widget _sectionLabel(AppTokens t, String text) => Padding(
+        padding: const EdgeInsets.only(left: 2),
+        child: Text(text.toUpperCase(), style: AppType.sans(size: 10, weight: FontWeight.w800, color: t.inkFaint, height: 1.2)),
+      );
+
+  /// A store is a place, so it is a pill with a shop icon and a tick when
+  /// chosen. It does not look like a payment tile or a plain chip.
+  Widget _storeChip(AppTokens t, String label, bool on, VoidCallback? tap) => TactilePressable(
+        onTap: tap,
+        semanticLabel: 'Store $label${on ? ', selected' : ''}',
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.s12),
+          decoration: BoxDecoration(
+            color: on ? AppTokens.tint(widget.accent, amount: 0.16) : t.raised,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: on ? widget.accent : t.line, width: on ? 1.6 : 1),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.storefront_outlined, size: 18, color: on ? widget.accent : t.inkMuted),
+            const SizedBox(width: AppTokens.s8),
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 13, weight: FontWeight.w700, color: on ? t.ink : t.inkMuted))),
+            if (on) ...[const SizedBox(width: AppTokens.s8), Icon(Icons.check_circle_rounded, size: 16, color: widget.accent)],
+          ]),
+        ),
+      );
+
+  static IconData _methodIcon(PayMethod m) => switch (m) {
+        PayMethod.cash => Icons.payments_outlined,
+        PayMethod.transfer => Icons.account_balance_outlined,
+        PayMethod.card => Icons.credit_card_rounded,
+        PayMethod.credit => Icons.account_balance_wallet_outlined,
+      };
+
+  /// Payment methods are tiles: an icon over the name, equal widths, the
+  /// chosen one filled with the accent.
+  Widget _methodTiles(AppTokens t, bool busy) {
+    final entries = <({String label, IconData icon, bool on, VoidCallback? tap})>[
+      for (final m in widget.methods)
+        (
+          label: m.label,
+          icon: _methodIcon(m),
+          on: !_split && m == _method,
+          tap: busy ? null : () { setState(() { _split = false; _method = m; }); _loadCredit(); },
+        ),
+      if (widget.allowSplit) (label: 'Split', icon: Icons.call_split_rounded, on: _split, tap: busy ? null : () => setState(() => _split = true)),
+    ];
+    return LayoutBuilder(builder: (context, c) {
+      const gap = AppTokens.s8;
+      final perRow = entries.length <= 4 ? entries.length : 3;
+      final w = (c.maxWidth - gap * (perRow - 1)) / perRow;
+      return Wrap(spacing: gap, runSpacing: gap, children: [
+        for (final e in entries)
+          SizedBox(
+            width: w,
+            child: TactilePressable(
+              onTap: e.tap,
+              semanticLabel: 'Pay with ${e.label}${e.on ? ', selected' : ''}',
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                height: 64,
+                decoration: BoxDecoration(
+                  color: e.on ? widget.accent : t.raised,
+                  borderRadius: BorderRadius.circular(AppTokens.rControl),
+                  border: Border.all(color: e.on ? widget.accent : t.line),
+                ),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(e.icon, size: 22, color: e.on ? t.onAccent : t.inkMuted),
+                  const SizedBox(height: 4),
+                  Text(e.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 12, weight: FontWeight.w700, color: e.on ? t.onAccent : t.ink)),
+                ]),
+              ),
+            ),
+          ),
+      ]);
+    });
+  }
+
   Widget _chip(AppTokens t, String label, bool on, VoidCallback? tap) => TactilePressable(
         onTap: tap,
         semanticLabel: label,
@@ -391,16 +470,17 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         if (widget.cart.canDiscount) Expanded(child: _discountField(t, busy)) else const Spacer(),
       ]),
       if (widget.stores.length > 1) ...[
-        const SizedBox(height: AppTokens.s12),
+        const SizedBox(height: AppTokens.s16),
+        _sectionLabel(t, 'Sell from'),
+        const SizedBox(height: AppTokens.s8),
         Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s8, children: [
-          for (final s in widget.stores) _chip(t, s.name, s.id == _storeId, busy ? null : () => setState(() => _storeId = s.id)),
+          for (final s in widget.stores) _storeChip(t, s.name, s.id == _storeId, busy ? null : () => setState(() => _storeId = s.id)),
         ]),
       ],
-      const SizedBox(height: AppTokens.s12),
-      Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s8, children: [
-        for (final m in widget.methods) _chip(t, m.label, !_split && m == _method, busy ? null : () { setState(() { _split = false; _method = m; }); _loadCredit(); }),
-        if (widget.allowSplit) _chip(t, 'Split', _split, busy ? null : () => setState(() => _split = true)),
-      ]),
+      const SizedBox(height: AppTokens.s16),
+      _sectionLabel(t, 'Pay with'),
+      const SizedBox(height: AppTokens.s8),
+      _methodTiles(t, busy),
       if (_split) ...[
         const SizedBox(height: AppTokens.s12),
         _amountField(t, 'Cash', _cash, busy),
