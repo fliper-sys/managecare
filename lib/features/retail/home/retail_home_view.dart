@@ -8,6 +8,7 @@ import '../../../design/app_type.dart';
 import '../../../design/components/components.dart';
 import '../../../design/format.dart';
 import 'retail_home_data.dart';
+import 'retail_tools.dart';
 
 /// The v2 Retail home, built to the flagship demo. Pure presentation: it reads
 /// no providers. Data comes in as [RetailHomeData]; taps go out as callbacks.
@@ -21,6 +22,8 @@ class RetailHomeView extends StatelessWidget {
     required this.onSearch,
     required this.onNotifications,
     required this.onRowDone,
+    this.toolGroups = const [],
+    this.onOpenTool,
   });
 
   final BusinessProfile profile;
@@ -30,6 +33,10 @@ class RetailHomeView extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
   final void Function(String rowId) onRowDone;
+
+  /// Every other tool the old dashboard offered, grouped. Empty hides the section.
+  final List<RetailToolGroup> toolGroups;
+  final void Function(RetailTool tool)? onOpenTool;
 
   String _delta() {
     final d = data.deltaPercent;
@@ -123,6 +130,76 @@ class RetailHomeView extends StatelessWidget {
               ],
             ),
           )),
+        ],
+        if (toolGroups.isNotEmpty && onOpenTool != null) ...[
+          const SizedBox(height: AppTokens.s16),
+          stag(_ToolsSection(groups: toolGroups, accent: accent, onOpen: onOpenTool!)),
+        ],
+      ],
+    );
+  }
+}
+
+/// All tools, grouped, with a search box. Tiles are three across on a phone.
+class _ToolsSection extends StatefulWidget {
+  const _ToolsSection({required this.groups, required this.accent, required this.onOpen});
+  final List<RetailToolGroup> groups;
+  final Color accent;
+  final void Function(RetailTool tool) onOpen;
+
+  @override
+  State<_ToolsSection> createState() => _ToolsSectionState();
+}
+
+class _ToolsSectionState extends State<_ToolsSection> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    final shown = filterRetailTools(widget.groups, _q);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text('All tools', style: AppType.sans(size: 13, weight: FontWeight.w800, color: t.ink)),
+        ),
+        const SizedBox(height: AppTokens.s8),
+        ManageField(label: 'Search tools', hint: 'Procurement, suppliers, expenses…', prefixIcon: Icons.search_rounded, accent: widget.accent, onChanged: (v) => setState(() => _q = v)),
+        const SizedBox(height: AppTokens.s12),
+        if (shown.isEmpty)
+          Padding(padding: const EdgeInsets.all(AppTokens.s16), child: Center(child: Text('No tool matches', style: AppType.sans(size: 13, color: t.inkMuted)))),
+        for (final g in shown) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, AppTokens.s8, 4, AppTokens.s8),
+            child: Text(g.title.toUpperCase(), style: AppType.sans(size: 10, weight: FontWeight.w800, color: t.inkFaint, height: 1.2)),
+          ),
+          LayoutBuilder(builder: (context, c) {
+            const gap = AppTokens.s8;
+            final w = (c.maxWidth - gap * 2) / 3;
+            return Wrap(spacing: gap, runSpacing: gap, children: [
+              for (final tool in g.tools)
+                SizedBox(
+                  width: w,
+                  child: ManageCard(
+                    padding: const EdgeInsets.symmetric(vertical: AppTokens.s12, horizontal: AppTokens.s8),
+                    semanticLabel: tool.label,
+                    onTap: () => widget.onOpen(tool),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(color: AppTokens.tint(widget.accent), borderRadius: BorderRadius.circular(AppTokens.rControl)),
+                        child: Icon(tool.icon, size: 20, color: widget.accent),
+                      ),
+                      const SizedBox(height: AppTokens.s8),
+                      Text(tool.label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 11, weight: FontWeight.w700, color: t.ink, height: 1.2)),
+                    ]),
+                  ),
+                ),
+            ]);
+          }),
         ],
       ],
     );

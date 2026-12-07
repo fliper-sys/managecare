@@ -12,7 +12,9 @@ import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../search/spotlight_sheet.dart';
 import 'retail_home_data.dart';
+import '../../../shared_features/session/support_whatsapp.dart';
 import 'retail_home_view.dart';
+import 'retail_tools.dart';
 import 'retail_sales_summary.dart';
 
 /// Retail home on v2. The only retail v2 file that reads providers.
@@ -122,6 +124,14 @@ class _RetailHomeBodyState extends State<_RetailHomeBody> {
             onSearch: () => showSpotlight(context),
             onNotifications: () => _go(Routes.notifications),
             onRowDone: (id) => setState(() => _done.add(id)),
+            toolGroups: retailToolGroups(bakery: profile.id == 'bakery'),
+            onOpenTool: (tool) {
+              if (tool.route == null) {
+                openSupportWhatsApp(context);
+              } else {
+                _go(tool.route!);
+              }
+            },
           ),
         ),
       ),
