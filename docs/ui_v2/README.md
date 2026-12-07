@@ -185,3 +185,7 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 ## Generic owner home (remaining business types)
 
 Types without their own v2 profile (pharmacy, restaurant, hotel, salon, gym, auto, agriculture, drink, apartment, real estate, wholesale) now land on `lib/features/owner/owner_home_screen.dart` after login: v2 header with notifications and Account menu, news carousel, plan card, tile search and a responsive tile grid. Tiles come from `ownerQuickActions(type)`, the same list the old dashboard used, so every destination is kept. No per-type KPI yet. `UI_V2=off` returns to the old dashboard. Business switching from the account menu now mirrors the old flow (`switchOwnerBusiness`).
+
+## Login and register (v2)
+
+`lib/features/auth/v2/` holds the v2 sign-in and create-account screens (`LoginV2View`, `RegisterV2View`, shared `AuthShell`). The old `LoginScreen`/`RegisterScreen` keep all sign-in, worker login, subscription checks, routing and registration logic and only swap their `build` to the v2 view; `UI_V2=off` brings the old look back. Validation rules are the old ones, extracted to `auth_math.dart` (tested in `test/ui_v2/auth_math_test.dart`). Errors show under the fields. The seven-tap hidden admin entry on the brand mark is kept. `ManageField` gained `obscureText`, `suffix`, `errorText`, `textInputAction`, `autofillHints`, `textCapitalization`. Forgot-password still uses the old look.

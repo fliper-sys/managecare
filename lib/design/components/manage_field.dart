@@ -25,6 +25,12 @@ class ManageField extends StatefulWidget {
     this.inputFormatters,
     this.onChanged,
     this.onSubmitted,
+    this.obscureText = false,
+    this.suffix,
+    this.errorText,
+    this.textInputAction,
+    this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   final TextEditingController? controller;
@@ -46,6 +52,18 @@ class ManageField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Hides the text (passwords).
+  final bool obscureText;
+
+  /// A trailing widget, such as a show/hide button.
+  final Widget? suffix;
+
+  /// Shown under the field in the danger colour; the border turns danger too.
+  final String? errorText;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
+  final TextCapitalization textCapitalization;
 
   @override
   State<ManageField> createState() => _ManageFieldState();
@@ -87,13 +105,14 @@ class _ManageFieldState extends State<ManageField> {
     final t = AppTokens.of(context);
     final ring = widget.accent ?? t.brand;
     final text = widget.mono ? AppType.mono(size: 14, color: t.ink) : AppType.sans(size: 15, color: t.ink);
-    return AnimatedContainer(
+    final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
+    final box = AnimatedContainer(
       duration: Motion.scaled(context, Motion.press),
       curve: Motion.smooth,
       decoration: BoxDecoration(
         color: t.raised,
         borderRadius: BorderRadius.circular(AppTokens.rControl),
-        border: Border.all(color: _focused ? ring : t.line, width: _focused ? 1.6 : 1),
+        border: Border.all(color: hasError ? t.danger : (_focused ? ring : t.line), width: (_focused || hasError) ? 1.6 : 1),
       ),
       child: TextField(
         controller: widget.controller,
@@ -104,6 +123,10 @@ class _ManageFieldState extends State<ManageField> {
         inputFormatters: widget.inputFormatters,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
+        obscureText: widget.obscureText,
+        textInputAction: widget.textInputAction,
+        autofillHints: widget.autofillHints,
+        textCapitalization: widget.textCapitalization,
         style: text,
         cursorColor: ring,
         decoration: InputDecoration(
@@ -117,6 +140,7 @@ class _ManageFieldState extends State<ManageField> {
           prefixStyle: text,
           suffixText: widget.suffixText,
           suffixStyle: text,
+          suffixIcon: widget.suffix,
           prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon, color: t.inkMuted),
           contentPadding: const EdgeInsets.symmetric(horizontal: AppTokens.s16, vertical: 14),
           border: InputBorder.none,
@@ -125,6 +149,18 @@ class _ManageFieldState extends State<ManageField> {
           disabledBorder: InputBorder.none,
         ),
       ),
+    );
+    if (!hasError) return box;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        box,
+        Padding(
+          padding: const EdgeInsets.only(left: AppTokens.s4, top: AppTokens.s4),
+          child: Text(widget.errorText!, style: AppType.sans(size: 12, weight: FontWeight.w600, color: t.danger)),
+        ),
+      ],
     );
   }
 }

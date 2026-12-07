@@ -14,6 +14,9 @@ import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../../widgets/loading_indicator.dart';
 import '../../../widgets/lottie_dialog.dart';
+import '../../../features/auth/auth_math.dart';
+import '../../../features/auth/v2/login_v2_view.dart';
+import '../../../shared_features/ui_v2.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -38,6 +41,9 @@ class _LoginScreenState extends State<LoginScreen>
   bool _isWorkerLogin = false;
   bool _didPrefillEmail = false;
   int _appIconTaps = 0;
+  String? _emailError;
+  String? _passwordError;
+  bool get _v2 => UiV2.authScreens();
 
   @override
   void initState() {
@@ -129,8 +135,63 @@ class _LoginScreenState extends State<LoginScreen>
     return (hasActiveFlag || statusLooksActive) && isWithinDuration;
   }
 
+  /// Validates the fields: the v2 screen shows messages under the fields, the
+  /// old one uses its Form.
+  bool _validate() {
+    if (!_v2) return _formKey.currentState!.validate();
+    final e = loginEmailError(_isWorkerLogin ? _workerIdController.text : _emailController.text);
+    final p = loginPasswordError(_passwordController.text);
+    setState(() {
+      _emailError = e;
+      _passwordError = p;
+    });
+    return e == null && p == null;
+  }
+
+  void _onAdminMarkTap() {
+    setState(() => _appIconTaps++);
+    if (_appIconTaps >= 7) {
+      _appIconTaps = 0;
+      Navigator.of(context).pushNamed(Routes.adminLogin);
+    }
+  }
+
+  Widget _buildV2() => LoginV2View(
+        isWorker: _isWorkerLogin,
+        onModeChanged: (w) {
+          setState(() {
+            _isWorkerLogin = w;
+            _emailError = null;
+            _passwordError = null;
+          });
+          _clearFields();
+        },
+        emailController: _emailController,
+        workerController: _workerIdController,
+        passwordController: _passwordController,
+        passwordVisible: _isPasswordVisible,
+        onToggleVisible: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+        emailError: _emailError,
+        passwordError: _passwordError,
+        onEdited: () {
+          if (_emailError != null || _passwordError != null) {
+            setState(() {
+              _emailError = null;
+              _passwordError = null;
+            });
+          }
+        },
+        busy: _isLoading,
+        onSubmit: _handleLogin,
+        onForgot: () => Navigator.of(context).pushNamed(Routes.forgotPassword),
+        onRegister: () => Navigator.of(context).pushNamed(Routes.register),
+        onMarketer: () => Navigator.of(context).pushNamed(Routes.marketerLogin),
+        onMarkTap: _onAdminMarkTap,
+      );
+
   Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isLoading) return;
+    if (!_validate()) return;
 
     setState(() => _isLoading = true);
 
@@ -305,6 +366,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_v2) return _buildV2();
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
