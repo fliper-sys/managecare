@@ -12,7 +12,10 @@ import '../../../providers/retail_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../search/spotlight_sheet.dart';
 import 'retail_home_data.dart';
+import 'retail_access_scope.dart';
+import '../../../shared_features/session/support_whatsapp.dart';
 import 'retail_home_view.dart';
+import 'retail_tools.dart';
 import 'retail_sales_summary.dart';
 
 /// Retail home on v2. The only retail v2 file that reads providers.
@@ -96,6 +99,8 @@ class _RetailHomeBodyState extends State<_RetailHomeBody> {
     final name = context.watch<AuthProvider>().currentUser?.fullName ?? '';
     if (bp.currentBusiness == null) return const SizedBox.shrink();
     final profile = activeProfile(context);
+    final access = retailAccessOf(context);
+    final toolGroups = retailToolGroups(bakery: profile.id == 'bakery');
 
     return Scaffold(
       body: AmbientBackground(
@@ -106,6 +111,16 @@ class _RetailHomeBodyState extends State<_RetailHomeBody> {
             profile: profile,
             data: _data(bp, retail, name.split(' ').first),
             onQuickAction: (a) {
+              final need = switch (a.target) {
+                QuickActionTarget.newSale => 'pos',
+                QuickActionTarget.addItem => 'add_item',
+                QuickActionTarget.stockCount || QuickActionTarget.workFeed => 'low_stock',
+                QuickActionTarget.reports => 'reports',
+              };
+              if (!access.allows(need)) {
+                explainLocked(context, a.label);
+                return;
+              }
               switch (a.target) {
                 case QuickActionTarget.newSale:
                   _go(Routes.retailPos);
@@ -122,6 +137,17 @@ class _RetailHomeBodyState extends State<_RetailHomeBody> {
             onSearch: () => showSpotlight(context),
             onNotifications: () => _go(Routes.notifications),
             onRowDone: (id) => setState(() => _done.add(id)),
+            toolGroups: toolGroups,
+            lockedToolIds: {for (final t in toolGroups.expand((g) => g.tools)) if (!access.allows(t.id)) t.id},
+            onOpenTool: (tool) {
+              if (!access.allows(tool.id)) {
+                explainLocked(context, tool.label);
+              } else if (tool.route == null) {
+                openSupportWhatsApp(context);
+              } else {
+                _go(tool.route!);
+              }
+            },
           ),
         ),
       ),

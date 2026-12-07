@@ -8,6 +8,7 @@ import '../../../design/components/components.dart';
 import '../../../providers/business_provider.dart';
 import '../../../shared_features/session/tenant_scope.dart';
 import '../history/retail_history_screen.dart';
+import '../home/retail_access_scope.dart';
 import '../home/retail_home_screen.dart';
 import '../reports/retail_reports_screen.dart';
 import '../stock/retail_stock_screen.dart';
@@ -56,7 +57,14 @@ class _ShellBodyState extends State<_ShellBody> {
   int _index = 0;
   final Set<int> _visited = {0};
 
+  static const _tabNeeds = ['', 'sales_history', 'low_stock', 'reports'];
+
   void _select(int i) {
+    final need = _tabNeeds[i];
+    if (need.isNotEmpty && !retailAccessOf(context, listen: false).allows(need)) {
+      explainLocked(context, _tabs[i].label);
+      return;
+    }
     if (i == _index) return;
     setState(() {
       _index = i;
@@ -105,7 +113,13 @@ class _ShellBodyState extends State<_ShellBody> {
             accent: profile.accent,
             centerLabel: profile.terms.newSale,
             centerIcon: Icons.add_rounded,
-            onCenterTap: () => Navigator.of(context).pushNamed(Routes.retailPos),
+            onCenterTap: () {
+              if (!retailAccessOf(context, listen: false).allows('pos')) {
+                explainLocked(context, 'New sale');
+                return;
+              }
+              Navigator.of(context).pushNamed(Routes.retailPos);
+            },
           ),
         ),
       ),

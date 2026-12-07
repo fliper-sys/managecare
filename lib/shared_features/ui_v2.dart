@@ -48,4 +48,7 @@ class UiV2 {
     final flags = (buildFlag ?? _buildFlag).split(',').map((e) => e.trim().toLowerCase()).toSet();
     return !(flags.contains('off') || flags.contains('none'));
   }
+
+  /// The v2 login and register screens are on unless `UI_V2=off`.
+  static bool authScreens({String? buildFlag}) => genericOwnerHome(buildFlag: buildFlag);
 }
