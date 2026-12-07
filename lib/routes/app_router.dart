@@ -248,6 +248,7 @@ import '../presentation/internal_worker/internal_worker_dashboard_screen.dart';
 import '../app_admin/sub_admin/sub_admin_dashboard_screen.dart';
 import '../features/retail/stock/product_form_screen.dart';
 import '../features/retail/customers/add_customer_screen.dart';
+import '../features/retail/customers/customer_details_screen.dart';
 import '../features/retail/customers/customer_list_screen.dart';
 import '../features/retail/stores/stores_screen.dart';
 import '../features/retail/stores/suppliers_screen.dart';
@@ -433,8 +434,10 @@ class AppRouter {
 
       case Routes.customerDetails:
         final args = settings.arguments as Map<String, dynamic>?;
-        return _buildRoute(CustomerDetailsScreen(
-          customerId: args?['customerId'] ?? '',
+        final customerId = args?['customerId']?.toString() ?? '';
+        return _buildRoute(_catalogueSwitch(
+          v2: (_) => RetailCustomerDetailsScreen(customerId: customerId),
+          legacy: (_) => CustomerDetailsScreen(customerId: customerId),
         ));
 
       case Routes.loyaltyDashboard:

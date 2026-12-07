@@ -162,9 +162,9 @@ Changes: the cart check now counts what is already in the cart (adding 6 then 5 
 - `RetailStoresScreen` and `RetailSuppliersScreen` (`lib/features/retail/stores/`, rules in `stores_math.dart`, tests in `test/ui_v2/retail_stores_math_test.dart`) replace Multi-Store and Suppliers for retail and bakery on v2. Add, edit and delete stores keep the tier 1 one-store limit; forms are sheets, feedback is the status island.
 - Suppliers still have no backend (see `RetailProvider.addSupplier`): the v2 screen lists and adds. The old Delete menu only showed a "Supplier deleted" message without deleting anything, so it was not carried over.
 
-## Retail customers list and add (v2)
+## Retail customers (v2)
 - `RetailCustomerListScreen` and `RetailAddCustomerScreen` (`lib/features/retail/customers/`) replace the customer list and add screens for retail and bakery on v2. Rules in `customer_math.dart`, offline-capable save in `customer_save.dart` (backend first, local copy, sync queue when there was no remote id, same as before). Tests: `test/ui_v2/retail_customer_math_test.dart`.
-- Still on the old look: customer details (`customer_details_screen.dart`, about 1,100 lines), loyalty, the inventory report, printer settings, notifications and subscription (the last three are shared by every business type).
+- `RetailCustomerDetailsScreen` replaces customer details for retail and bakery. It shows profile and purchase stats, contact fields, purchase history, and supports edit, delete, refresh, and starting a sale for the selected customer. It reuses the existing repository, provider, and legacy edit form, leaving schemas unchanged. Other types continue using the legacy customer details screen. Loyalty, the inventory report, printer settings, notifications, and subscription remain on the old look.
 
 ## v2 on by default
 `UiV2` now defaults to `all` when no `UI_V2` define is given, so the v2 screens start right from login for every migrated type. Unmigrated types stay legacy. `UI_V2=off` (or `none`) is the rollback. Tests: `test/ui_v2/ui_v2_flag_test.dart`.
