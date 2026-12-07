@@ -10,6 +10,7 @@ class CatalogueItem {
     required this.stock,
     this.category = '',
     this.unit = '',
+    this.emoji = '📦',
     this.wholesalePrice,
     this.wholesaleUnit = '',
     this.wholesaleMultiplier = 1,
@@ -26,6 +27,7 @@ class CatalogueItem {
   final double stock;
   final String category;
   final String unit;
+  final String emoji;
 
   /// Set when the item is also sold at a wholesale price.
   final double? wholesalePrice;

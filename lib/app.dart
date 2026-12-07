@@ -625,62 +625,46 @@ class _AppState extends State<App> {
 
 class _ConnectivityBanner extends StatelessWidget {
   const _ConnectivityBanner({required this.child});
-
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Consumer2<ConnectivityProvider, SyncProvider>(
       builder: (context, connectivity, sync, _) {
-        // Priority: no connection > actively syncing pending sales > sales
-        // still waiting to sync (e.g. sync attempt failed) > nothing to show.
-        // This is the persistent, app-wide counterpart to the one-time
-        // "Sale recorded offline" snackbar shown right at checkout — it
-        // keeps reassuring the cashier that pending offline sales exist and
-        // haven't been lost, until they're confirmed synced.
         final scheme = Theme.of(context).colorScheme;
         String? message;
         IconData? icon;
         Color backgroundColor = scheme.errorContainer;
         Color foregroundColor = scheme.onErrorContainer;
         Color borderColor = scheme.error.withOpacity(0.18);
-
         bool tappableToSync = false;
 
         if (!connectivity.isConnected) {
-          message = 'No Internet Connection - Working Offline';
-          icon = Icons.wifi_off;
+          message = 'Working offline';
+          icon = Icons.wifi_off_rounded;
         } else if (sync.isSyncing) {
           message = 'Syncing ${sync.pendingItems} offline sale'
-              '${sync.pendingItems == 1 ? '' : 's'}...';
-          icon = Icons.sync;
+              '${sync.pendingItems == 1 ? '' : 's'}';
+          icon = Icons.sync_rounded;
           backgroundColor = scheme.tertiaryContainer;
           foregroundColor = scheme.onTertiaryContainer;
-          borderColor = scheme.tertiary.withOpacity(0.18);
+          borderColor = scheme.tertiary.withOpacity(0.24);
         } else if (sync.hasErroredItems) {
-          // Distinct from the generic "waiting to sync" state — these have
-          // already failed to sync repeatedly and need attention (bad data,
-          // a deleted product, etc.), not just a moment to catch up.
           message =
-              '${sync.erroredItems} sale${sync.erroredItems == 1 ? '' : 's'} '
-              'repeatedly failed to sync - tap to retry';
-          icon = Icons.error_outline;
+              '${sync.erroredItems} sale${sync.erroredItems == 1 ? '' : 's'} failed to sync · tap to retry';
+          icon = Icons.error_outline_rounded;
           tappableToSync = true;
         } else if (sync.hasHighRiskBacklog) {
-          // A large unsynced backlog is a real data-loss risk if this
-          // device is lost, reset, or uninstalled before it syncs — escalate
-          // beyond the routine tertiary "waiting to sync" styling.
-          message = '${sync.pendingItems} offline sales waiting to sync - '
-              'tap now to avoid losing them';
+          message = '${sync.pendingItems} sales waiting · tap to sync now';
           icon = Icons.warning_amber_rounded;
           tappableToSync = true;
         } else if (sync.hasPendingItems) {
           message = '${sync.pendingItems} offline sale'
-              '${sync.pendingItems == 1 ? '' : 's'} waiting to sync - tap to push now';
+              '${sync.pendingItems == 1 ? '' : 's'} waiting · tap to sync';
           icon = Icons.cloud_upload_outlined;
           backgroundColor = scheme.tertiaryContainer;
           foregroundColor = scheme.onTertiaryContainer;
-          borderColor = scheme.tertiary.withOpacity(0.18);
+          borderColor = scheme.tertiary.withOpacity(0.24);
           tappableToSync = true;
         }
 
@@ -689,74 +673,84 @@ class _ConnectivityBanner extends StatelessWidget {
             Positioned.fill(child: child),
             if (message != null)
               Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: GestureDetector(
-                  onTap: tappableToSync
-                      ? () async {
-                          final result = await sync.syncNow();
-                          final messenger = scaffoldMessengerKey.currentState;
-                          if (messenger != null) {
-                            // No Scaffold may be mounted under the
-                            // messenger at this exact moment (e.g. mid
-                            // page-transition) - showSnackBar asserts in
-                            // that case rather than failing gracefully.
-                            try {
-                              messenger.showSnackBar(
-                                  SnackBar(content: Text(result)));
-                            } catch (_) {}
-                          }
-                        }
-                      : null,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 10, horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: backgroundColor,
-                      border: Border(
-                        bottom: BorderSide(color: borderColor),
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
+                top: MediaQuery.of(context).padding.top + 8,
+                left: 12,
+                right: 12,
+                child: Center(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: tappableToSync
+                          ? () async {
+                              final result = await sync.syncNow();
+                              final messenger =
+                                  scaffoldMessengerKey.currentState;
+                              if (messenger != null) {
+                                try {
+                                  messenger.showSnackBar(
+                                    SnackBar(content: Text(result)),
+                                  );
+                                } catch (_) {}
+                              }
+                            }
+                          : null,
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: backgroundColor,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: borderColor),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.12),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (icon != null) ...[
-                              Icon(icon, size: 15, color: foregroundColor),
-                              const SizedBox(width: 6),
-                            ],
+                            Icon(icon, size: 16, color: foregroundColor),
+                            const SizedBox(width: 8),
                             Flexible(
-                              child: Text(
-                                message,
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                      color: foregroundColor,
-                                      fontWeight: FontWeight.w700,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    message,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: foregroundColor,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  if (tappableToSync &&
+                                      sync.lastSyncTime != null)
+                                    Text(
+                                      'Last synced ${_relativeSyncTime(sync.lastSyncTime!)}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: foregroundColor
+                                                .withOpacity(0.75),
+                                          ),
                                     ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                        if (tappableToSync && sync.lastSyncTime != null)
-                          Text(
-                            'Last synced ${_relativeSyncTime(sync.lastSyncTime!)}',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: foregroundColor.withOpacity(0.75),
-                                ),
-                          ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

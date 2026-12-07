@@ -427,6 +427,15 @@ void main() {
             isLoading: loading,
             onOutOfStock: oos));
 
+    testWidgets('product emoji appears in list and grid tiles', (tester) async {
+      const banana = CatalogueItem(id: 'banana', name: 'Banana', price: 400, stock: 8, emoji: '🍌');
+      await tester.pumpWidget(view(CartState(), items: const [banana]));
+      expect(find.text('🍌'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Grid view'));
+      await tester.pumpAndSettle();
+      expect(find.text('🍌'), findsOneWidget);
+    });
+
     testWidgets('search and category filter', (tester) async {
       await tester.pumpWidget(view(CartState()));
       expect(find.text('Rice 50kg'), findsOneWidget);

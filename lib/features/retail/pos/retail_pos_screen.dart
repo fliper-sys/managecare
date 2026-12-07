@@ -155,6 +155,7 @@ class _PosBodyState extends State<_PosBody> {
             stock: p.stock,
             category: p.category,
             unit: p.unit,
+            emoji: p.emoji,
             wholesalePrice: p.hasWholesalePricing ? p.wholesalePrice : null,
             wholesaleUnit: p.resolvedSaleUnit,
             wholesaleMultiplier: p.resolvedSaleUnitMultiplier,
@@ -520,27 +521,51 @@ class _StoreFilter extends StatelessWidget {
         child: TactilePressable(
           onTap: () => onSelected(id),
           semanticLabel: label,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.s12),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: on ? AppTokens.tint(accent) : t.raised,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: on ? accent : t.line),
+              color: on ? AppTokens.tint(accent, amount: 0.16) : t.raised,
+              borderRadius: BorderRadius.circular(AppTokens.rControl),
+              border: Border.all(color: on ? accent.withValues(alpha: 0.55) : t.line),
             ),
-            child: Text(label, style: AppType.sans(size: 13, weight: FontWeight.w700, color: on ? t.ink : t.inkMuted)),
+            child: Text(label, style: AppType.sans(size: 12, weight: FontWeight.w700, color: on ? t.ink : t.inkMuted)),
           ),
         ),
       );
     }
 
-    return SizedBox(
-      height: 48,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
-        children: [chip('All stores', null), for (final s in stores) chip(s.name as String, s.id as String)],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, 0),
+      child: Container(
+        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.s8),
+        decoration: BoxDecoration(
+          color: t.surface,
+          borderRadius: BorderRadius.circular(AppTokens.rCard),
+          border: Border.all(color: t.line),
+          boxShadow: t.cardShadow,
+        ),
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: AppTokens.s8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.storefront_rounded, size: 17, color: accent),
+                const SizedBox(width: 6),
+                Text('STORE', style: AppType.sans(size: 10, weight: FontWeight.w800, color: t.inkMuted, letterSpacing: 0.6)),
+                const SizedBox(width: AppTokens.s8),
+                Container(width: 1, height: 22, color: t.line),
+                const SizedBox(width: AppTokens.s8),
+              ]),
+            ),
+            chip('All stores', null),
+            for (final s in stores) chip(s.name as String, s.id as String),
+          ],
+        ),
       ),
     );
   }

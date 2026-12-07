@@ -115,16 +115,35 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
           ]),
         ),
         if (cats.isNotEmpty)
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
-              children: [
-                ManageChip(label: 'All', on: _category == null, accent: widget.accent, onTap: () => setState(() => _category = null)),
-                for (final c in cats)
-                  ManageChip(label: c, on: _category == c, accent: widget.accent, onTap: () => setState(() => _category = c)),
-              ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, 0),
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.s8),
+              decoration: BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(AppTokens.rCard),
+                border: Border.all(color: t.line),
+              ),
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppTokens.s8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.tune_rounded, size: 17, color: widget.accent),
+                      const SizedBox(width: 6),
+                      Text('CATEGORY', style: AppType.sans(size: 10, weight: FontWeight.w800, color: t.inkMuted, letterSpacing: 0.5)),
+                      const SizedBox(width: AppTokens.s8),
+                      Container(width: 1, height: 22, color: t.line),
+                      const SizedBox(width: AppTokens.s8),
+                    ]),
+                  ),
+                  ManageChip(label: 'All', on: _category == null, accent: widget.accent, onTap: () => setState(() => _category = null)),
+                  for (final c in cats)
+                    ManageChip(label: c, on: _category == c, accent: widget.accent, onTap: () => setState(() => _category = c)),
+                ],
+              ),
             ),
           ),
         Expanded(child: _body(context, visible)),
@@ -238,6 +257,28 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
   }
 }
 
+class _ProductEmoji extends StatelessWidget {
+  const _ProductEmoji({required this.emoji, required this.accent, required this.size});
+  final String emoji;
+  final Color accent;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = emoji.trim().isEmpty ? '📦' : emoji.trim();
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppTokens.tint(accent, amount: 0.10),
+        borderRadius: BorderRadius.circular(AppTokens.rControl),
+      ),
+      child: Text(value, maxLines: 1, style: TextStyle(fontSize: size * 0.52, height: 1)),
+    );
+  }
+}
+
 class _ItemRow extends StatelessWidget {
   const _ItemRow({required this.price, required this.custom, required this.canEdit, required this.onEditPrice, required this.item, required this.qty, required this.remaining, required this.accent, required this.stepper});
   final double price;
@@ -262,6 +303,8 @@ class _ItemRow extends StatelessWidget {
         border: Border.all(color: qty > 0 ? accent : t.line),
       ),
       child: Row(children: [
+        _ProductEmoji(emoji: item.emoji, accent: accent, size: 38),
+        const SizedBox(width: AppTokens.s12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 15, weight: FontWeight.w700, color: t.ink)),
@@ -394,7 +437,14 @@ class _ItemTile extends StatelessWidget {
         border: Border.all(color: qty > 0 ? accent : t.line),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 14, weight: FontWeight.w700, color: t.ink, height: 1.2)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _ProductEmoji(emoji: item.emoji, accent: accent, size: 36),
+          const SizedBox(width: AppTokens.s8),
+          Expanded(child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 14, weight: FontWeight.w700, color: t.ink, height: 1.2)),
+          )),
+        ]),
         const SizedBox(height: AppTokens.s4),
         if (qty > 0 && canEdit)
           TactilePressable(
@@ -540,16 +590,62 @@ class _ModeToggle extends StatelessWidget {
   final Color accent;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: cart,
-        builder: (context, _) => Padding(
-          padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, 0),
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    return ListenableBuilder(
+      listenable: cart,
+      builder: (context, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, 0),
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: BorderRadius.circular(AppTokens.rCard),
+            border: Border.all(color: t.line),
+          ),
           child: Row(children: [
-            ManageChip(label: 'Retail', on: cart.mode == PriceMode.retail, accent: accent, onTap: () => cart.setMode(PriceMode.retail)),
-            ManageChip(label: 'Wholesale', on: cart.mode == PriceMode.wholesale, accent: accent, onTap: () => cart.setMode(PriceMode.wholesale)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppTokens.s8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.sell_outlined, size: 17, color: accent),
+                const SizedBox(width: 6),
+                Text('PRICE', style: AppType.sans(size: 10, weight: FontWeight.w800, color: t.inkMuted, letterSpacing: 0.5)),
+              ]),
+            ),
+            Expanded(child: _ModeSegment(label: 'Retail', selected: cart.mode == PriceMode.retail, accent: accent, onTap: () => cart.setMode(PriceMode.retail))),
+            Expanded(child: _ModeSegment(label: 'Wholesale', selected: cart.mode == PriceMode.wholesale, accent: accent, onTap: () => cart.setMode(PriceMode.wholesale))),
           ]),
         ),
-      );
+      ),
+    );
+  }
+}
+
+class _ModeSegment extends StatelessWidget {
+  const _ModeSegment({required this.label, required this.selected, required this.accent, required this.onTap});
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    return TactilePressable(
+      onTap: onTap,
+      semanticLabel: '$label pricing',
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        constraints: const BoxConstraints(minHeight: 38),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppTokens.tint(accent, amount: 0.16) : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppTokens.rControl),
+        ),
+        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 12, weight: FontWeight.w700, color: selected ? t.ink : t.inkMuted)),
+      ),
+    );
+  }
 }
 
 class _SessionStrip extends StatelessWidget {
@@ -562,34 +658,53 @@ class _SessionStrip extends StatelessWidget {
     final t = AppTokens.of(context);
     return ListenableBuilder(
       listenable: sessions,
-      builder: (context, _) => SizedBox(
-        height: 48,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
-          children: [
-            for (var i = 0; i < sessions.length; i++)
-              ManageChip(
-                label: sessions.countAt(i) == 0 ? sessions.labelAt(i) : '${sessions.labelAt(i)} · ${sessions.countAt(i)}',
-                on: i == sessions.activeIndex,
-                accent: accent,
-                onTap: () => sessions.switchTo(i),
-              ),
-            if (sessions.length > 1)
+      builder: (context, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s4, AppTokens.s16, 0),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.s8),
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: BorderRadius.circular(AppTokens.rCard),
+            border: Border.all(color: t.line),
+          ),
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
               Padding(
                 padding: const EdgeInsets.only(right: AppTokens.s8),
-                child: TactilePressable(
-                  onTap: () => sessions.close(sessions.activeIndex),
-                  semanticLabel: 'Close ${sessions.labelAt(sessions.activeIndex)}',
-                  child: SizedBox(width: 44, height: 44, child: Icon(Icons.close_rounded, size: 20, color: t.inkMuted)),
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.shopping_bag_outlined, size: 17, color: accent),
+                  const SizedBox(width: 6),
+                  Text('CARTS', style: AppType.sans(size: 10, weight: FontWeight.w800, color: t.inkMuted, letterSpacing: 0.5)),
+                  const SizedBox(width: AppTokens.s8),
+                  Container(width: 1, height: 22, color: t.line),
+                  const SizedBox(width: AppTokens.s8),
+                ]),
               ),
-            TactilePressable(
-              onTap: sessions.create,
-              semanticLabel: 'New cart',
-              child: SizedBox(width: 44, height: 44, child: Icon(Icons.add_rounded, size: 22, color: t.ink)),
-            ),
-          ],
+              for (var i = 0; i < sessions.length; i++)
+                ManageChip(
+                  label: sessions.countAt(i) == 0 ? sessions.labelAt(i) : '${sessions.labelAt(i)} · ${sessions.countAt(i)}',
+                  on: i == sessions.activeIndex,
+                  accent: accent,
+                  onTap: () => sessions.switchTo(i),
+                ),
+              if (sessions.length > 1)
+                Padding(
+                  padding: const EdgeInsets.only(right: AppTokens.s8),
+                  child: TactilePressable(
+                    onTap: () => sessions.close(sessions.activeIndex),
+                    semanticLabel: 'Close ${sessions.labelAt(sessions.activeIndex)}',
+                    child: SizedBox(width: 40, height: 44, child: Icon(Icons.close_rounded, size: 20, color: t.inkMuted)),
+                  ),
+                ),
+              TactilePressable(
+                onTap: sessions.create,
+                semanticLabel: 'New cart',
+                child: SizedBox(width: 40, height: 44, child: Icon(Icons.add_rounded, size: 22, color: accent)),
+              ),
+            ],
+          ),
         ),
       ),
     );
