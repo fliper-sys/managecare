@@ -15,6 +15,11 @@ import '../../../providers/auto_provider.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../industry_specific/auto/screens/create_vehicle_screen.dart';
+import '../../../design/components/components.dart' show DialogAction, showManageDialog;
+import '../../../features/retail/customers/customer_details_view.dart';
+import '../../../features/retail/home/retail_access_scope.dart';
+import '../../../shared_features/active_profile.dart';
+import '../../../shared_features/ui_v2.dart';
 
 class CustomerDetailsScreen extends StatefulWidget {
   final String customerId;
@@ -165,8 +170,28 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     }
   }
 
+  /// v2 is used for the business types that have a v2 profile (retail, bakery,
+  /// petroleum, gas) unless `UI_V2=off`.
+  bool _useV2(BuildContext context) {
+    final type = context.read<BusinessProvider>().currentBusiness?.businessType ?? '';
+    return UiV2.enabledFor(type);
+  }
+
   Future<void> _deleteCustomer() async {
-    final confirm = await showDialog<bool>(
+    final confirm = _useV2(context)
+        ? await showManageDialog<bool>(
+            context,
+            title: 'Delete customer',
+            message: 'Delete this customer? This cannot be undone.',
+            actions: const [DialogAction('Cancel', false), DialogAction('Delete', true, destructive: true)],
+          )
+        : await _legacyDeleteDialog();
+    if (confirm != true) return;
+    await _doDelete();
+  }
+
+  Future<bool?> _legacyDeleteDialog() async {
+    return await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Customer'),
@@ -185,8 +210,9 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
       ),
     );
 
-    if (confirm != true) return;
+  }
 
+  Future<void> _doDelete() async {
     try {
       await _repository.deleteCustomer(widget.customerId);
       if (!mounted) return;
@@ -258,6 +284,22 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_useV2(context)) {
+      final access = retailAccessOf(context);
+      return CustomerDetailsView(
+        accent: activeProfile(context).accent,
+        loading: _isLoading,
+        error: _error,
+        customer: _customer ?? const {},
+        history: _purchaseHistory,
+        historyLoading: _isLoadingHistory,
+        onBack: () => Navigator.of(context).maybePop(),
+        onRefresh: _loadCustomer,
+        onEdit: access.canSell ? _editCustomer : null,
+        onDelete: access.canRefund ? _deleteCustomer : null,
+        onSale: access.canSell ? _startSaleForCustomer : null,
+      );
+    }
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(title: const Text('Customer Details')),
