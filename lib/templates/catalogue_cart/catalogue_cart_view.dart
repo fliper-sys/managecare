@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../business_profiles/business_profile.dart';
 import '../../design/app_tokens.dart';
@@ -8,6 +9,7 @@ import '../../design/motion.dart';
 import '../../design/format.dart';
 import 'cart_models.dart';
 import 'price_editor.dart';
+import 'stock_math.dart';
 
 /// Catalogue and cart screen body shared by the catalogue-and-cart family.
 /// Words come from [terms], colour from [accent]; it reads no provider.
@@ -45,6 +47,33 @@ class CatalogueCartView extends StatefulWidget {
 class _CatalogueCartViewState extends State<CatalogueCartView> {
   String _query = '';
   String? _category;
+  CatalogueLayout _layout = CatalogueLayout.list;
+  static const _layoutKey = 'catalogue_layout';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLayout();
+  }
+
+  Future<void> _loadLayout() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = layoutFromName(prefs.getString(_layoutKey));
+      if (mounted && saved != _layout) setState(() => _layout = saved);
+    } catch (_) {
+      // No saved choice (or no storage in a test): stay on the list.
+    }
+  }
+
+  Future<void> _setLayout(CatalogueLayout next) async {
+    if (next == _layout) return;
+    setState(() => _layout = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_layoutKey, next.name);
+    } catch (_) {}
+  }
 
   List<String> get _categories {
     final set = <String>{for (final i in widget.items) if (i.category.isNotEmpty) i.category};
@@ -72,12 +101,18 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
           _ModeToggle(cart: widget.cart, accent: widget.accent),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, AppTokens.s8),
-          child: ManageField(
-            accent: widget.accent,
-            hint: 'Search ${widget.terms.items.toLowerCase()}',
-            prefixIcon: Icons.search_rounded,
-            onChanged: (v) => setState(() => _query = v),
-          ),
+          child: Row(children: [
+            Expanded(
+              child: ManageField(
+                accent: widget.accent,
+                hint: 'Search ${widget.terms.items.toLowerCase()}',
+                prefixIcon: Icons.search_rounded,
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            const SizedBox(width: AppTokens.s8),
+            _LayoutToggle(layout: _layout, accent: widget.accent, onChanged: _setLayout),
+          ]),
         ),
         if (cats.isNotEmpty)
           SizedBox(
@@ -122,7 +157,6 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
   }
 
   Widget _body(BuildContext context, List<CatalogueItem> visible) {
-    final t = AppTokens.of(context);
     if (widget.isLoading) {
       return ListView.separated(
         padding: const EdgeInsets.all(AppTokens.s16),
@@ -139,53 +173,86 @@ class _CatalogueCartViewState extends State<CatalogueCartView> {
     }
     return ListenableBuilder(
       listenable: widget.cart,
-      builder: (context, _) => ListView.separated(
-        padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, 112),
-        itemCount: visible.length,
-        separatorBuilder: (_, __) => const SizedBox(height: AppTokens.s8),
-        itemBuilder: (context, i) {
-          final item = visible[i];
-          return _ItemRow(
-            price: widget.cart.lineOf(item.id)?.unitPrice ?? widget.cart.listPriceOf(item),
-            custom: widget.cart.lineOf(item.id)?.overridden ?? false,
-            canEdit: widget.cart.canEditPrice,
-            onEditPrice: () {
-              final l = widget.cart.lineOf(item.id);
-              if (l != null) showPriceEditor(context, widget.cart, l);
+      builder: (context, _) {
+        Widget stepper(CatalogueItem item, int qty, bool soldOut) => _Stepper(
+              item: item,
+              qty: qty,
+              soldOut: soldOut,
+              accent: widget.accent,
+              onAdd: () {
+                if (!widget.cart.add(item)) widget.onOutOfStock?.call(item);
+              },
+              onMinus: () => widget.cart.decrement(item.id),
+            );
+        double left(CatalogueItem item) => remainingStock(item.stock, widget.cart.lineOf(item.id)?.inventoryQty ?? 0);
+        void editPrice(CatalogueItem item) {
+          final l = widget.cart.lineOf(item.id);
+          if (l != null) showPriceEditor(context, widget.cart, l);
+        }
+
+        if (_layout == CatalogueLayout.grid) {
+          final cols = gridColumns(MediaQuery.sizeOf(context).width);
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, 112),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: AppTokens.s8, crossAxisSpacing: AppTokens.s8, mainAxisExtent: 176),
+            itemCount: visible.length,
+            itemBuilder: (context, i) {
+              final item = visible[i];
+              final qty = widget.cart.qtyOf(item.id);
+              return _ItemTile(
+                item: item,
+                qty: qty,
+                remaining: left(item),
+                price: widget.cart.lineOf(item.id)?.unitPrice ?? widget.cart.listPriceOf(item),
+                custom: widget.cart.lineOf(item.id)?.overridden ?? false,
+                canEdit: widget.cart.canEditPrice,
+                onEditPrice: () => editPrice(item),
+                accent: widget.accent,
+                stepper: stepper(item, qty, item.stock <= 0),
+              );
             },
-            item: item,
-            qty: widget.cart.qtyOf(item.id),
-            accent: widget.accent,
-            onAdd: () {
-              if (!widget.cart.add(item)) widget.onOutOfStock?.call(item);
-            },
-            onMinus: () => widget.cart.decrement(item.id),
-            muted: t.inkMuted,
           );
-        },
-      ),
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(AppTokens.s16, AppTokens.s8, AppTokens.s16, 112),
+          itemCount: visible.length,
+          separatorBuilder: (_, __) => const SizedBox(height: AppTokens.s8),
+          itemBuilder: (context, i) {
+            final item = visible[i];
+            final qty = widget.cart.qtyOf(item.id);
+            return _ItemRow(
+              price: widget.cart.lineOf(item.id)?.unitPrice ?? widget.cart.listPriceOf(item),
+              custom: widget.cart.lineOf(item.id)?.overridden ?? false,
+              canEdit: widget.cart.canEditPrice,
+              onEditPrice: () => editPrice(item),
+              item: item,
+              qty: qty,
+              remaining: left(item),
+              accent: widget.accent,
+              stepper: stepper(item, qty, item.stock <= 0),
+            );
+          },
+        );
+      },
     );
   }
 }
 
 class _ItemRow extends StatelessWidget {
-  const _ItemRow({required this.price, required this.custom, required this.canEdit, required this.onEditPrice, required this.item, required this.qty, required this.accent, required this.onAdd, required this.onMinus, required this.muted});
+  const _ItemRow({required this.price, required this.custom, required this.canEdit, required this.onEditPrice, required this.item, required this.qty, required this.remaining, required this.accent, required this.stepper});
   final double price;
   final bool custom;
   final bool canEdit;
   final VoidCallback onEditPrice;
   final CatalogueItem item;
   final int qty;
+  final double remaining;
   final Color accent;
-  final VoidCallback onAdd;
-  final VoidCallback onMinus;
-  final Color muted;
+  final Widget stepper;
 
   @override
   Widget build(BuildContext context) {
     final t = AppTokens.of(context);
-    final soldOut = item.stock <= 0;
-    final low = !soldOut && item.stock < 10;
     return Container(
       constraints: const BoxConstraints(minHeight: 68),
       padding: const EdgeInsets.symmetric(horizontal: AppTokens.s12, vertical: AppTokens.s8),
@@ -216,35 +283,169 @@ class _ItemRow extends StatelessWidget {
               else
                 Text(formatNairaPrecise(price), style: AppType.mono(size: 13, color: custom ? t.warning : t.inkMuted)),
               const SizedBox(width: AppTokens.s8),
-              if (soldOut) const StatusChip(label: 'Sold out', tone: StatusTone.danger),
-              if (low) StatusChip(label: '${item.stock.toStringAsFixed(0)} left', tone: StatusTone.warning),
+              _StockBadge(remaining: remaining, unit: item.unit, soldOut: item.stock <= 0),
             ]),
           ]),
         ),
-        AnimatedSwitcher(
-          duration: Motion.scaled(context, Motion.press),
-          switchInCurve: Motion.bounce,
-          switchOutCurve: Curves.easeIn,
-          transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: FadeTransition(opacity: anim, child: child)),
-          child: qty == 0
-              ? _RoundBtn(key: const ValueKey('add'), icon: Icons.add_rounded, label: 'Add ${item.name}', onTap: soldOut ? null : onAdd, accent: accent, filled: true)
-              : Row(key: const ValueKey('stepper'), mainAxisSize: MainAxisSize.min, children: [
-                  _RoundBtn(icon: Icons.remove_rounded, label: 'Remove one ${item.name}', onTap: onMinus, accent: accent, filled: false),
-                  SizedBox(
-                    width: 32,
-                    // The count pops each time it changes, as the demo's stepper does.
-                    child: TweenAnimationBuilder<double>(
-                      key: ValueKey<int>(qty),
-                      tween: Tween<double>(begin: 1.35, end: 1),
-                      duration: Motion.scaled(context, Motion.press),
-                      curve: Motion.bounce,
-                      builder: (context, v, child) => Transform.scale(scale: v, child: child),
-                      child: Text('$qty', textAlign: TextAlign.center, style: AppType.mono(size: 16, weight: FontWeight.w700, color: t.ink)),
-                    ),
-                  ),
-                  _RoundBtn(icon: Icons.add_rounded, label: 'Add one more ${item.name}', onTap: onAdd, accent: accent, filled: true),
-                ]),
+        stepper,
+      ]),
+    );
+  }
+}
+
+/// Add button that turns into a minus / count / plus stepper once the item is
+/// in the cart. Shared by the list row and the grid tile.
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.item, required this.qty, required this.soldOut, required this.accent, required this.onAdd, required this.onMinus});
+  final CatalogueItem item;
+  final int qty;
+  final bool soldOut;
+  final Color accent;
+  final VoidCallback onAdd;
+  final VoidCallback onMinus;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    return AnimatedSwitcher(
+      duration: Motion.scaled(context, Motion.press),
+      switchInCurve: Motion.bounce,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: FadeTransition(opacity: anim, child: child)),
+      child: qty == 0
+          ? _RoundBtn(key: const ValueKey('add'), icon: Icons.add_rounded, label: 'Add ${item.name}', onTap: soldOut ? null : onAdd, accent: accent, filled: true)
+          : Row(key: const ValueKey('stepper'), mainAxisSize: MainAxisSize.min, children: [
+              _RoundBtn(icon: Icons.remove_rounded, label: 'Remove one ${item.name}', onTap: onMinus, accent: accent, filled: false),
+              SizedBox(
+                width: 32,
+                // The count pops each time it changes, as the demo's stepper does.
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey<int>(qty),
+                  tween: Tween<double>(begin: 1.35, end: 1),
+                  duration: Motion.scaled(context, Motion.press),
+                  curve: Motion.bounce,
+                  builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                  child: Text('$qty', textAlign: TextAlign.center, style: AppType.mono(size: 16, weight: FontWeight.w700, color: t.ink)),
+                ),
+              ),
+              _RoundBtn(icon: Icons.add_rounded, label: 'Add one more ${item.name}', onTap: onAdd, accent: accent, filled: true),
+            ]),
+    );
+  }
+}
+
+class _StockBadge extends StatelessWidget {
+  const _StockBadge({required this.remaining, required this.unit, required this.soldOut});
+  final double remaining;
+  final String unit;
+  final bool soldOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    final level = stockLevel(remaining);
+    final label = stockLabel(remaining, unit: unit, onHand: !soldOut);
+    final color = switch (level) {
+      StockLevel.ok => t.inkMuted,
+      StockLevel.low => t.warning,
+      StockLevel.none => t.danger,
+    };
+    return AnimatedSwitcher(
+      duration: Motion.scaled(context, Motion.press),
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero).animate(anim), child: child),
+      ),
+      child: Row(
+        key: ValueKey(label),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(level == StockLevel.none ? Icons.remove_shopping_cart_outlined : Icons.inventory_2_outlined, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(label, style: AppType.sans(size: 12, weight: level == StockLevel.ok ? FontWeight.w500 : FontWeight.w700, color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+/// One item as a grid tile: name, price, live stock and the add stepper.
+class _ItemTile extends StatelessWidget {
+  const _ItemTile({required this.item, required this.qty, required this.remaining, required this.price, required this.custom, required this.canEdit, required this.onEditPrice, required this.accent, required this.stepper});
+  final CatalogueItem item;
+  final int qty;
+  final double remaining;
+  final double price;
+  final bool custom;
+  final bool canEdit;
+  final VoidCallback onEditPrice;
+  final Color accent;
+  final Widget stepper;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    final priceText = Text(formatNairaPrecise(price), style: AppType.mono(size: 14, weight: FontWeight.w700, color: custom ? t.warning : t.ink));
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.s12),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(AppTokens.rRow),
+        border: Border.all(color: qty > 0 ? accent : t.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 14, weight: FontWeight.w700, color: t.ink, height: 1.2)),
+        const SizedBox(height: AppTokens.s4),
+        if (qty > 0 && canEdit)
+          TactilePressable(
+            onTap: onEditPrice,
+            semanticLabel: 'Edit price of ${item.name}',
+            child: Row(mainAxisSize: MainAxisSize.min, children: [priceText, const SizedBox(width: 4), Icon(Icons.edit_outlined, size: 13, color: custom ? t.warning : t.inkMuted)]),
+          )
+        else
+          priceText,
+        const SizedBox(height: AppTokens.s4),
+        _StockBadge(remaining: remaining, unit: item.unit, soldOut: item.stock <= 0),
+        const Spacer(),
+        Align(alignment: Alignment.centerRight, child: stepper),
+      ]),
+    );
+  }
+}
+
+/// List / grid switch beside the search field.
+class _LayoutToggle extends StatelessWidget {
+  const _LayoutToggle({required this.layout, required this.accent, required this.onChanged});
+  final CatalogueLayout layout;
+  final Color accent;
+  final ValueChanged<CatalogueLayout> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTokens.of(context);
+    Widget seg(CatalogueLayout l, IconData icon, String label) {
+      final on = layout == l;
+      return TactilePressable(
+        onTap: () => onChanged(l),
+        semanticLabel: label,
+        child: Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? AppTokens.tint(accent, amount: 0.18) : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppTokens.rControl),
+          ),
+          child: Icon(icon, size: 20, color: on ? accent : t.inkMuted),
         ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(color: t.surface, borderRadius: BorderRadius.circular(AppTokens.rControl), border: Border.all(color: t.line)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg(CatalogueLayout.list, Icons.view_agenda_outlined, 'List view'),
+        seg(CatalogueLayout.grid, Icons.grid_view_rounded, 'Grid view'),
       ]),
     );
   }

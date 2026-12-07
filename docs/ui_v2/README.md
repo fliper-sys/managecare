@@ -201,3 +201,7 @@ Audit of the four v2 homes against the old dashboards: the fuel homes (petroleum
 ## Customer details (v2)
 
 `CustomerDetailsView` (`lib/features/retail/customers/`) draws the customer page for business types on v2: header with initials and status, orders / total spent / points, Start a sale, tap-to-copy contacts, and the purchase history newest first with the average sale. `CustomerDetailsScreen` keeps loading, local caching, editing, deleting and starting a sale, and swaps its `build` when `UiV2.enabledFor(type)`; pull down to refresh. Access: edit and Start a sale need sales access; delete needs refund/delete access (owner, admin, manager), otherwise the buttons are hidden. Editing still opens the old edit form. Rules in `customer_details_math.dart`, tests in `test/ui_v2/customer_details_math_test.dart`.
+
+## Sales screen: grid / list and live stock
+
+The catalogue in the sales screen (`CatalogueCartView`, used by retail and bakery) has a List / Grid switch beside the search field; the choice is remembered on the device. Each item, in both layouts, shows how many are still free after the current cart (stock on hand minus the cart's quantity, wholesale units counted by their stock multiplier): it counts down as items are added and back up when removed, turns amber under 10 and red at none ("None left", or "Sold out" when there was no stock to begin with). Stock on hand itself still changes only at checkout. Rules in `lib/templates/catalogue_cart/stock_math.dart`, tests in `test/ui_v2/catalogue_stock_math_test.dart`.
