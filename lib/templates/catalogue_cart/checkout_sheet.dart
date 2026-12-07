@@ -257,6 +257,33 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     );
   }
 
+  /// Retail / Wholesale for one cart line: two joined segments, so it reads as
+  /// a price setting and not as a payment or store choice.
+  Widget _priceModeToggle(AppTokens t, PriceMode current, ValueChanged<PriceMode>? onChanged) {
+    Widget seg(PriceMode m, String label) {
+      final on = current == m;
+      return TactilePressable(
+        onTap: onChanged == null ? null : () => onChanged(m),
+        semanticLabel: '$label price${on ? ', selected' : ''}',
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          constraints: const BoxConstraints(minHeight: 36, minWidth: 84),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.s12),
+          decoration: BoxDecoration(color: on ? AppTokens.tint(widget.accent, amount: 0.2) : Colors.transparent, borderRadius: BorderRadius.circular(AppTokens.rControl - 2)),
+          child: Text(label, style: AppType.sans(size: 12, weight: FontWeight.w700, color: on ? t.ink : t.inkMuted)),
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppTokens.s8),
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: t.raised, borderRadius: BorderRadius.circular(AppTokens.rControl), border: Border.all(color: t.line)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [seg(PriceMode.retail, 'Retail'), seg(PriceMode.wholesale, 'Wholesale')]),
+    );
+  }
+
   Widget _sectionLabel(AppTokens t, String text) => Padding(
         padding: const EdgeInsets.only(left: 2),
         child: Text(text.toUpperCase(), style: AppType.sans(size: 10, weight: FontWeight.w800, color: t.inkFaint, height: 1.2)),
@@ -264,9 +291,11 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
 
   /// A store is a place, so it is a pill with a shop icon and a tick when
   /// chosen. It does not look like a payment tile or a plain chip.
-  Widget _storeChip(AppTokens t, String label, bool on, VoidCallback? tap) => TactilePressable(
+  Widget _storeChip(AppTokens t, String label, bool on, VoidCallback? tap) => _pill(t, label, on, tap, Icons.storefront_outlined, 'Store $label${on ? ', selected' : ''}');
+
+  Widget _pill(AppTokens t, String label, bool on, VoidCallback? tap, IconData icon, String semantic) => TactilePressable(
         onTap: tap,
-        semanticLabel: 'Store $label${on ? ', selected' : ''}',
+        semanticLabel: semantic,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           constraints: const BoxConstraints(minHeight: 44),
@@ -277,7 +306,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
             border: Border.all(color: on ? widget.accent : t.line, width: on ? 1.6 : 1),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.storefront_outlined, size: 18, color: on ? widget.accent : t.inkMuted),
+            Icon(icon, size: 18, color: on ? widget.accent : t.inkMuted),
             const SizedBox(width: AppTokens.s8),
             Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 13, weight: FontWeight.w700, color: on ? t.ink : t.inkMuted))),
             if (on) ...[const SizedBox(width: AppTokens.s8), Icon(Icons.check_circle_rounded, size: 16, color: widget.accent)],
@@ -335,22 +364,6 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
       ]);
     });
   }
-
-  Widget _chip(AppTokens t, String label, bool on, VoidCallback? tap) => TactilePressable(
-        onTap: tap,
-        semanticLabel: label,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 80),
-          padding: const EdgeInsets.symmetric(horizontal: AppTokens.s16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? AppTokens.tint(widget.accent) : t.raised,
-            borderRadius: BorderRadius.circular(AppTokens.rControl),
-            border: Border.all(color: on ? widget.accent : t.line),
-          ),
-          child: Text(label, style: AppType.sans(size: 13, weight: FontWeight.w700, color: on ? t.ink : t.inkMuted)),
-        ),
-      );
 
   Widget _amountField(AppTokens t, String label, TextEditingController c, bool busy) => Padding(
         padding: const EdgeInsets.only(bottom: AppTokens.s8),
@@ -432,11 +445,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
             if (l.item.hasWholesale)
               Align(
                 alignment: Alignment.centerLeft,
-                child: Wrap(spacing: AppTokens.s8, children: [
-                  for (final m in PriceMode.values)
-                    _chip(t, m == PriceMode.retail ? 'Retail' : 'Wholesale', l.mode == m,
-                        busy ? null : () => widget.cart.setLineMode(l.item.id, m)),
-                ]),
+                child: _priceModeToggle(t, l.mode, busy ? null : (m) => widget.cart.setLineMode(l.item.id, m)),
               ),
           ],
           Divider(color: t.line),
@@ -570,7 +579,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         const SizedBox(height: AppTokens.s8),
         Wrap(spacing: AppTokens.s8, runSpacing: AppTokens.s8, children: [
           for (final d in const <int?>[null, 7, 14, 30])
-            _chip(t, d == null ? 'No due date' : 'Due in $d days', _dueDays == d, busy ? null : () => setState(() => _dueDays = d)),
+            _pill(t, d == null ? 'No due date' : 'Due in $d days', _dueDays == d, busy ? null : () => setState(() => _dueDays = d), d == null ? Icons.event_busy_outlined : Icons.event_outlined, d == null ? 'No due date' : 'Due in $d days'),
         ]),
         if (problem != null) ...[
           const SizedBox(height: AppTokens.s8),

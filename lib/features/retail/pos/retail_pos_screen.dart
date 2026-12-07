@@ -479,7 +479,7 @@ class _PosBodyState extends State<_PosBody> {
                     cart: cart,
                     terms: profile.terms,
                     accent: profile.accent,
-                    methods: const [PayMethod.cash, PayMethod.transfer, PayMethod.card],
+                    methods: const [PayMethod.cash, PayMethod.transfer, PayMethod.card, PayMethod.credit],
                     stores: [for (final s in retail.stores) StoreOption(s.id, s.name)],
                     initialStoreId: _storeFilter,
                     customers: [for (final c in customers) CustomerOption(id: c.id, name: c.name, phone: c.phone, email: c.email)],

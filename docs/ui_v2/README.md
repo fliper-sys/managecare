@@ -209,3 +209,5 @@ The catalogue in the sales screen (`CatalogueCartView`, used by retail and baker
 ## Complete sale sheet: store and payment pickers
 
 Stores and payment methods no longer share one chip style. Each group has a caption ("Sell from", "Pay with"). Stores are pills with a shop icon and a tick on the chosen one; payment methods are equal-width tiles with an icon over the name (cash, transfer, card, credit, split), the chosen one filled with the accent. Only the picker widgets changed; selection, credit lookup and split logic are as before.
+
+Credit is now offered in the retail and bakery sale sheet (it was missing from the methods list, although the sheet and the sale completion already handled it: pick a customer, the limit is checked, optional deposit and due date). The Retail / Wholesale switch on a cart line is a joined segmented control, and the credit due-date options are pills with a calendar icon.
