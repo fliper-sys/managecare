@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/routes.dart';
+import '../../../core/utils/worker_permissions.dart';
 
 /// One tool on the retail or bakery home. [route] is null for customer care,
 /// which opens WhatsApp instead of a screen.
@@ -72,4 +73,101 @@ List<RetailToolGroup> filterRetailTools(List<RetailToolGroup> groups, String que
       if (g.tools.any((t) => t.label.toLowerCase().contains(q)))
         RetailToolGroup(g.title, [for (final t in g.tools) if (t.label.toLowerCase().contains(q)) t]),
   ];
+}
+
+/// Which retail and bakery tools one person may open. Same rules as the old
+/// dashboard: owners and the full-access roles open everything; a worker's
+/// tiles are decided by their role and any permissions the admin set, and a
+/// tool they cannot open is shown locked instead of hidden.
+@immutable
+class RetailAccess {
+  const RetailAccess({
+    required this.full,
+    required this.canSell,
+    required this.canSeeSales,
+    required this.canRefund,
+    required this.canViewInventory,
+    required this.canManageInventory,
+    required this.canProcure,
+    required this.canReports,
+    required this.canExpenses,
+    required this.canStaff,
+    required this.canAttendance,
+  });
+
+  final bool full;
+  final bool canSell;
+  final bool canSeeSales;
+  final bool canRefund;
+  final bool canViewInventory;
+  final bool canManageInventory;
+  final bool canProcure;
+  final bool canReports;
+  final bool canExpenses;
+  final bool canStaff;
+  final bool canAttendance;
+
+  factory RetailAccess.from({required bool isOwner, required String role, required List<String> permissions}) {
+    final r = WorkerPermissions.normalizeRole(role);
+    final full = isOwner || const ['owner', 'admin', 'sub_admin', 'manager'].contains(r);
+    bool eff(String p) => full || WorkerPermissions.hasEffectivePermission(role, permissions, p);
+    final sell = full || WorkerPermissions.canManageSalesForUser(role, permissions);
+    final analytics = full || WorkerPermissions.canViewAnalyticsForUser(role, permissions);
+    return RetailAccess(
+      full: full,
+      canSell: sell,
+      canSeeSales: sell || analytics,
+      canRefund: full || WorkerPermissions.canRefundOrDeleteSales(role),
+      canViewInventory: full || WorkerPermissions.canViewInventoryForUser(role, permissions),
+      canManageInventory: full || WorkerPermissions.canManageInventoryForUser(role, permissions),
+      canProcure: full || WorkerPermissions.canAccessProcurementForUser(role, permissions),
+      canReports: full || WorkerPermissions.canAccessReportsForUser(role, permissions),
+      canExpenses: full || WorkerPermissions.canAccessExpensesForUser(role, permissions),
+      canStaff: full || WorkerPermissions.canManageStaffForUser(role, permissions),
+      canAttendance: eff('attendance') || WorkerPermissions.canAttendanceForUser(role, permissions),
+    );
+  }
+
+  /// Whether the tool with [id] (see [retailToolGroups]) may be opened.
+  bool allows(String id) {
+    switch (id) {
+      case 'pos':
+      case 'customers':
+        return canSell;
+      case 'sales_history':
+        return canSeeSales;
+      case 'refunds':
+        return canRefund;
+      case 'distributors':
+        return canReports || canSeeSales;
+      case 'add_item':
+      case 'expiry':
+      case 'resupply':
+      case 'inventory':
+        return canManageInventory;
+      case 'low_stock':
+        return canManageInventory || canViewInventory;
+      case 'procurement':
+      case 'procurement_history':
+      case 'suppliers':
+        return canProcure;
+      case 'stores':
+      case 'printer':
+        return full;
+      case 'reports':
+      case 'baker_performance':
+      case 'customer_report':
+        return canReports;
+      case 'inventory_report':
+        return canReports || canManageInventory;
+      case 'expenses':
+        return canExpenses;
+      case 'workers':
+        return canStaff;
+      case 'attendance':
+        return canAttendance;
+      default:
+        return true; // customer care and anything new
+    }
+  }
 }

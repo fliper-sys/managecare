@@ -24,6 +24,7 @@ class RetailHomeView extends StatelessWidget {
     required this.onRowDone,
     this.toolGroups = const [],
     this.onOpenTool,
+    this.lockedToolIds = const {},
   });
 
   final BusinessProfile profile;
@@ -37,6 +38,10 @@ class RetailHomeView extends StatelessWidget {
   /// Every other tool the old dashboard offered, grouped. Empty hides the section.
   final List<RetailToolGroup> toolGroups;
   final void Function(RetailTool tool)? onOpenTool;
+
+  /// Tools this person may not open. They stay visible but dimmed with a lock;
+  /// tapping one still reports through [onOpenTool] so the screen can explain.
+  final Set<String> lockedToolIds;
 
   String _delta() {
     final d = data.deltaPercent;
@@ -133,7 +138,7 @@ class RetailHomeView extends StatelessWidget {
         ],
         if (toolGroups.isNotEmpty && onOpenTool != null) ...[
           const SizedBox(height: AppTokens.s16),
-          stag(_ToolsSection(groups: toolGroups, accent: accent, onOpen: onOpenTool!)),
+          stag(_ToolsSection(groups: toolGroups, accent: accent, locked: lockedToolIds, onOpen: onOpenTool!)),
         ],
       ],
     );
@@ -142,9 +147,10 @@ class RetailHomeView extends StatelessWidget {
 
 /// All tools, grouped, with a search box. Tiles are three across on a phone.
 class _ToolsSection extends StatefulWidget {
-  const _ToolsSection({required this.groups, required this.accent, required this.onOpen});
+  const _ToolsSection({required this.groups, required this.accent, required this.locked, required this.onOpen});
   final List<RetailToolGroup> groups;
   final Color accent;
+  final Set<String> locked;
   final void Function(RetailTool tool) onOpen;
 
   @override
@@ -182,20 +188,23 @@ class _ToolsSectionState extends State<_ToolsSection> {
               for (final tool in g.tools)
                 SizedBox(
                   width: w,
-                  child: ManageCard(
+                  child: Opacity(
+                    opacity: widget.locked.contains(tool.id) ? 0.45 : 1,
+                    child: ManageCard(
                     padding: const EdgeInsets.symmetric(vertical: AppTokens.s12, horizontal: AppTokens.s8),
-                    semanticLabel: tool.label,
+                    semanticLabel: widget.locked.contains(tool.id) ? '${tool.label}, locked' : tool.label,
                     onTap: () => widget.onOpen(tool),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Container(
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(color: AppTokens.tint(widget.accent), borderRadius: BorderRadius.circular(AppTokens.rControl)),
-                        child: Icon(tool.icon, size: 20, color: widget.accent),
+                        child: Icon(widget.locked.contains(tool.id) ? Icons.lock_outline_rounded : tool.icon, size: 20, color: widget.accent),
                       ),
                       const SizedBox(height: AppTokens.s8),
                       Text(tool.label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.sans(size: 11, weight: FontWeight.w700, color: t.ink, height: 1.2)),
                     ]),
+                  ),
                   ),
                 ),
             ]);
