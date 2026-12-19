@@ -8,6 +8,7 @@ import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../../widgets/loading_indicator.dart';
 import '../../../services/email_service.dart';
+import '../../../core/utils/email_validation.dart';
 import '../../../data/repositories/customer_repository_impl.dart';
 import '../../../providers/business_provider.dart';
 import '../../../data/local/database_helper.dart';
@@ -362,9 +363,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value != null &&
-                      value.isNotEmpty &&
-                      !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                          .hasMatch(value)) {
+                      value.trim().isNotEmpty &&
+                      !isValidEmail(value)) {
                     return 'Please enter a valid email';
                   }
                   return null;

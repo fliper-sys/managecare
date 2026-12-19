@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/utils/email_validation.dart';
 
 import '../../../core/constants/routes.dart';
 import '../../../core/constants/business_types.dart';
@@ -873,7 +874,7 @@ class _LoginScreenState extends State<LoginScreen>
                       prefixIcon: Icons.badge_outlined,
                       validator: (v) {
                         if (v?.trim().isEmpty == true) return 'Email required';
-                        if (!v!.contains('@')) return 'Invalid email';
+                        if (!isValidEmail(v)) return 'Enter a valid email address';
                         return null;
                       },
                     )
@@ -886,7 +887,7 @@ class _LoginScreenState extends State<LoginScreen>
                       prefixIcon: Icons.email_outlined,
                       validator: (v) {
                         if (v?.trim().isEmpty == true) return 'Email required';
-                        if (!v!.contains('@')) return 'Invalid email';
+                        if (!isValidEmail(v)) return 'Enter a valid email address';
                         return null;
                       },
                     ),

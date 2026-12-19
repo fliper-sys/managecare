@@ -983,7 +983,17 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
                       controller: _taxCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Tax (%)', border: OutlineInputBorder()),
-                      onChanged: (v) => setState(() => _taxPercent = double.tryParse(v) ?? 0.0),
+                      onChanged: (v) {
+                        final parsed = double.tryParse(v) ?? 0.0;
+                        // Tax is a percentage: keep it within 0-100.
+                        final clamped = parsed.clamp(0.0, 100.0).toDouble();
+                        if (clamped != parsed) {
+                          _taxCtrl.text = clamped.toStringAsFixed(0);
+                          _taxCtrl.selection = TextSelection.collapsed(
+                              offset: _taxCtrl.text.length);
+                        }
+                        setState(() => _taxPercent = clamped);
+                      },
                     ),
                   ),
                   const SizedBox(width: 12),

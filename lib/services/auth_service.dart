@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'backend_session.dart';
+
 /// Thin wrapper over Supabase Auth (GoTrue), mirroring the previous
 /// FirebaseAuth-backed AuthService's public surface so callers don't need to
 /// change. Session persistence/restore across app restarts is handled by the
@@ -52,9 +54,11 @@ class AuthService {
 
   Future<void> sendPasswordResetEmail({required String email}) async {
     try {
-      await _auth.resetPasswordForEmail(email.trim());
-    } on AuthException {
-      rethrow;
+      // New backend: emails a one-time link (4h expiry). Always succeeds
+      // for unknown addresses so accounts cannot be probed.
+      await BackendSession.instance.requestPasswordReset(email);
+    } on BackendAuthException catch (e) {
+      throw Exception(e.message);
     } catch (e) {
       throw Exception('Password reset failed: $e');
     }
