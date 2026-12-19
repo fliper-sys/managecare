@@ -231,6 +231,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen>
               children: [
                 TextField(
                   controller: _searchController,
+                  onChanged: (v) => setState(() => _searchQuery = v),
                   style: TextStyle(color: theme.colorScheme.onPrimary),
                   decoration: InputDecoration(
                     hintText: 'Search by order ID, customer...',
@@ -434,6 +435,29 @@ class _SalesList extends StatefulWidget {
 class _SalesListState extends State<_SalesList> {
   // No repository needed; we use RetailProvider.getSalesHistoryPage for paging and range filtering
   List<Map<String, dynamic>> _sales = [];
+  String _searchQuery = '';
+
+  /// Sales matching the search box (order id, customer, payment method,
+  /// worker, status or amount). Empty query shows everything.
+  List<Map<String, dynamic>> get _visibleSales {
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) return _sales;
+    return _sales.where((sale) {
+      final haystack = [
+        sale['id'],
+        sale['referenceId'],
+        sale['customer'],
+        sale['customerName'],
+        sale['buyerName'],
+        sale['paymentMethod'],
+        sale['workerName'],
+        sale['status'],
+        sale['finalAmount'],
+        sale['totalAmount'],
+      ].where((v) => v != null).map((v) => v.toString().toLowerCase()).join(' ');
+      return haystack.contains(q);
+    }).toList();
+  }
   bool _isLoading = true;
   bool _isLoadingMore = false;
   String? _error;
@@ -748,13 +772,21 @@ class _SalesListState extends State<_SalesList> {
       );
     }
 
+    final visibleSales = _visibleSales;
+    if (visibleSales.isEmpty) {
+      return const Center(
+        child: Text('No sales match your search',
+            style: AppTextStyles.subtitle1),
+      );
+    }
+
     return ListView.separated(
       controller: _scrollController,
       padding: const EdgeInsets.all(20),
-      itemCount: _sales.length + (_isLoadingMore ? 1 : 0),
+      itemCount: visibleSales.length + (_isLoadingMore ? 1 : 0),
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        if (index >= _sales.length) {
+        if (index >= visibleSales.length) {
           return const Center(
               child: Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
@@ -762,7 +794,7 @@ class _SalesListState extends State<_SalesList> {
           ));
         }
 
-        final sale = _sales[index];
+        final sale = visibleSales[index];
         // Ensure we have all required data for display
         final items = (sale['items'] as List?)?.length ??
             (sale['cartItems'] as List?)?.length ??
