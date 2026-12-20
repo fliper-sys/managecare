@@ -206,6 +206,9 @@ class _LeaseManagementScreenEnhancedState
                       selectedPropertyId.isEmpty ? null : selectedPropertyId,
                   decoration: InputDecoration(
                     labelText: 'Select Property',
+                    helperText: provider.getAvailableProperties().isEmpty
+                        ? 'No available properties. Add one, or mark a property as available.'
+                        : null,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8)),
                   ),
@@ -224,6 +227,9 @@ class _LeaseManagementScreenEnhancedState
                       selectedTenantId.isEmpty ? null : selectedTenantId,
                   decoration: InputDecoration(
                     labelText: 'Select Tenant',
+                    helperText: provider.tenants.isEmpty
+                        ? 'No tenants yet. Add a tenant first.'
+                        : null,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8)),
                   ),

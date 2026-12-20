@@ -539,8 +539,11 @@ class RealEstateProvider extends ChangeNotifier {
       _properties.insert(0, p);
       _errorMessage = '';
 
-      // Send push notification for new property
-      await notifyPropertyCreated(p);
+      // The notification is best effort: it must never make a saved
+      // property look like a failed one.
+      try {
+        await notifyPropertyCreated(p);
+      } catch (_) {}
 
       notifyListeners();
     } catch (e) {
