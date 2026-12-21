@@ -1155,7 +1155,7 @@ class _ProductListTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        '${product.stock} Left',
+                        '${formatQuantity(product.stock)} Left',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,

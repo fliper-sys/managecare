@@ -36,3 +36,9 @@ String formatCurrencyCompact(double amount, {String symbol = kNairaSymbol}) {
   if (abs >= 1000) return '$sign$symbol${trim(abs / 1000)}k';
   return '$sign$symbol${abs.toStringAsFixed(0)}';
 }
+
+/// Formats a stock quantity without a trailing ".0" (11.0 -> "11", 2.5 -> "2.5").
+String formatQuantity(num value) {
+  if (value == value.roundToDouble()) return value.toInt().toString();
+  return value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
+}
