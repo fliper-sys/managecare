@@ -11,6 +11,13 @@ DateTime parseTimestamp(dynamic value) {
   if (value == null) return DateTime.now();
   if (value is DateTime) return value;
   if (value is Timestamp) return value.toDate();
+  // Timestamp from the API-backed Firestore stand-in (services/firestore_compat.dart).
+  if (value is! String && value is! num) {
+    try {
+      final d = (value as dynamic).toDate();
+      if (d is DateTime) return d;
+    } catch (_) {}
+  }
   if (value is num) return DateTime.fromMillisecondsSinceEpoch(value.toInt());
   if (value is String) {
     // Try ISO parse. The backend (Postgres TIMESTAMPTZ) always returns
