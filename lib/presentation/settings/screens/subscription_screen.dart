@@ -25,13 +25,25 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     return FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
   }
 
+  /// `??` keeps empty strings, so a blank stored plan used to hide the real
+  /// tier and the screen showed "N/A". Skip null and blank values instead.
+  static String _firstNonBlank(List<String?> values) {
+    for (final v in values) {
+      if (v != null && v.trim().isNotEmpty) return v.trim();
+    }
+    return 'tier1';
+  }
+
   @override
   void initState() {
     super.initState();
     final business = context.read<BusinessProvider>().currentBusiness;
     _currentPlan =
-        (business?.subscriptionPlan ?? business?.subscriptionTier ?? 'tier1')
-            .toLowerCase();
+        _firstNonBlank([
+      business?.subscriptionPlan,
+      business?.subscriptionTier,
+      'tier1',
+    ]).toLowerCase();
   }
 
   Widget _buildCurrentPlanCard(
@@ -329,8 +341,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         final business = businessProvider.currentBusiness;
         final hasActiveSubscription = business?.isSubscriptionActive ?? false;
         final currentPlanId =
-            (business?.subscriptionPlan ?? business?.subscriptionTier ?? _currentPlan)
-                .toLowerCase();
+            _firstNonBlank([
+          business?.subscriptionPlan,
+          business?.subscriptionTier,
+          _currentPlan,
+        ]).toLowerCase();
         final fallbackPlans = SubscriptionService.getPlansForBusinessType(
           business?.businessType,
           tierId: business?.subscriptionTier,

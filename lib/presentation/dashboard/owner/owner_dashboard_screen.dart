@@ -2140,7 +2140,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                             context, Routes.autoPartsInventory),
                         )
                         : _smallStatChip(
-                          '${business.totalProducts ?? 0}',
+                          '${_liveProductCount(context, business.totalProducts ?? 0)}',
                           'Products',
                           onTap: () =>
                             Navigator.pushNamed(context, Routes.inventory),
@@ -2149,7 +2149,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _smallStatChip(
-                        '${business.totalCustomers ?? 0}',
+                        '${_liveCustomerCount(context, business.totalCustomers ?? 0)}',
                         'Customers',
                         onTap: () =>
                             Navigator.pushNamed(context, Routes.customers),
@@ -2637,6 +2637,18 @@ Future<void> _loadRetailMetrics(String businessId) async {
         ),
       ),
     );
+  }
+
+  /// Live counts from loaded providers; the business record's stored totals are
+  /// only the figures typed at sign-up and never update after that.
+  int _liveProductCount(BuildContext context, int stored) {
+    final live = context.watch<RetailProvider>().products.length;
+    return live > 0 ? live : stored;
+  }
+
+  int _liveCustomerCount(BuildContext context, int stored) {
+    final live = context.watch<CustomerProvider>().customers.length;
+    return live > 0 ? live : stored;
   }
 
   Widget _smallStatChip(String value, String label, {VoidCallback? onTap}) {
