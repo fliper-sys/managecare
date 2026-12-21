@@ -1,3 +1,4 @@
+import '../../../core/utils/confirm_logout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/constants/routes.dart';
@@ -122,6 +123,8 @@ class _WorkerDashboardScreenState extends State<WorkerDashboardScreen> {
   }
 
   Future<void> _handleLogout(BuildContext context) async {
+    if (!await confirmLogout(context)) return;
+    if (!context.mounted) return;
     try {
       await context.read<AuthProvider>().logout();
       if (context.mounted) {
