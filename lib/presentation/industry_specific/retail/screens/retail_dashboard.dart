@@ -1,3 +1,4 @@
+import '../../../../core/utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/auth_provider.dart';
@@ -303,7 +304,7 @@ class _RetailDashboardState extends State<RetailDashboard> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'N${(totalRevenue / 1000).toStringAsFixed(1)}k',
+                        formatCurrencyCompact(totalRevenue),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 30,

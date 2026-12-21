@@ -302,12 +302,17 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     }
 
     // Totals: subtotal, tax, discount, finalAmount
+    // The subtotal is BEFORE tax and discount. Falling back to the sale total
+    // (which already includes them) made the subtotal and total identical and
+    // hid the tax and discount lines, so prefer the sum of the items.
     final subtotal = _firstPositiveAmount(
-      [sale['subtotal'], sale['subTotal'], sale['totalAmount'], sale['total']],
-      itemsTotal,
+      [sale['subtotal'], sale['subTotal'], itemsTotal],
+      _firstPositiveAmount([sale['totalAmount'], sale['total']], 0.0),
     );
-    final tax = (sale['tax'] ?? sale['taxAmount'] ?? 0.0);
-    final discount = (sale['discount'] ?? sale['discountAmount'] ?? 0.0);
+    // A field present but 0 must not hide a real value in its alias.
+    final tax = _firstPositiveAmount([sale['tax'], sale['taxAmount']], 0.0);
+    final discount =
+        _firstPositiveAmount([sale['discount'], sale['discountAmount']], 0.0);
     final finalAmount = _firstPositiveAmount(
       [
         sale['finalAmount'],
