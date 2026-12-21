@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../data/models/loyalty_member_model.dart';
 import '../data/models/loyalty_transaction_model.dart';
 
