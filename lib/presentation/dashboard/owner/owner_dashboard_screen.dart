@@ -27,6 +27,8 @@ import '../../../providers/hotel_provider.dart';
 import '../../../providers/pharmacy_provider.dart';
 import '../../../providers/retail_provider.dart';
 import 'package:business_manager/presentation/industry_specific/salon/providers/salon_provider.dart';
+import '../../industry_specific/wholesale/providers/wholesale_provider.dart';
+import '../../../core/utils/context_extensions.dart';
 import '../../industry_specific/realestate/providers/real_estate_provider.dart';
 import '../../../services/analytics_service.dart';
 import '../../../services/business_restriction_service.dart';
@@ -2140,7 +2142,7 @@ Future<void> _loadRetailMetrics(String businessId) async {
                             context, Routes.autoPartsInventory),
                         )
                         : _smallStatChip(
-                          '${_liveProductCount(context, business.totalProducts ?? 0)}',
+                          '${_liveProductCount(context, business.totalProducts ?? 0, business.businessType)}',
                           'Products',
                           onTap: () =>
                             Navigator.pushNamed(context, Routes.inventory),
@@ -2641,9 +2643,22 @@ Future<void> _loadRetailMetrics(String businessId) async {
 
   /// Live counts from loaded providers; the business record's stored totals are
   /// only the figures typed at sign-up and never update after that.
-  int _liveProductCount(BuildContext context, int stored) {
-    final live = context.watch<RetailProvider>().products.length;
-    return live > 0 ? live : stored;
+  int _liveProductCount(BuildContext context, int stored,
+      [String? businessType]) {
+    final type = (businessType ?? '').toLowerCase();
+    int? live;
+    if (type == 'pharmacy') {
+      live = context.tryWatch<PharmacyProvider>()?.drugs.length;
+    } else if (type == 'wholesale' || type == 'warehouse') {
+      live = context.tryWatch<WholesaleProvider>()?.products.length;
+    } else if (type == 'drink' || type == 'bar') {
+      live = context.tryWatch<DrinkProvider>()?.drinks.length;
+    } else if (type == 'salon') {
+      live = context.tryWatch<SalonProvider>()?.products.length;
+    } else {
+      live = context.tryWatch<RetailProvider>()?.products.length;
+    }
+    return (live ?? 0) > 0 ? live! : stored;
   }
 
   int _liveCustomerCount(BuildContext context, int stored) {
