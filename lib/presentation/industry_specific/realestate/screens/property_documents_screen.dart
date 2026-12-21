@@ -22,7 +22,10 @@ class _PropertyDocumentsScreenState extends State<PropertyDocumentsScreen> {
   String? _lastPickedFilename;
   @override
   Widget build(BuildContext context) {
-    final prov = context.tryRead<RealEstateProvider>();
+    // tryWatch (not tryRead): the list must rebuild when a document is saved,
+    // otherwise an upload succeeds but the document only appears after the
+    // screen is reopened.
+    final prov = context.tryWatch<RealEstateProvider>();
     if (prov == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Property Documents')),

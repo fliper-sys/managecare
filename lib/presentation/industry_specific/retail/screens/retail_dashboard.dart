@@ -57,8 +57,9 @@ class _RetailDashboardState extends State<RetailDashboard> {
       body: SafeArea(
         child: Consumer<RetailProvider>(
           builder: (context, retailProvider, _) {
+            // Same rule as the Inventory screen (default min stock 10, inclusive).
             final lowStockCount =
-                retailProvider.products.where((p) => p.stock < 10).length;
+                retailProvider.products.where((p) => p.stock <= 10).length;
             final totalRevenue = retailProvider.products.fold<double>(
               0,
               (sum, p) => sum + (p.price * (100 - p.stock)),
