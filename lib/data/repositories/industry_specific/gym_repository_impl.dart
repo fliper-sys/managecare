@@ -1,355 +1,166 @@
-import 'package:cloud_firestore/cloud_firestore.dart' as fs;
+import '../../../services/business_documents.dart';
 import 'gym_repository.dart';
 
+/// Gym data stored through the ManageCare API (business documents).
+/// Replaces the former Firestore implementation; the interface is unchanged.
 class GymRepositoryImpl implements GymRepository {
   final String businessId;
-  final fs.FirebaseFirestore _db = fs.FirebaseFirestore.instance;
 
   GymRepositoryImpl({required this.businessId});
 
-  @override
-  Future<void> saveMember(Map<String, dynamic> member) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_members')
-        .add(member);
-  }
+  BusinessDocs _c(String name) => BusinessDocs(businessId, name);
 
-  @override
-  Future<List<Map<String, dynamic>>> fetchMembers() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_members')
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
-
-  @override
-  Future<void> saveClass(Map<String, dynamic> classData) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_classes')
-        .add(classData);
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchClasses() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_classes')
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
-
-  @override
-  Future<void> saveBooking(Map<String, dynamic> booking) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_bookings')
-        .add(booking);
-  }
-
-  @override
-  Future<void> saveTrainer(Map<String, dynamic> trainer) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_trainers')
-        .add(trainer);
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchTrainers() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_trainers')
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
-
-  @override
-  Future<List<Map<String, dynamic>>> fetchBookings() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_bookings')
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
-
-  // --- Plans ---
-  @override
-  Future<void> savePlan(Map<String, dynamic> plan) async {
-    final collection = _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_plans');
-    final id = (plan['id'] as String?) ?? '';
+  /// Saves with the given id when there is one, otherwise lets the server pick.
+  Future<void> _save(String collection, Map<String, dynamic> data) async {
+    final docs = _c(collection);
+    final id = (data['id'] as String?) ?? '';
     if (id.isNotEmpty) {
-      await collection.doc(id).set(plan);
+      await docs.set(id, data);
     } else {
-      await collection.add(plan);
+      await docs.add(data);
     }
   }
 
+  // --- Members ---
   @override
-  Future<List<Map<String, dynamic>>> fetchPlans() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_plans')
-        .orderBy('price', descending: false)
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
+  Future<void> saveMember(Map<String, dynamic> member) async {
+    await _c('gym_members').add(member);
   }
 
   @override
-  Future<void> updatePlan(String id, Map<String, dynamic> data) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_plans')
-        .doc(id)
-        .set(data, fs.SetOptions(merge: true));
+  Future<List<Map<String, dynamic>>> fetchMembers() => _c('gym_members').list();
+
+  @override
+  Future<void> updateMember(String id, Map<String, dynamic> data) =>
+      _c('gym_members').merge(id, data);
+
+  @override
+  Future<void> deleteMember(String id) => _c('gym_members').delete(id);
+
+  // --- Classes and bookings ---
+  @override
+  Future<void> saveClass(Map<String, dynamic> classData) async {
+    await _c('gym_classes').add(classData);
   }
 
   @override
-  Future<void> deletePlan(String id) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_plans')
-        .doc(id)
-        .delete();
+  Future<List<Map<String, dynamic>>> fetchClasses() => _c('gym_classes').list();
+
+  @override
+  Future<void> saveBooking(Map<String, dynamic> booking) async {
+    await _c('gym_bookings').add(booking);
   }
 
   @override
-  Future<void> updateMember(String id, Map<String, dynamic> data) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_members')
-        .doc(id)
-        .set(data, fs.SetOptions(merge: true));
+  Future<List<Map<String, dynamic>>> fetchBookings() => _c('gym_bookings').list();
+
+  // --- Trainers ---
+  @override
+  Future<void> saveTrainer(Map<String, dynamic> trainer) async {
+    await _c('gym_trainers').add(trainer);
   }
 
   @override
-  Future<void> deleteMember(String id) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_members')
-        .doc(id)
-        .delete();
-  }
+  Future<List<Map<String, dynamic>>> fetchTrainers() => _c('gym_trainers').list();
 
   @override
-  Future<void> updateTrainer(String id, Map<String, dynamic> data) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_trainers')
-        .doc(id)
-        .set(data, fs.SetOptions(merge: true));
-  }
+  Future<void> updateTrainer(String id, Map<String, dynamic> data) =>
+      _c('gym_trainers').merge(id, data);
 
   @override
-  Future<void> deleteTrainer(String id) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_trainers')
-        .doc(id)
-        .delete();
-  }
+  Future<void> deleteTrainer(String id) => _c('gym_trainers').delete(id);
 
+  // --- Plans ---
+  @override
+  Future<void> savePlan(Map<String, dynamic> plan) => _save('gym_plans', plan);
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchPlans() =>
+      _c('gym_plans').list(orderBy: 'price');
+
+  @override
+  Future<void> updatePlan(String id, Map<String, dynamic> data) =>
+      _c('gym_plans').merge(id, data);
+
+  @override
+  Future<void> deletePlan(String id) => _c('gym_plans').delete(id);
+
+  // --- Payments ---
   @override
   Future<void> savePayment(Map<String, dynamic> payment) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_payments')
-        .add(payment);
+    await _c('gym_payments').add(payment);
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchPayments() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_payments')
-        .orderBy('timestamp', descending: true)
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
+  Future<List<Map<String, dynamic>>> fetchPayments() =>
+      _c('gym_payments').list(orderBy: 'timestamp', descending: true);
 
-  // Equipment management
+  // --- Equipment ---
   @override
   Future<void> saveEquipment(Map<String, dynamic> equipment) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_equipment')
-        .add(equipment);
+    await _c('gym_equipment').add(equipment);
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchEquipment() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_equipment')
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
+  Future<List<Map<String, dynamic>>> fetchEquipment() =>
+      _c('gym_equipment').list();
 
   @override
-  Future<void> updateEquipment(String id, Map<String, dynamic> data) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_equipment')
-        .doc(id)
-        .set(data, fs.SetOptions(merge: true));
-  }
+  Future<void> updateEquipment(String id, Map<String, dynamic> data) =>
+      _c('gym_equipment').merge(id, data);
 
   @override
-  Future<void> deleteEquipment(String id) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_equipment')
-        .doc(id)
-        .delete();
-  }
+  Future<void> deleteEquipment(String id) => _c('gym_equipment').delete(id);
 
-  // Attendance tracking
+  // --- Attendance ---
   @override
   Future<void> saveAttendanceRecord(Map<String, dynamic> record) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_attendance')
-        .add(record);
+    await _c('gym_attendance').add(record);
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchAttendanceRecords() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_attendance')
-        .orderBy('checkInTime', descending: true)
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
+  Future<List<Map<String, dynamic>>> fetchAttendanceRecords() =>
+      _c('gym_attendance').list(orderBy: 'checkInTime', descending: true);
 
   @override
-  Future<void> updateAttendanceRecord(String id, Map<String, dynamic> data) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_attendance')
-        .doc(id)
-        .set(data, fs.SetOptions(merge: true));
-  }
+  Future<void> updateAttendanceRecord(String id, Map<String, dynamic> data) =>
+      _c('gym_attendance').merge(id, data);
 
   @override
-  Future<void> deleteAttendanceRecord(String id) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_attendance')
-        .doc(id)
-        .delete();
-  }
+  Future<void> deleteAttendanceRecord(String id) =>
+      _c('gym_attendance').delete(id);
 
-  // Fitness measurements
+  // --- Measurements ---
   @override
   Future<void> saveMeasurement(Map<String, dynamic> measurement) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_measurements')
-        .add(measurement);
+    await _c('gym_measurements').add(measurement);
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchMeasurements() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_measurements')
-        .orderBy('date', descending: true)
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
+  Future<List<Map<String, dynamic>>> fetchMeasurements() =>
+      _c('gym_measurements').list(orderBy: 'date', descending: true);
 
   @override
-  Future<void> updateMeasurement(String id, Map<String, dynamic> data) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_measurements')
-        .doc(id)
-        .set(data, fs.SetOptions(merge: true));
-  }
+  Future<void> updateMeasurement(String id, Map<String, dynamic> data) =>
+      _c('gym_measurements').merge(id, data);
 
   @override
-  Future<void> deleteMeasurement(String id) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_measurements')
-        .doc(id)
-        .delete();
-  }
+  Future<void> deleteMeasurement(String id) => _c('gym_measurements').delete(id);
 
-  // Fitness goals
+  // --- Goals ---
   @override
   Future<void> saveGoal(Map<String, dynamic> goal) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_goals')
-        .add(goal);
+    await _c('gym_goals').add(goal);
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchGoals() async {
-    final snap = await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_goals')
-        .orderBy('createdAt', descending: true)
-        .get();
-    return snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
-  }
+  Future<List<Map<String, dynamic>>> fetchGoals() =>
+      _c('gym_goals').list(orderBy: 'createdAt', descending: true);
 
   @override
-  Future<void> updateGoal(String id, Map<String, dynamic> data) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_goals')
-        .doc(id)
-        .set(data, fs.SetOptions(merge: true));
-  }
+  Future<void> updateGoal(String id, Map<String, dynamic> data) =>
+      _c('gym_goals').merge(id, data);
 
   @override
-  Future<void> deleteGoal(String id) async {
-    await _db
-        .collection('businesses')
-        .doc(businessId)
-        .collection('gym_goals')
-        .doc(id)
-        .delete();
-  }
+  Future<void> deleteGoal(String id) => _c('gym_goals').delete(id);
 }
-
