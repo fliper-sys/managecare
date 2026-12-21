@@ -793,6 +793,13 @@ class DrinkProvider extends ChangeNotifier {
     if (s.bottles < 0) s.bottles = 0;
     if (s.cartons < 0) s.cartons = 0;
     notifyListeners();
+    // Persist so the change survives a reload (previously memory-only).
+    final repo = repository;
+    if (repo != null) {
+      repo.updateStock(drinkId, s).catchError((Object e) {
+        if (kDebugMode) print('Error persisting stock adjustment: $e');
+      });
+    }
   }
 
   int getTotalBottles(String drinkId) {
