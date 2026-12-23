@@ -1,3 +1,4 @@
+import '../../core/utils/confirm_logout.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/business_logic_provider.dart';
@@ -50,6 +51,8 @@ class _BusinessDashboardScreenState extends State<BusinessDashboardScreen> {
   }
 
   Future<void> _handleLogout(BuildContext context) async {
+    if (!await confirmLogout(context)) return;
+    if (!context.mounted) return;
     try {
       await context.read<AuthProvider>().logout();
       if (context.mounted) Navigator.of(context).pushReplacementNamed(Routes.login);

@@ -28,6 +28,28 @@ import '../../services/email_service.dart';
 import '../../services/analytics_service.dart';
 import '../../core/access_control.dart';
 
+/// The sale's own date, so a reprint shows when it was sold, not today.
+DateTime _saleDateFrom(Map<dynamic, dynamic> sale) {
+  for (final key in ['createdAt', 'created_at', 'saleDate', 'date']) {
+    final v = sale[key];
+    if (v is DateTime) return v;
+    if (v is Timestamp) return v.toDate();
+    final parsed = DateTime.tryParse('${v ?? ''}');
+    if (parsed != null) return parsed.toLocal();
+  }
+  return DateTime.now();
+}
+
+/// First value that parses to a positive number, else 0. A field present
+/// but 0 must not hide a real value stored under its alias.
+double _firstPositiveAmount(List<dynamic> values) {
+  for (final v in values) {
+    final d = v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0.0;
+    if (d > 0) return d;
+  }
+  return 0.0;
+}
+
 class PrintingActionSheet extends StatefulWidget {
   final String receiptText;
   final String businessName;
@@ -353,7 +375,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
       }).toList();
 
       // Try to fetch server-side createdAt and workerName if order exists
-      DateTime receiptDate = DateTime.now();
+      DateTime receiptDate = _saleDateFrom(widget.saleData);
       String cashierName = widget.saleData['workerName'] ?? auth.currentUser?.fullName ?? 'Staff';
       try {
         final bid = business?.id;
@@ -389,7 +411,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
           receiptDate: receiptDate,
           items: itemsList,
           subtotal: widget.saleData['subtotal'] != null ? ThermalPrintingService.parseDouble(widget.saleData['subtotal']) : calculatedSubtotal,
-          tax: (widget.saleData['tax'] ?? 0.0).toDouble(),
+          tax: _firstPositiveAmount([widget.saleData['tax'], widget.saleData['taxAmount']]),
           total: (widget.saleData['total'] ?? widget.saleData['amount'] ?? 0.0).toDouble(),
           paymentMethod: _getPaymentMethod(widget.saleData),
           paymentBreakdown: _getPaymentBreakdown(widget.saleData),
@@ -402,7 +424,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
           poweredByText: footerWithPowered,
           showQrCode: settings?.showQrCode ?? false,
           receiptUrlBase: settings?.receiptUrlBase,
-          discount: (widget.saleData['discount'] ?? 0.0).toDouble(),
+          discount: _firstPositiveAmount([widget.saleData['discount'], widget.saleData['discountAmount']]),
           businessLogoUrl: business?.logoUrl,
           businessAddress: business?.address,
           businessPhone: business?.phone,
@@ -425,7 +447,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
           receiptDate: receiptDate,
           items: itemsList,
           subtotal: widget.saleData['subtotal'] != null ? ThermalPrintingService.parseDouble(widget.saleData['subtotal']) : calculatedSubtotal,
-          tax: (widget.saleData['tax'] ?? 0.0).toDouble(),
+          tax: _firstPositiveAmount([widget.saleData['tax'], widget.saleData['taxAmount']]),
           total: (widget.saleData['total'] ?? widget.saleData['amount'] ?? 0.0).toDouble(),
           paymentMethod: _getPaymentMethod(widget.saleData),
           paymentBreakdown: _getPaymentBreakdown(widget.saleData),
@@ -438,7 +460,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
           poweredByText: footerWithPowered,
           showQrCode: settings?.showQrCode ?? false,
           receiptUrlBase: settings?.receiptUrlBase,
-          discount: (widget.saleData['discount'] ?? 0.0).toDouble(),
+          discount: _firstPositiveAmount([widget.saleData['discount'], widget.saleData['discountAmount']]),
           businessLogoUrl: business?.logoUrl,
           businessAddress: business?.address,
           businessPhone: business?.phone,
@@ -518,7 +540,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
         return {'name': 'Item', 'quantity': 1, 'price': 0.0};
       }).toList();
 
-      DateTime receiptDate = DateTime.now();
+      DateTime receiptDate = _saleDateFrom(widget.saleData);
       String cashierName = widget.saleData['workerName'] ?? auth.currentUser?.fullName ?? 'Staff';
       try {
         final bid = business?.id;
@@ -542,7 +564,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
         receiptDate: receiptDate,
         items: itemsList,
         subtotal: widget.saleData['subtotal'] != null ? ThermalPrintingService.parseDouble(widget.saleData['subtotal']) : calculatedSubtotal,
-        tax: (widget.saleData['tax'] ?? 0.0).toDouble(),
+        tax: _firstPositiveAmount([widget.saleData['tax'], widget.saleData['taxAmount']]),
         total: (widget.saleData['total'] ?? widget.saleData['amount'] ?? 0.0).toDouble(),
         paymentMethod: widget.saleData['paymentMethod'] ?? 'Cash',
         paymentBreakdown: (widget.saleData['paymentBreakdown'] as List<dynamic>?)?.map((e) => Map<String, dynamic>.from(e as Map<String, dynamic>)).toList(),
@@ -555,7 +577,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
         poweredByText: footerWithPowered,
         showQrCode: settings?.showQrCode ?? false,
         receiptUrlBase: settings?.receiptUrlBase,
-        discount: (widget.saleData['discount'] ?? 0.0).toDouble(),
+        discount: _firstPositiveAmount([widget.saleData['discount'], widget.saleData['discountAmount']]),
         businessLogoUrl: business?.logoUrl,
         businessAddress: business?.address,
         businessPhone: business?.phone,
@@ -663,7 +685,7 @@ class _PrintingActionSheetState extends State<PrintingActionSheet> {
             orderId: widget.orderId,
             items: items.cast<Map<String, dynamic>>(),
             subtotal: (widget.saleData['subtotal'] ?? 0.0).toDouble(),
-            tax: (widget.saleData['tax'] ?? 0.0).toDouble(),
+            tax: _firstPositiveAmount([widget.saleData['tax'], widget.saleData['taxAmount']]),
             total: (widget.saleData['total'] ?? 0.0).toDouble(),
             paymentMethod: _getPaymentMethod(widget.saleData),
             paymentBreakdown: paymentBreakdown ?? _getPaymentBreakdown(widget.saleData),

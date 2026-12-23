@@ -129,10 +129,15 @@ class AppTheme {
           vertical: 18,
         ),
         hintStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurface.withOpacity(isDark ? 0.62 : 0.56),
+          color: scheme.onSurface.withOpacity(isDark ? 0.72 : 0.68),
         ),
         labelStyle: textTheme.labelLarge?.copyWith(
-          color: scheme.onSurface.withOpacity(isDark ? 0.74 : 0.68),
+          color: scheme.onSurface.withOpacity(isDark ? 0.86 : 0.82),
+          fontWeight: FontWeight.w600,
+        ),
+        floatingLabelStyle: textTheme.labelLarge?.copyWith(
+          color: scheme.onSurface.withOpacity(isDark ? 0.92 : 0.88),
+          fontWeight: FontWeight.w600,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(

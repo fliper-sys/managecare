@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
+import 'package:business_manager/services/managecare_api_client.dart';
 import 'package:dio/dio.dart';
 import 'package:http_parser/http_parser.dart';
 import 'dart:io';
@@ -539,8 +540,11 @@ class RealEstateProvider extends ChangeNotifier {
       _properties.insert(0, p);
       _errorMessage = '';
 
-      // Send push notification for new property
-      await notifyPropertyCreated(p);
+      // The notification is best effort: it must never make a saved
+      // property look like a failed one.
+      try {
+        await notifyPropertyCreated(p);
+      } catch (_) {}
 
       notifyListeners();
     } catch (e) {
@@ -905,32 +909,27 @@ class RealEstateProvider extends ChangeNotifier {
         targetUserIds.add(agentId);
       }
 
-      // If no specific targets, send to all users (for property updates)
+      // Notify the chosen users, or the signed-in user when none were given.
+      // (Previously this messaged every user in the Firestore users list.)
+      final payload = {
+        'type': 'property_notification',
+        'propertyId': propertyId,
+        if (additionalData != null) ...additionalData,
+      };
       if (targetUserIds.isEmpty) {
-        // Get all users from Firestore
-        final usersSnapshot = await _firestore.collection('users').get();
-        targetUserIds = usersSnapshot.docs.map((doc) => doc.id).toList();
-      }
-
-      // Send push notifications to each target user
-      for (final userId in targetUserIds) {
-        final userDoc = await _firestore.collection('users').doc(userId).get();
-        final fcmToken = userDoc.data()?['fcmToken'] as String?;
-
-        if (fcmToken != null) {
-          final data = {
-            'type': 'property_notification',
-            'propertyId': propertyId,
-            'userId': userId,
-            'timestamp': DateTime.now().toIso8601String(),
-            ...?additionalData,
-          };
-
+        await _sendPushNotificationToUser(
+          userId: null,
+          title: title,
+          body: body,
+          data: payload,
+        );
+      } else {
+        for (final userId in targetUserIds) {
           await _sendPushNotificationToUser(
-            token: fcmToken,
+            userId: userId,
             title: title,
             body: body,
-            data: data,
+            data: payload,
           );
         }
       }
@@ -941,24 +940,22 @@ class RealEstateProvider extends ChangeNotifier {
   }
 
   Future<void> _sendPushNotificationToUser({
-    required String token,
+    required String? userId,
     required String title,
     required String body,
     required Map<String, String> data,
   }) async {
     try {
-      // Store notification in Firestore for cloud function to pick up
-      await _firestore.collection('push_notifications').add({
-        'token': token,
+      await ManagecareApiClient.instance.post('/api/push/send', body: {
         'title': title,
         'body': body,
+        'business_id': _businessId,
+        'type': 'general',
+        if (userId != null) 'user_id': userId,
         'data': data,
-        'scheduledFor': FieldValue.serverTimestamp(),
-        'type': 'property',
-        'businessId': _businessId,
       });
     } catch (e) {
-      debugPrint('Failed to queue push notification: $e');
+      debugPrint('Failed to send push notification: $e');
     }
   }
 
@@ -1584,7 +1581,7 @@ class RealEstateProvider extends ChangeNotifier {
       final snapshot = await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('real_estate_inventory')
           .get();
       _inventoryList =
           snapshot.docs.map((d) => InventoryItem.fromJson(d.data())).toList();
@@ -1603,7 +1600,7 @@ class RealEstateProvider extends ChangeNotifier {
       final collection = _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory');
+          .collection('real_estate_inventory');
       final docRef =
           item.id.isEmpty ? collection.doc() : collection.doc(item.id);
       final id = docRef.id;
@@ -1633,7 +1630,7 @@ class RealEstateProvider extends ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('real_estate_inventory')
           .doc(id)
           .delete();
       _inventoryList.removeWhere((x) => x.id == id);
@@ -1733,9 +1730,8 @@ class RealEstateProvider extends ChangeNotifier {
 
       if (tenant.id.isEmpty || tenant.email.isEmpty) return;
 
-      // Get tenant's FCM token from Firestore
-      final userDoc = await _firestore.collection('users').doc(tenant.email).get();
-      final fcmToken = userDoc.data()?['fcmToken'] as String?;
+      // Tenants are not app users, so reminders go to the signed-in owner.
+      const String? fcmToken = 'owner';
 
       if (fcmToken == null) return;
 
@@ -1782,9 +1778,8 @@ class RealEstateProvider extends ChangeNotifier {
 
       if (tenant.id.isEmpty || tenant.email.isEmpty) return;
 
-      // Get tenant's FCM token from Firestore
-      final userDoc = await _firestore.collection('users').doc(tenant.email).get();
-      final fcmToken = userDoc.data()?['fcmToken'] as String?;
+      // Tenants are not app users, so reminders go to the signed-in owner.
+      const String? fcmToken = 'owner';
 
       if (fcmToken != null) {
         final overdueDays = DateTime.now().difference(payment.dueDate).inDays;
@@ -1910,30 +1905,13 @@ class RealEstateProvider extends ChangeNotifier {
     required Map<String, String> data,
   }) async {
     try {
-      // Get all business users (owners/admins) for this business
-      final businessUsers = await _firestore
-          .collection('business_users')
-          .where('businessId', isEqualTo: _businessId)
-          .where('role', whereIn: ['owner', 'admin'])
-          .get();
-
-      for (final userDoc in businessUsers.docs) {
-        final userId = userDoc.data()['userId'] as String?;
-        if (userId == null) continue;
-
-        // Get user's FCM token
-        final userTokenDoc = await _firestore.collection('users').doc(userId).get();
-        final fcmToken = userTokenDoc.data()?['fcmToken'] as String?;
-
-        if (fcmToken != null) {
-          await _sendPushNotification(
-            token: fcmToken,
-            title: title,
-            body: body,
-            data: data,
-          );
-        }
-      }
+      await ManagecareApiClient.instance.post('/api/push/send', body: {
+        'title': title,
+        'body': body,
+        'business_id': _businessId,
+        'type': 'general',
+        'data': data,
+      });
     } catch (e) {
       // Ignore notification sending errors
     }
@@ -1945,21 +1923,8 @@ class RealEstateProvider extends ChangeNotifier {
     required String body,
     required Map<String, String> data,
   }) async {
-    try {
-      // This would typically use Firebase Cloud Messaging to send the notification
-      // For now, we'll store it in Firestore to be picked up by a cloud function
-      await _firestore.collection('notifications').add({
-        'token': token,
-        'title': title,
-        'body': body,
-        'data': data,
-        'scheduledFor': FieldValue.serverTimestamp(),
-        'type': 'rent_reminder',
-        'businessId': _businessId,
-      });
-    } catch (e) {
-      // Ignore notification sending errors
-    }
+    // [token] is unused: the server finds the signed-in user's devices.
+    await _sendOwnerNotification(title: title, body: body, data: data);
   }
 
   int _computeNotificationIdForPayment(String paymentId) =>

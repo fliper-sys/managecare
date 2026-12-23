@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'real_estate_repository.dart';
 
 class RealEstateRepositoryImpl implements RealEstateRepository {

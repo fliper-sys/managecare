@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:business_manager/core/utils/datetime_utils.dart';
 import 'package:business_manager/services/business_reminder_service.dart';
 import 'package:business_manager/services/whatsapp_service.dart';
+import 'package:business_manager/services/managecare_api_client.dart';
 import 'dart:convert';
 import '../../../../data/local/database_helper.dart';
 import '../../../../core/utils/connectivity_helper.dart';
@@ -283,7 +284,56 @@ class BarberShopSale {
 
 // ==================== PROVIDER ====================
 
+double _num(dynamic v) => double.tryParse('${v ?? 0}') ?? 0;
+
+DateTime _date(dynamic v) =>
+    DateTime.tryParse('${v ?? ''}')?.toLocal() ?? DateTime.now();
+
+BarberShopService _serviceFromApi(Map<String, dynamic> j) => BarberShopService(
+      id: '${j['id'] ?? ''}',
+      name: '${j['name'] ?? ''}',
+      description: '${j['description'] ?? ''}',
+      price: _num(j['price']),
+      durationMinutes: (j['duration_minutes'] as num?)?.toInt() ?? 30,
+      category: '${j['category'] ?? 'haircut'}',
+      imageUrl: j['image_url'] as String?,
+      isActive: j['is_active'] as bool? ?? true,
+      createdAt: _date(j['created_at']),
+    );
+
+Barber _barberFromApi(Map<String, dynamic> j) => Barber(
+      id: '${j['id'] ?? ''}',
+      name: '${j['name'] ?? ''}',
+      email: '${j['email'] ?? ''}',
+      phone: j['phone'] as String?,
+      specialization: '${j['specialization'] ?? 'general'}',
+      serviceIds: List<String>.from((j['service_ids'] as List?) ?? const []),
+      commissionPercentage: _num(j['commission_percentage']),
+      isActive: j['is_active'] as bool? ?? true,
+      createdAt: _date(j['created_at']),
+    );
+
+BarberShopAppointment _appointmentFromApi(Map<String, dynamic> j) =>
+    BarberShopAppointment(
+      id: '${j['id'] ?? ''}',
+      clientName: '${j['client_name'] ?? ''}',
+      clientPhone: '${j['client_phone'] ?? ''}',
+      serviceId: '${j['service_id'] ?? ''}',
+      serviceName: '${j['service_name'] ?? ''}',
+      servicePrice: _num(j['service_price']),
+      barberId: '${j['staff_id'] ?? ''}',
+      barberName: '${j['staff_name'] ?? ''}',
+      appointmentTime: _date(j['appointment_time']),
+      durationMinutes: (j['duration_minutes'] as num?)?.toInt() ?? 30,
+      status: '${j['status'] ?? 'pending'}',
+      notes: j['notes'] as String?,
+      amountPaid: j['amount_paid'] == null ? null : _num(j['amount_paid']),
+      paymentMethod: j['payment_method'] as String?,
+      createdAt: _date(j['created_at']),
+    );
+
 class BarberShopProvider extends ChangeNotifier {
+  final ManagecareApiClient _api = ManagecareApiClient.instance;
   final FirebaseFirestore? _firestore;
   String? _businessId;
 
@@ -319,124 +369,88 @@ class BarberShopProvider extends ChangeNotifier {
   // ==================== SERVICES ====================
 
   Future<void> loadServices() async {
+    if (!hasBusinessContext) return;
+    try {
+      final rows = await _api.get('/api/appointments/$_businessId/services');
+      _services = (rows as List)
+          .map((r) => _serviceFromApi(Map<String, dynamic>.from(r as Map)))
+          .toList();
+      _errorMessage = null;
+    } catch (e) {
+      _errorMessage = e.toString();
+    }
+    notifyListeners();
+  }
+
+  Map<String, dynamic> _serviceBody(BarberShopService s) => {
+        'name': s.name,
+        'description': s.description,
+        'price': s.price,
+        'duration_minutes': s.durationMinutes,
+        'category': s.category,
+        if (s.imageUrl != null) 'image_url': s.imageUrl,
+        'is_active': s.isActive,
+      };
+
+  Future<void> addService(BarberShopService service) async {
     if (!hasBusinessContext) {
-      _services = [];
+      _errorMessage = 'No business selected';
       notifyListeners();
       return;
     }
     try {
-      final snapshot = await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .where('category', whereIn: [
-        'haircut',
-        'beard',
-        'shaving',
-        'coloring',
-        'styling'
-      ]).get();
-
-      _services = snapshot.docs
-          .map((doc) => BarberShopService.fromJson({...doc.data(), 'id': doc.id}))
-          .toList();
-      _errorMessage = null;
-      notifyListeners();
-    } catch (e) {
-      _errorMessage = e.toString();
-      notifyListeners();
-    }
-  }
-
-  Future<void> addService(BarberShopService service) async {
-    try {
-      if (_businessId == null || _businessId!.isEmpty) {
-        _errorMessage = 'No business selected';
-        notifyListeners();
-        return;
-      }
-
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .doc(service.id)
-          .set(service.toJson());
-
-      // Refresh authoritative state from Firestore to avoid transient UI mismatches
+      // The server assigns the id; the client-generated one is ignored.
+      await _api.post('/api/appointments/$_businessId/services',
+          body: _serviceBody(service));
       await loadServices();
-      _errorMessage = null;
-      notifyListeners();
+      return;
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> updateService(BarberShopService service) async {
+    if (!hasBusinessContext) return;
     try {
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .doc(service.id)
-          .update(service.toJson());
-
+      await _api.put('/api/appointments/$_businessId/services/${service.id}',
+          body: _serviceBody(service));
       final index = _services.indexWhere((s) => s.id == service.id);
-      if (index >= 0) {
-        _services[index] = service;
-      }
+      if (index >= 0) _services[index] = service;
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> deleteService(String serviceId) async {
+    if (!hasBusinessContext) return;
     try {
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .doc(serviceId)
-          .delete();
-
+      await _api.delete('/api/appointments/$_businessId/services/$serviceId');
       _services.removeWhere((s) => s.id == serviceId);
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   // ==================== APPOINTMENTS ====================
 
   Future<void> loadAppointments() async {
-    if (!hasBusinessContext) {
-      _appointments = [];
-      notifyListeners();
-      return;
-    }
+    if (!hasBusinessContext) return;
     try {
-      final snapshot = await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .orderBy('appointmentTime', descending: true)
-          .get();
-
-      _appointments = snapshot.docs
-          .map((doc) => BarberShopAppointment.fromJson({...doc.data(), 'id': doc.id}))
-          .toList();
+      final rows = await _api.get('/api/appointments/$_businessId');
+      _appointments = (rows as List)
+          .map((r) => _appointmentFromApi(Map<String, dynamic>.from(r as Map)))
+          .toList()
+        ..sort((a, b) => b.appointmentTime.compareTo(a.appointmentTime));
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<bool> createAppointment(BarberShopAppointment appointment) async {
@@ -447,19 +461,25 @@ class BarberShopProvider extends ChangeNotifier {
     }
 
     try {
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .doc(appointment.id)
-          .set(appointment.toJson());
-
-      // Refresh authoritative list from server to avoid timezone/order mismatches
+      // Price, service name and duration come from the catalogue on the
+      // server. A barber who is already booked then is rejected (409).
+      final row = await _api.post('/api/appointments/$_businessId', body: {
+        'client_name': appointment.clientName,
+        'client_phone': appointment.clientPhone,
+        'service_id': appointment.serviceId,
+        if (appointment.barberId.isNotEmpty) 'staff_id': appointment.barberId,
+        'appointment_time':
+            appointment.appointmentTime.toUtc().toIso8601String(),
+        'duration_minutes': appointment.durationMinutes,
+        if (appointment.notes != null && appointment.notes!.isNotEmpty)
+          'notes': appointment.notes,
+      });
+      final saved = _appointmentFromApi(Map<String, dynamic>.from(row as Map));
       await loadAppointments();
 
       // Schedule a fuller reminder set for operational follow-up.
       try {
-        await _scheduleAppointmentReminders(appointment);
+        await _scheduleAppointmentReminders(saved);
       } catch (_) {}
       _errorMessage = null;
       notifyListeners();
@@ -550,12 +570,8 @@ class BarberShopProvider extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .doc(appointmentId)
-          .update({'status': newStatus});
+      await _api.patch('/api/appointments/$_businessId/$appointmentId',
+          body: {'status': newStatus});
 
       final index = _appointments.indexWhere((a) => a.id == appointmentId);
       if (index >= 0) {
@@ -577,15 +593,10 @@ class BarberShopProvider extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .doc(appointmentId)
-          .update({
+      await _api.patch('/api/appointments/$_businessId/$appointmentId', body: {
         'status': 'completed',
-        'amountPaid': amountPaid,
-        'paymentMethod': paymentMethod,
+        'amount_paid': amountPaid,
+        'payment_method': paymentMethod,
       });
 
       final index = _appointments.indexWhere((a) => a.id == appointmentId);
@@ -640,110 +651,56 @@ class BarberShopProvider extends ChangeNotifier {
   // ==================== BARBERS ====================
 
   Future<void> loadBarbers() async {
+    if (!hasBusinessContext) return;
+    try {
+      final rows = await _api.get('/api/appointments/$_businessId/staff');
+      _barbers = (rows as List)
+          .map((r) => _barberFromApi(Map<String, dynamic>.from(r as Map)))
+          .where((b) => b.isActive)
+          .toList();
+      _errorMessage = null;
+    } catch (e) {
+      _errorMessage = e.toString();
+    }
+    notifyListeners();
+  }
+
+  Map<String, dynamic> _barberBody(Barber b) => {
+        'name': b.name,
+        if (b.email.isNotEmpty) 'email': b.email,
+        if (b.phone != null && b.phone!.isNotEmpty) 'phone': b.phone,
+        'specialization': b.specialization,
+        'service_ids': b.serviceIds,
+        'commission_percentage': b.commissionPercentage ?? 0,
+        'is_active': b.isActive,
+      };
+
+  Future<void> addBarber(Barber barber) async {
     if (!hasBusinessContext) {
-      _barbers = [];
+      _errorMessage = 'No business selected';
       notifyListeners();
       return;
     }
     try {
-      final snapshot = await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('barbers')
-          .where('isActive', isEqualTo: true)
-          .get();
-
-      // Start with explicit barber entries
-      final map = <String, Barber>{};
-      for (final doc in snapshot.docs) {
-        final b = Barber.fromJson({...doc.data(), 'id': doc.id});
-        map[b.id] = b;
-      }
-
-      // Also include workers who have 'barber' as a role (workers collection)
-      try {
-        final workersSnap = await _fs
-          .collection('workers')
-          .where('businessId', isEqualTo: _businessId)
-          .where('isActive', isEqualTo: true)
-          .get();
-
-        for (final w in workersSnap.docs) {
-          final data = w.data();
-          final id = data['id'] ?? w.id;
-          if (map.containsKey(id)) continue; // prefer explicit barber document
-
-          // detect role flexibly: support 'roles' (list) and 'role' (string)
-          final roles = <String>[];
-          if (data['roles'] is List) roles.addAll(List<String>.from(data['roles']).map((r) => r.toString().toLowerCase()));
-          if (data['role'] is String) roles.add((data['role'] as String).toLowerCase());
-          if (!roles.any((r) => ['barber', 'hairstylist', 'stylist'].contains(r))) continue;
-
-          final barber = Barber(
-            id: id,
-            name: data['fullName'] ?? data['name'] ?? '',
-            email: data['email'] ?? '',
-            phone: data['phoneNumber'] ?? data['phone'],
-            specialization: (data['specialization'] ?? 'general'),
-            serviceIds: List<String>.from(data['serviceIds'] ?? []),
-            commissionPercentage: (data['commissionPercentage'] ?? 0).toDouble(),
-            isActive: data['isActive'] ?? true,
-            createdAt: DateTime.tryParse(data['createdAt']?.toString() ?? '') ?? DateTime.now(),
-          );
-          map[id] = barber;
-        }
-      } catch (e) {
-        // Log but don't fail the load
-        print('[BarberShop] Failed to merge workers into barbers: $e');
-      }
-
-      _barbers = map.values.toList();
-      _errorMessage = null;
-      notifyListeners();
-    } catch (e) {
-      _errorMessage = e.toString();
-      notifyListeners();
-    }
-  }
-
-  Future<void> addBarber(Barber barber) async {
-    try {
-      if (!hasBusinessContext) {
-        _errorMessage = 'No business selected';
-        notifyListeners();
-        return;
-      }
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('barbers')
-          .doc(barber.id)
-          .set(barber.toJson());
-
-      // Refresh authoritative list to include any server-side transforms
+      await _api.post('/api/appointments/$_businessId/staff',
+          body: _barberBody(barber));
       await loadBarbers();
-      _errorMessage = null;
-      notifyListeners();
+      return;
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> updateBarber(Barber barber) async {
+    if (!hasBusinessContext) {
+      _errorMessage = 'No business selected';
+      notifyListeners();
+      return;
+    }
     try {
-      if (!hasBusinessContext) {
-        _errorMessage = 'No business selected';
-        notifyListeners();
-        return;
-      }
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('barbers')
-          .doc(barber.id)
-          .set(barber.toJson(), SetOptions(merge: true));
-
+      await _api.put('/api/appointments/$_businessId/staff/${barber.id}',
+          body: _barberBody(barber));
       final index = _barbers.indexWhere((b) => b.id == barber.id);
       if (index >= 0) {
         _barbers[index] = barber;
@@ -751,37 +708,28 @@ class BarberShopProvider extends ChangeNotifier {
         _barbers.add(barber);
       }
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
+  /// Soft delete: keeps past appointments linked to the barber.
   Future<void> deleteBarber(String barberId) async {
+    if (!hasBusinessContext) {
+      _errorMessage = 'No business selected';
+      notifyListeners();
+      return;
+    }
     try {
-      if (!hasBusinessContext) {
-        _errorMessage = 'No business selected';
-        notifyListeners();
-        return;
-      }
-      await _fs
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('barbers')
-          .doc(barberId)
-          .set({
-        'isActive': false,
-        'updatedAt': Timestamp.now(),
-      }, SetOptions(merge: true));
-
+      await _api.put('/api/appointments/$_businessId/staff/$barberId',
+          body: {'is_active': false});
       _barbers.removeWhere((b) => b.id == barberId);
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   // ==================== SALES ====================

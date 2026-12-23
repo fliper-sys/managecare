@@ -6,7 +6,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../firebase_options.dart';
+import 'auth_service.dart';
+import 'backend_session.dart';
+import 'managecare_api_client.dart';
 import 'notification_service.dart';
 
 /// Top-level background handler for FCM messages.
@@ -56,7 +61,8 @@ class PushService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
 
   static Future<void>? _initializeFuture;
-  static StreamSubscription<User?>? _authSubscription;
+  static StreamSubscription<dynamic>? _authSubscription;
+  static StreamSubscription<dynamic>? _backendSubscription;
   static bool _foregroundHandlersAttached = false;
 
   static bool get _supportsRemotePush =>
@@ -112,7 +118,12 @@ class PushService {
       );
     }
 
-    _authSubscription ??= _auth.authStateChanges().listen((user) async {
+    _authSubscription ??= AuthService().authStateChanges.listen((user) async {
+      if (user != null) {
+        await _saveCurrentTokenIfAvailable();
+      }
+    });
+    _backendSubscription ??= BackendSession.instance.authChanges.listen((user) async {
       if (user != null) {
         await _saveCurrentTokenIfAvailable();
       }
@@ -173,40 +184,36 @@ class PushService {
   }
 
   static Future<void> _saveCurrentTokenIfAvailable() async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-
     final token = await _fcm.getToken();
     if (token != null) {
       await _saveTokenForCurrentUser(token);
     }
   }
 
-  /// Save the FCM token under the current user document.
+  /// A stable id for this install. FCM tokens rotate, so the token itself is
+  /// not used as the device key.
+  static Future<String> _deviceId() async {
+    final prefs = await SharedPreferences.getInstance();
+    var id = prefs.getString('push_device_id');
+    if (id == null || id.isEmpty) {
+      id = 'dev-${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(prefs)}';
+      await prefs.setString('push_device_id', id);
+    }
+    return id;
+  }
+
+  /// Registers this device and its FCM token with the ManageCare API for the
+  /// signed-in user. Silently skipped when nobody is signed in yet; it is
+  /// retried on the next sign-in and whenever FCM rotates the token.
   static Future<void> _saveTokenForCurrentUser(String token) async {
     try {
-      final user = _auth.currentUser;
-      if (user == null) return;
-
-      final tokenDoc = _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('fcmTokens')
-          .doc(token);
-
-      await tokenDoc.set({
-        'token': token,
+      await ManagecareApiClient.instance.post('/api/push/register', body: {
+        'device_id': await _deviceId(),
         'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
-        'createdAt': FieldValue.serverTimestamp(),
-        'lastSeen': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
-      await _firestore.collection('users').doc(user.uid).set({
-        'hasFcm': true,
-        'lastFcmRegisteredAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+        'fcm_token': token,
+      });
     } catch (e) {
-      debugPrint('[PushService] Failed to save token: $e');
+      debugPrint('[PushService] Failed to register device: $e');
     }
   }
 
@@ -246,20 +253,13 @@ class PushService {
     }
   }
 
-  /// Remove a token for the current user (call on logout).
+  /// Unregister this device for the current user (call on logout).
   static Future<void> removeTokenForCurrentUser(String token) async {
     try {
-      final user = _auth.currentUser;
-      if (user == null) return;
-
-      await _firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('fcmTokens')
-          .doc(token)
-          .delete();
+      await ManagecareApiClient.instance
+          .delete('/api/push/device/${Uri.encodeComponent(await _deviceId())}');
     } catch (e) {
-      debugPrint('[PushService] Failed to remove token: $e');
+      debugPrint('[PushService] Failed to remove device: $e');
     }
   }
 }

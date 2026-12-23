@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:business_manager/core/utils/datetime_utils.dart';
 import 'package:business_manager/services/business_reminder_service.dart';
 import 'package:business_manager/services/whatsapp_service.dart';
+import 'package:business_manager/services/managecare_api_client.dart';
 
 // ==================== MODELS ====================
 
@@ -271,8 +272,60 @@ class ProductItem {
 
 // ==================== PROVIDER ====================
 
+double _num(dynamic v) => double.tryParse('${v ?? 0}') ?? 0;
+
+DateTime _date(dynamic v) =>
+    DateTime.tryParse('${v ?? ''}')?.toLocal() ?? DateTime.now();
+
+SalonService _serviceFromApi(Map<String, dynamic> j) => SalonService(
+      id: '${j['id'] ?? ''}',
+      name: '${j['name'] ?? ''}',
+      description: '${j['description'] ?? ''}',
+      price: _num(j['price']),
+      durationMinutes: (j['duration_minutes'] as num?)?.toInt() ?? 60,
+      category: '${j['category'] ?? 'haircut'}',
+      imageUrl: j['image_url'] as String?,
+      isActive: j['is_active'] as bool? ?? true,
+      createdAt: _date(j['created_at']),
+    );
+
+Stylist _stylistFromApi(Map<String, dynamic> j) => Stylist(
+      id: '${j['id'] ?? ''}',
+      name: '${j['name'] ?? ''}',
+      email: '${j['email'] ?? ''}',
+      phone: j['phone'] as String?,
+      specialization: '${j['specialization'] ?? 'stylist'}',
+      serviceIds: List<String>.from((j['service_ids'] as List?) ?? const []),
+      commissionPercentage: _num(j['commission_percentage']),
+      rating: _num(j['rating']),
+      isActive: j['is_active'] as bool? ?? true,
+      createdAt: _date(j['created_at']),
+    );
+
+SalonAppointment _appointmentFromApi(Map<String, dynamic> j) =>
+    SalonAppointment(
+      id: '${j['id'] ?? ''}',
+      clientName: '${j['client_name'] ?? ''}',
+      clientPhone: '${j['client_phone'] ?? ''}',
+      clientEmail: '${j['client_email'] ?? ''}',
+      serviceId: '${j['service_id'] ?? ''}',
+      serviceName: '${j['service_name'] ?? ''}',
+      servicePrice: _num(j['service_price']),
+      stylistId: '${j['staff_id'] ?? ''}',
+      stylistName: '${j['staff_name'] ?? ''}',
+      appointmentTime: _date(j['appointment_time']),
+      durationMinutes: (j['duration_minutes'] as num?)?.toInt() ?? 60,
+      status: '${j['status'] ?? 'pending'}',
+      notes: j['notes'] as String?,
+      amountPaid: j['amount_paid'] == null ? null : _num(j['amount_paid']),
+      paymentMethod: j['payment_method'] as String?,
+      tipAmount: j['tip_amount'] == null ? null : _num(j['tip_amount']),
+      createdAt: _date(j['created_at']),
+    );
+
 class SalonProvider extends ChangeNotifier {
   final FirebaseFirestore _firestore;
+  final ManagecareApiClient _api = ManagecareApiClient.instance;
   String? _businessId;
 
   SalonProvider({FirebaseFirestore? firestore})
@@ -315,131 +368,118 @@ class SalonProvider extends ChangeNotifier {
 
   Future<void> loadServices() async {
     if (!_ensureBusinessId()) return;
-
     try {
-      final snapshot = await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .get();
-      _services = snapshot.docs
-          .map((doc) => SalonService.fromJson({...doc.data(), 'id': doc.id}))
+      final rows = await _api.get('/api/appointments/$_businessId/services');
+      _services = (rows as List)
+          .map((r) => _serviceFromApi(Map<String, dynamic>.from(r as Map)))
           .toList();
-
-      if (_services.isEmpty) {
-        final fallbackSnapshot = await _firestore
-            .collection('salon_services')
-            .where('businessId', isEqualTo: _businessId)
-            .get();
-        if (fallbackSnapshot.docs.isNotEmpty) {
-          _services = fallbackSnapshot.docs
-              .map(
-                  (doc) => SalonService.fromJson({...doc.data(), 'id': doc.id}))
-              .toList();
-        }
-      }
-
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> addService(SalonService service) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .doc(service.id)
-          .set(service.toJson());
-      // Refresh from backend to ensure state matches server (avoids transient UI disappearance)
+      // The server assigns the id; the client-generated one is ignored.
+      await _api.post('/api/appointments/$_businessId/services', body: {
+        'name': service.name,
+        'description': service.description,
+        'price': service.price,
+        'duration_minutes': service.durationMinutes,
+        'category': service.category,
+        if (service.imageUrl != null) 'image_url': service.imageUrl,
+        'is_active': service.isActive,
+      });
       await loadServices();
-      _errorMessage = null;
-      notifyListeners();
+      return;
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> updateService(SalonService service) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .doc(service.id)
-          .update(service.toJson());
+      await _api.put('/api/appointments/$_businessId/services/${service.id}',
+          body: {
+            'name': service.name,
+            'description': service.description,
+            'price': service.price,
+            'duration_minutes': service.durationMinutes,
+            'category': service.category,
+            if (service.imageUrl != null) 'image_url': service.imageUrl,
+            'is_active': service.isActive,
+          });
       final index = _services.indexWhere((s) => s.id == service.id);
       if (index >= 0) _services[index] = service;
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> deleteService(String serviceId) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('services')
-          .doc(serviceId)
-          .delete();
+      await _api.delete('/api/appointments/$_businessId/services/$serviceId');
       _services.removeWhere((s) => s.id == serviceId);
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   // ==================== APPOINTMENTS ====================
 
   Future<void> loadAppointments() async {
+    if (!_ensureBusinessId()) return;
     try {
-      final snapshot = await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .orderBy('appointmentTime', descending: true)
-          .get();
-      _appointments = snapshot.docs
-          .map((doc) => SalonAppointment.fromJson(doc.data()))
-          .toList();
+      final rows = await _api.get('/api/appointments/$_businessId');
+      _appointments = (rows as List)
+          .map((r) => _appointmentFromApi(Map<String, dynamic>.from(r as Map)))
+          .toList()
+        ..sort((a, b) => b.appointmentTime.compareTo(a.appointmentTime));
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> createAppointment(SalonAppointment appointment) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .doc(appointment.id)
-          .set(appointment.toJson());
-      _appointments.insert(0, appointment);
+      // Price, service name and duration are taken from the catalogue by the
+      // server. A staff member who is already booked then is rejected (409).
+      final row = await _api.post('/api/appointments/$_businessId', body: {
+        'client_name': appointment.clientName,
+        'client_phone': appointment.clientPhone,
+        'client_email': appointment.clientEmail,
+        'service_id': appointment.serviceId,
+        if (appointment.stylistId.isNotEmpty) 'staff_id': appointment.stylistId,
+        'appointment_time':
+            appointment.appointmentTime.toUtc().toIso8601String(),
+        'duration_minutes': appointment.durationMinutes,
+        if (appointment.notes != null && appointment.notes!.isNotEmpty)
+          'notes': appointment.notes,
+      });
+      final saved = _appointmentFromApi(Map<String, dynamic>.from(row as Map));
+      _appointments.insert(0, saved);
       // Schedule a fuller reminder set for operational follow-up.
       try {
-        await _scheduleAppointmentReminders(appointment);
+        await _scheduleAppointmentReminders(saved);
       } catch (_) {}
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> _scheduleAppointmentReminders(
@@ -535,102 +575,99 @@ class SalonProvider extends ChangeNotifier {
 
   Future<void> updateAppointmentStatus(
       String appointmentId, String newStatus) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .doc(appointmentId)
-          .update({'status': newStatus});
+      await _api.patch('/api/appointments/$_businessId/$appointmentId',
+          body: {'status': newStatus});
       final index = _appointments.indexWhere((a) => a.id == appointmentId);
-      if (index >= 0)
-        _appointments[index] = _appointments[index].copyWith(status: newStatus);
+      if (index >= 0) {
+        _appointments[index] =
+            _appointments[index].copyWith(status: newStatus);
+      }
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> completeAppointment(String appointmentId, double amountPaid,
       String paymentMethod, double? tipAmount) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('appointments')
-          .doc(appointmentId)
-          .update({
+      await _api.patch('/api/appointments/$_businessId/$appointmentId', body: {
         'status': 'completed',
-        'amountPaid': amountPaid,
-        'paymentMethod': paymentMethod,
-        'tipAmount': tipAmount
+        'amount_paid': amountPaid,
+        'payment_method': paymentMethod,
+        if (tipAmount != null) 'tip_amount': tipAmount,
       });
       final index = _appointments.indexWhere((a) => a.id == appointmentId);
-      if (index >= 0)
+      if (index >= 0) {
         _appointments[index] = _appointments[index].copyWith(
             status: 'completed',
             amountPaid: amountPaid,
             paymentMethod: paymentMethod,
             tipAmount: tipAmount);
-      // Also create a sales record for reporting and commission calculations
-      try {
-        final appt = _appointments.firstWhere((a) => a.id == appointmentId);
-        final saleId = appointmentId + '-sale';
-        final data = {
-          'id': saleId,
-          'saleId': saleId,
-          'businessId': _businessId,
-          'appointmentId': appointmentId,
-          'clientName': appt.clientName,
-          'services': [
-            {
-              'serviceId': appt.serviceId,
-              'serviceName': appt.serviceName,
-              'price': appt.servicePrice,
-            }
-          ],
-          'subtotal': appt.servicePrice,
-          'tax': 0.0,
-          'total': amountPaid,
-          'totalAmount': amountPaid,
-          'finalAmount': amountPaid,
-          'status': 'completed',
-          'payments': null,
-          'paymentMethod': paymentMethod,
-          'paymentBreakdown': [
-            {
-              'method': paymentMethod,
-              'amount': amountPaid,
-            }
-          ],
-          'stylistId': appt.stylistId,
-          'stylistName': appt.stylistName,
-          'category': 'Salon',
-          'saleDate': DateTime.now(),
-        };
-
-        await _firestore
-            .collection('businesses')
-            .doc(_businessId)
-            .collection('sales')
-            .doc(saleId)
-            .set({...data, 'createdAt': FieldValue.serverTimestamp()});
-
-        // Best-effort top-level mirror
-        try {
-          await _firestore
-              .collection('sales')
-              .doc(saleId)
-              .set({...data, 'businessId': _businessId});
-        } catch (_) {}
-      } catch (_) {}
+        // Sales reporting and commissions still read the Firestore sales
+        // collection, so keep mirroring there (best effort) until the
+        // reports move to the new backend.
+        await _mirrorSaleToFirestore(
+            _appointments[index], amountPaid, paymentMethod);
+      }
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
+    }
+    notifyListeners();
+  }
+
+  Future<void> _mirrorSaleToFirestore(
+      SalonAppointment appt, double amountPaid, String paymentMethod) async {
+    try {
+      final saleId = '${appt.id}-sale';
+      final data = {
+        'id': saleId,
+        'saleId': saleId,
+        'businessId': _businessId,
+        'appointmentId': appt.id,
+        'clientName': appt.clientName,
+        'services': [
+          {
+            'serviceId': appt.serviceId,
+            'serviceName': appt.serviceName,
+            'price': appt.servicePrice,
+          }
+        ],
+        'subtotal': appt.servicePrice,
+        'tax': 0.0,
+        'total': amountPaid,
+        'totalAmount': amountPaid,
+        'finalAmount': amountPaid,
+        'status': 'completed',
+        'payments': null,
+        'paymentMethod': paymentMethod,
+        'paymentBreakdown': [
+          {'method': paymentMethod, 'amount': amountPaid}
+        ],
+        'stylistId': appt.stylistId,
+        'stylistName': appt.stylistName,
+        'category': 'Salon',
+        'saleDate': DateTime.now(),
+      };
+      await _firestore
+          .collection('businesses')
+          .doc(_businessId)
+          .collection('sales')
+          .doc(saleId)
+          .set({...data, 'createdAt': FieldValue.serverTimestamp()});
+      try {
+        await _firestore
+            .collection('sales')
+            .doc(saleId)
+            .set({...data, 'businessId': _businessId});
+      } catch (_) {}
+    } catch (e) {
+      debugPrint('[SalonProvider] Sales mirror failed: $e');
     }
   }
 
@@ -638,143 +675,57 @@ class SalonProvider extends ChangeNotifier {
 
   Future<void> loadStylists() async {
     if (!_ensureBusinessId()) return;
-
     try {
-      // Load explicit stylist documents in business collection first
-      final snapshot = await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('stylists')
-          .where('isActive', isEqualTo: true)
-          .get();
-
-      final map = <String, Stylist>{};
-      for (final doc in snapshot.docs) {
-        final s = Stylist.fromJson(doc.data());
-        map[s.id] = s;
-      }
-
-      // Also include workers who have 'stylist' as a role in top-level workers collection
-      try {
-        final workersSnap = await _firestore
-            .collection('workers')
-            .where('businessId', isEqualTo: _businessId)
-            .where('isActive', isEqualTo: true)
-            .get();
-
-        for (final w in workersSnap.docs) {
-          final data = w.data();
-          final id = data['id'] ?? w.id;
-          if (map.containsKey(id)) continue; // prefer explicit stylist document
-
-          // Handle both 'roles' (array) and 'role' (string) fields robustly
-          final rolesRaw = data['roles'];
-          final List<String> roles = rolesRaw is List
-              ? List<String>.from(
-                  rolesRaw.map((r) => r.toString().toLowerCase()))
-              : (data['role'] != null
-                  ? [data['role'].toString().toLowerCase()]
-                  : []);
-
-          final isStylist = roles
-              .any((r) => ['stylist', 'hairstylist', 'barber'].contains(r));
-          if (!isStylist) continue;
-
-          final stylist = Stylist(
-            id: id,
-            name: data['fullName'] ?? data['name'] ?? '',
-            email: data['email'] ?? '',
-            phone: data['phoneNumber'] ?? data['phone'],
-            specialization: data['specialization'] ?? 'stylist',
-            serviceIds: List<String>.from(data['serviceIds'] ?? []),
-            commissionPercentage:
-                (data['commissionPercentage'] ?? 0).toDouble(),
-            rating: (data['rating'] ?? 0).toDouble(),
-            isActive: data['isActive'] ?? true,
-            createdAt: DateTime.tryParse(data['createdAt']?.toString() ?? '') ??
-                DateTime.now(),
-          );
-
-          map[id] = stylist;
-        }
-      } catch (e) {
-        debugPrint('[SalonProvider] Failed to merge workers as stylists: $e');
-      }
-
-      _stylists = map.values.toList();
-
-      if (_stylists.isEmpty) {
-        final fallbackSnapshot = await _firestore
-            .collection('salon_staff')
-            .where('businessId', isEqualTo: _businessId)
-            .where('role', isEqualTo: 'stylist')
-            .get();
-        if (fallbackSnapshot.docs.isNotEmpty) {
-          _stylists = fallbackSnapshot.docs.map((doc) {
-            final data = doc.data();
-            return Stylist(
-              id: doc.id,
-              name: data['fullName'] ?? data['name'] ?? '',
-              email: data['email'] ?? '',
-              phone: data['phoneNumber'] ?? data['phone'],
-              specialization: data['specialization'] ?? 'stylist',
-              serviceIds: List<String>.from(data['serviceIds'] ?? []),
-              commissionPercentage:
-                  (data['commissionPercentage'] ?? 0).toDouble(),
-              rating: (data['rating'] ?? 0).toDouble(),
-              isActive: data['isActive'] ?? true,
-              createdAt:
-                  DateTime.tryParse(data['createdAt']?.toString() ?? '') ??
-                      DateTime.now(),
-            );
-          }).toList();
-        }
-      }
-
+      final rows = await _api.get('/api/appointments/$_businessId/staff');
+      _stylists = (rows as List)
+          .map((r) => _stylistFromApi(Map<String, dynamic>.from(r as Map)))
+          .where((s) => s.isActive)
+          .toList();
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
+  Map<String, dynamic> _stylistBody(Stylist s) => {
+        'name': s.name,
+        if (s.email.isNotEmpty) 'email': s.email,
+        if (s.phone != null && s.phone!.isNotEmpty) 'phone': s.phone,
+        'specialization': s.specialization,
+        'service_ids': s.serviceIds,
+        'commission_percentage': s.commissionPercentage ?? 0,
+        'is_active': s.isActive,
+      };
+
   Future<void> addStylist(Stylist stylist) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('stylists')
-          .doc(stylist.id)
-          .set(stylist.toJson());
-      _stylists.add(stylist);
+      final row = await _api.post('/api/appointments/$_businessId/staff',
+          body: _stylistBody(stylist));
+      _stylists.add(_stylistFromApi(Map<String, dynamic>.from(row as Map)));
       _errorMessage = null;
-      notifyListeners();
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   Future<void> updateStylist(Stylist stylist) async {
+    if (!_ensureBusinessId()) return;
     try {
-      await _firestore
-          .collection('businesses')
-          .doc(_businessId)
-          .collection('stylists')
-          .doc(stylist.id)
-          .update(stylist.toJson());
+      await _api.put('/api/appointments/$_businessId/staff/${stylist.id}',
+          body: _stylistBody(stylist));
       final index = _stylists.indexWhere((s) => s.id == stylist.id);
-      if (index != -1) {
-        _stylists[index] = stylist;
-        _errorMessage = null;
-        notifyListeners();
-      }
+      if (index != -1) _stylists[index] = stylist;
+      _errorMessage = null;
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
     }
+    notifyListeners();
   }
+
+  // ==================== PRODUCTS ====================
 
   Future<void> loadProducts() async {
     try {

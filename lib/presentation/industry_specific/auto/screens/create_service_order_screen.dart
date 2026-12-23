@@ -7,6 +7,7 @@ import '../../../../providers/customer_provider.dart';
 import '../../../../providers/business_provider.dart';
 import '../../../../providers/workers_provider.dart';
 import '../../../../core/utils/worker_permissions.dart';
+import '../../../../core/constants/routes.dart';
 import 'create_vehicle_screen.dart';
 
 class CreateServiceOrderScreen extends StatefulWidget {
@@ -320,6 +321,18 @@ class _CreateServiceOrderScreenState extends State<CreateServiceOrderScreen> {
               const SizedBox(height: 12),
               const Text('Services',
                   style: TextStyle(fontWeight: FontWeight.bold)),
+              if (auto.services.isEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.info_outline),
+                  title: const Text('No services set up yet'),
+                  subtitle: const Text('Add service presets, then come back.'),
+                  trailing: TextButton(
+                    onPressed: () =>
+                        Navigator.pushNamed(context, Routes.autoServices),
+                    child: const Text('Add services'),
+                  ),
+                ),
               ...auto.services.map((s) {
                 final checked = _selectedServiceIds.contains(s.id);
                 return CheckboxListTile(

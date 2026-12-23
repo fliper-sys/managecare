@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config/supabase_config.dart';
 import 'device_logger_service.dart';
+import 'backend_session.dart';
 import 'supabase_auth_interceptor.dart';
 
 /// Thrown when the backend returns a non-2xx response.
@@ -29,8 +30,19 @@ class ManagecareApiClient {
 
   static const String _baseUrl = SupabaseConfig.url;
 
-  final SupabaseSessionTokens _tokens =
+  final SupabaseSessionTokens _legacyTokens =
       SupabaseSessionTokens(Supabase.instance.client);
+
+  /// Prefers the new backend session; falls back to the legacy Supabase
+  /// session only while a user has not yet signed in through /api/auth.
+  Future<String?> _accessToken({bool forceRefresh = false}) async {
+    final session = BackendSession.instance;
+    await session.load();
+    if (session.isSignedIn) {
+      return session.accessToken(forceRefresh: forceRefresh);
+    }
+    return _legacyTokens.accessToken(forceRefresh: forceRefresh);
+  }
 
   Map<String, String> _headers(String? token) => {
         'Content-Type': 'application/json',
@@ -40,12 +52,12 @@ class ManagecareApiClient {
   Future<http.Response> _send(
     Future<http.Response> Function(String? token) request,
   ) async {
-    final token = await _tokens.accessToken();
+    final token = await _accessToken();
     final response = await request(token);
     if (response.statusCode != 401) return response;
     String? refreshed;
     try {
-      refreshed = await _tokens.accessToken(forceRefresh: true);
+      refreshed = await _accessToken(forceRefresh: true);
     } catch (_) {
       return response;
     }

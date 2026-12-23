@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/supabase_config.dart';
+import 'backend_session.dart';
 
 /// Keeps backend requests authenticated with the current Supabase session.
 /// A rejected request is retried at most once after refreshing the session.
@@ -55,6 +56,16 @@ class SupabaseAuthInterceptor extends Interceptor {
   static const _retriedKey = 'supabaseAuthRetried';
   final Dio _dio;
   final SupabaseSessionTokens _tokens;
+
+  Future<String?> _token({bool forceRefresh = false}) async {
+    final session = BackendSession.instance;
+    await session.load();
+    if (session.isSignedIn) {
+      return session.accessToken(forceRefresh: forceRefresh);
+    }
+    return _tokens.accessToken(forceRefresh: forceRefresh);
+  }
+
   final Uri _backendUri = Uri.parse(SupabaseConfig.url);
 
   bool _isBackendRequest(RequestOptions options) =>
@@ -67,7 +78,7 @@ class SupabaseAuthInterceptor extends Interceptor {
   ) async {
     if (!_isBackendRequest(options)) return handler.next(options);
     try {
-      final token = await _tokens.accessToken();
+      final token = await _token();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       } else {
@@ -96,7 +107,7 @@ class SupabaseAuthInterceptor extends Interceptor {
     }
 
     try {
-      final token = await _tokens.accessToken(forceRefresh: true);
+      final token = await _token(forceRefresh: true);
       if (token == null || token.isEmpty) return handler.next(err);
 
       final data = request.data;

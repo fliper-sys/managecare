@@ -25,6 +25,14 @@ class AddPropertyScreen extends StatelessWidget {
               submitText: 'Create Property',
               onSubmit: (property) async {
                 await provider.addProperty(property);
+                if (!context.mounted) return;
+                if (provider.errorMessage.isNotEmpty) {
+                  // Keep the form open so the entered details are not lost.
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(
+                          'Could not save property: ${provider.errorMessage}')));
+                  return;
+                }
                 if (Navigator.of(context).canPop()) Navigator.of(context).pop();
               },
             ),

@@ -849,15 +849,15 @@ class _HotelDashboardScreenState extends State<HotelDashboardScreen> {
                   if (occFlex > 0)
                     Expanded(
                         flex: occFlex,
-                        child: Container(color: Colors.blue)),
+                        child: Container(color: Colors.red)),
                   if (resFlex > 0)
                     Expanded(
                         flex: resFlex,
-                        child: Container(color: Colors.orange)),
+                        child: Container(color: Colors.blue)),
                   if (maintFlex > 0)
                     Expanded(
                         flex: maintFlex,
-                        child: Container(color: Colors.red)),
+                        child: Container(color: Colors.amber.shade700)),
                   // Fallback if empty to prevent error
                   if (availFlex + occFlex + resFlex + maintFlex == 0)
                     Expanded(
@@ -872,9 +872,9 @@ class _HotelDashboardScreenState extends State<HotelDashboardScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildLegendItem(context, 'Available', availFlex, Colors.green),
-              _buildLegendItem(context, 'Occupied', occFlex, Colors.blue),
-              _buildLegendItem(context, 'Reserved', resFlex, Colors.orange),
-              _buildLegendItem(context, 'Maint.', maintFlex, Colors.red),
+              _buildLegendItem(context, 'Occupied', occFlex, Colors.red),
+              _buildLegendItem(context, 'Reserved', resFlex, Colors.blue),
+              _buildLegendItem(context, 'Maint.', maintFlex, Colors.amber.shade700),
             ],
           )
         ],

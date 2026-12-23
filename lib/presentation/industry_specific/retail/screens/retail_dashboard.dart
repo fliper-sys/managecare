@@ -1,3 +1,4 @@
+import '../../../../core/utils/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/auth_provider.dart';
@@ -56,8 +57,9 @@ class _RetailDashboardState extends State<RetailDashboard> {
       body: SafeArea(
         child: Consumer<RetailProvider>(
           builder: (context, retailProvider, _) {
+            // Same rule as the Inventory screen (default min stock 10, inclusive).
             final lowStockCount =
-                retailProvider.products.where((p) => p.stock < 10).length;
+                retailProvider.products.where((p) => p.stock <= 10).length;
             final totalRevenue = retailProvider.products.fold<double>(
               0,
               (sum, p) => sum + (p.price * (100 - p.stock)),
@@ -303,7 +305,7 @@ class _RetailDashboardState extends State<RetailDashboard> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'N${(totalRevenue / 1000).toStringAsFixed(1)}k',
+                        formatCurrencyCompact(totalRevenue),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 30,
@@ -1153,7 +1155,7 @@ class _ProductListTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        '${product.stock} Left',
+                        '${formatQuantity(product.stock)} Left',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,

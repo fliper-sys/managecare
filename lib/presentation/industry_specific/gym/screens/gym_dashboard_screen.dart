@@ -10,8 +10,15 @@ import '../../../../data/models/gym_trainer_model.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../providers/gym_provider.dart';
 
-class GymDashboardScreen extends StatelessWidget {
+class GymDashboardScreen extends StatefulWidget {
   const GymDashboardScreen({super.key});
+
+  @override
+  State<GymDashboardScreen> createState() => _GymDashboardScreenState();
+}
+
+class _GymDashboardScreenState extends State<GymDashboardScreen> {
+  String _memberQuery = '';
 
   static String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -93,6 +100,12 @@ class GymDashboardScreen extends StatelessWidget {
           final upcomingCount = provider.upcomingClasses().length;
           final activeMembers = provider.members.where((m) => m.active).length;
           final now = DateTime.now();
+          final memberQuery = _memberQuery.trim().toLowerCase();
+          final shownMembers = memberQuery.isEmpty
+              ? provider.members
+              : provider.members
+                  .where((m) => m.name.toLowerCase().contains(memberQuery))
+                  .toList();
           final expiringMembers = provider.members.where((m) {
             if (m.membershipExpiry == null) return false;
             final diff = m.membershipExpiry!.difference(now).inDays;
@@ -158,8 +171,9 @@ class GymDashboardScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         TextField(
+                          onChanged: (v) => setState(() => _memberQuery = v),
                           decoration: InputDecoration(
-                            hintText: 'Search members or classes',
+                            hintText: 'Search members',
                             prefixIcon: const Icon(Icons.search_rounded),
                             filled: true,
                             fillColor: theme.cardColor,
@@ -191,10 +205,10 @@ class GymDashboardScreen extends StatelessWidget {
                           height: 118,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
-                            itemCount: provider.members.length + 1,
+                            itemCount: shownMembers.length + 1,
                             separatorBuilder: (_, __) => const SizedBox(width: 12),
                             itemBuilder: (context, index) {
-                              if (index == provider.members.length) {
+                              if (index == shownMembers.length) {
                                 return _ShortcutCard(
                                   label: 'Plans',
                                   icon: Icons.workspace_premium_rounded,
@@ -206,7 +220,7 @@ class GymDashboardScreen extends StatelessWidget {
                                 );
                               }
 
-                              final member = provider.members[index];
+                              final member = shownMembers[index];
                               final isExpiring = expiringMembers.any((m) => m.id == member.id);
 
                               return _MemberCard(

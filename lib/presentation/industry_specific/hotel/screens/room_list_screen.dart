@@ -368,9 +368,10 @@ class _RoomListScreenState extends State<RoomListScreen> {
   Color _getStatusColor(String status) {
     switch (status) {
       case 'available': return Colors.green;
-      case 'occupied': return Colors.blue;
-      case 'maintenance': return Colors.red;
-      case 'reserved': return Colors.orange;
+      case 'occupied': return Colors.red;
+      case 'cleaning':
+      case 'maintenance': return Colors.amber.shade700;
+      case 'reserved': return Colors.blue;
       default: return Colors.grey;
     }
   }
