@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PumpConfigCache {

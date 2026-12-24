@@ -756,7 +756,7 @@ class _WorkerManagementScreenState extends State<WorkerManagementScreen>
           Provider.of<BusinessProvider>(context, listen: false).currentBusiness;
       if (business == null) return <Map<String, dynamic>>[];
 
-      final repo = WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+      final repo = WorkerRepositoryImpl();
       final merged = (await repo.getWorkers(business.id))
           .cast<Map<String, dynamic>>()
           .map((worker) => Map<String, dynamic>.from(worker))

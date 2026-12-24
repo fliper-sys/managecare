@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -39,8 +39,7 @@ class _WholesaleOrdersScreenState extends State<WholesaleOrdersScreen> {
       }
 
       final snap = await FirebaseFirestore.instance
-          .collection('wholesaleOrders')
-          .where('businessId', isEqualTo: business.id)
+          .collection('businesses/${business.id}/wholesale_orders')
           .orderBy('createdAt', descending: true)
           .get();
 

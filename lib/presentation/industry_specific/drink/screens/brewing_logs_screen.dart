@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../providers/business_provider.dart';
 
@@ -31,8 +31,7 @@ class _BrewingLogsScreenState extends State<BrewingLogsScreen> {
       if (business == null) return setState(() => _isLoading = false);
 
       final snap = await FirebaseFirestore.instance
-          .collection('brewingLogs')
-          .where('businessId', isEqualTo: business.id)
+          .collection('businesses/${business.id}/drink_brewing_logs')
           .orderBy('startedAt', descending: true)
           .get();
 

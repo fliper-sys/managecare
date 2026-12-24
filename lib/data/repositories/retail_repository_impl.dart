@@ -1,58 +1,32 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../domain/repositories/retail_repository.dart';
+import '../../services/firestore_compat.dart';
+import 'inventory_repository_supabase.dart';
+import 'sales_repository_supabase.dart';
 
 class RetailRepositoryImpl implements RetailRepository {
-  final FirebaseFirestore _firestore;
-
-  RetailRepositoryImpl({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  List<Map<String, dynamic>> _maps(List<dynamic> rows) => rows
+      .whereType<Map>()
+      .map((m) => Map<String, dynamic>.from(m))
+      .toList();
 
   @override
   Future<List<Map<String, dynamic>>> getWholesaleOrders(
       String businessId) async {
-    final snap = await _firestore
-        .collection('wholesaleOrders')
-        .where('businessId', isEqualTo: businessId)
+    final snap = await FirebaseFirestore.instance
+        .collection('businesses/$businessId/wholesale_orders')
         .orderBy('createdAt', descending: true)
         .limit(50)
         .get();
-
-    final List<Map<String, dynamic>> result = snap.docs
-        .map((d) => {...d.data(), 'id': d.id})
-        .toList()
-        .cast<Map<String, dynamic>>();
-    return result;
+    return snap.docs
+        .map((d) => <String, dynamic>{...d.data(), 'id': d.id})
+        .toList();
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getInventory(String businessId) async {
-    final snap = await _firestore
-        .collection('businesses/$businessId/inventory')
-        .orderBy('createdAt', descending: true)
-        .limit(50)
-        .get();
-
-    final List<Map<String, dynamic>> result = snap.docs
-        .map((d) => {...d.data(), 'id': d.id})
-        .toList()
-        .cast<Map<String, dynamic>>();
-    return result;
-  }
+  Future<List<Map<String, dynamic>>> getInventory(String businessId) async =>
+      _maps(await InventoryRepositorySupabase().getInventory(businessId));
 
   @override
-  Future<List<Map<String, dynamic>>> getSales(String businessId) async {
-    final snap = await _firestore
-        .collection('sales')
-        .where('businessId', isEqualTo: businessId)
-        .orderBy('createdAt', descending: true)
-        .limit(50)
-        .get();
-
-    final List<Map<String, dynamic>> result = snap.docs
-        .map((d) => {...d.data(), 'id': d.id})
-        .toList()
-        .cast<Map<String, dynamic>>();
-    return result;
-  }
+  Future<List<Map<String, dynamic>>> getSales(String businessId) async =>
+      _maps(await SalesRepositorySupabase().getSales(businessId));
 }
-

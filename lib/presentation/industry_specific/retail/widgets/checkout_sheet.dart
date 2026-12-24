@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:typed_data';
 import 'dart:io';
@@ -133,7 +132,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
           '';
       if (businessId.isEmpty) return;
       setState(() => _loadingWorkers = true);
-      final repo = WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+      final repo = WorkerRepositoryImpl();
       final list = await repo.getWorkers(businessId);
       // Normalize to Map<String,dynamic>
       _workers = list.cast<Map<String, dynamic>>().map((e) => Map<String, dynamic>.from(e)).toList();
@@ -346,7 +345,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
         } else {
           // Fallback: fetch worker from repo
           try {
-            final repo = WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+            final repo = WorkerRepositoryImpl();
             final remote = await repo.getWorkerById(workerId);
             if (remote != null) {
               requiredPin = (remote['pin'] ?? remote['pinCode'] ?? '')?.toString();

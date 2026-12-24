@@ -97,7 +97,7 @@ class _WorkerDetailsScreenState extends State<WorkerDetailsScreen>
 
     try {
       print('[WorkerDetails] Loading worker with ID: ${widget.workerId}');
-      final repo = WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+      final repo = WorkerRepositoryImpl();
       final businessId = widget.businessId?.trim() ?? '';
       final data = businessId.isNotEmpty
           ? await repo.getWorkerByIdForBusiness(businessId, widget.workerId)
@@ -328,7 +328,7 @@ class _WorkerDetailsScreenState extends State<WorkerDetailsScreen>
               final businessId =
                   widget.businessId ?? _worker?['businessId'] as String?;
               final repo =
-                  WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+                  WorkerRepositoryImpl();
               try {
                 await repo.updateWorker(widget.workerId, {
                   'commissionPercentage': parsed,

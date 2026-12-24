@@ -618,7 +618,7 @@ class _AddWorkerScreenState extends State<AddWorkerScreen> {
 
             // Also ensure a workers document exists with this UID
             final workerRepo =
-                WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+                WorkerRepositoryImpl();
 
             final workerData = {
               'id': existingUid,
@@ -764,7 +764,7 @@ class _AddWorkerScreenState extends State<AddWorkerScreen> {
       // ALSO save to workers collection for WorkersProvider to find
       try {
         final workerRepo =
-            WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+            WorkerRepositoryImpl();
         final businessType =
             context.read<BusinessProvider>().currentBusiness?.businessType;
 
