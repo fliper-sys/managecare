@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/managecare_api_client.dart';
 import '../services/push_service.dart';
 import '../services/self_hosted_push_service.dart';
 import '../services/notification_service.dart';
@@ -194,15 +193,10 @@ class NotificationProvider extends ChangeNotifier {
       print('Error updating local push registration: $e');
     }
 
-    // Persist preference to Firestore for server-side filtering
+    // Persist preference on the server so pushes can be filtered there
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'pushEnabled': enabled,
-          'pushPreferencesUpdatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      }
+      await ManagecareApiClient.instance.put('/api/push/preferences',
+          body: {'push_enabled': enabled});
     } catch (e) {
       // Non-fatal
     }
@@ -309,13 +303,8 @@ class NotificationProvider extends ChangeNotifier {
     try {
       await PushService.enableCurrentDevicePush();
 
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'pushEnabled': true,
-          'pushPreferencesUpdatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      }
+      await ManagecareApiClient.instance.put('/api/push/preferences',
+          body: {'push_enabled': true});
     } catch (e) {
       print('Error restoring default push registration: $e');
     }

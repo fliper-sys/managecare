@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -25,40 +23,12 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     // Firebase may already be initialized for this isolate.
   }
 
-  try {
-    final data = message.data;
-    final title =
-        message.notification?.title ?? data['title'] ?? 'Notification';
-    final body = message.notification?.body ?? data['body'] ?? '';
-    final targetUser = data['targetUserId'] ?? data['userId'];
-
-    if (targetUser == null) return;
-
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(targetUser.toString())
-        .collection('notifications')
-        .add({
-      'title': title,
-      'body': body,
-      'data': data,
-      'messageId': message.messageId,
-      'createdAt': FieldValue.serverTimestamp(),
-      'delivered': true,
-      'isRead': false,
-      'channel': 'push',
-      'type': data['type'] ?? data['alertType'] ?? 'general',
-      'source': 'background_push',
-    });
-  } catch (_) {
-    // Background delivery should remain best-effort.
-  }
+  // The server stores each notification in the user's feed before it sends the
+  // push, so nothing needs to be written here; the system tray shows the message.
 }
 
 class PushService {
   static final FirebaseMessaging _fcm = FirebaseMessaging.instance;
-  static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  static final FirebaseAuth _auth = FirebaseAuth.instance;
 
   static Future<void>? _initializeFuture;
   static StreamSubscription<dynamic>? _authSubscription;
@@ -97,25 +67,8 @@ class PushService {
         final body = message.notification?.body ?? message.data['body'] ?? '';
 
         unawaited(NotificationService.instance.sendNotification(title, body));
-        unawaited(_saveNotificationRecordToFirestore(message, source: 'foreground_push'));
       });
 
-      FirebaseMessaging.onMessageOpenedApp.listen((message) {
-        unawaited(
-          _saveNotificationRecordToFirestore(
-            message,
-            source: 'opened_push',
-          ),
-        );
-      });
-    }
-
-    final initialMessage = await _fcm.getInitialMessage();
-    if (initialMessage != null) {
-      await _saveNotificationRecordToFirestore(
-        initialMessage,
-        source: 'launch_push',
-      );
     }
 
     _authSubscription ??= AuthService().authStateChanges.listen((user) async {
@@ -214,42 +167,6 @@ class PushService {
       });
     } catch (e) {
       debugPrint('[PushService] Failed to register device: $e');
-    }
-  }
-
-  static Future<void> _saveNotificationRecordToFirestore(
-    RemoteMessage message, {
-    required String source,
-  }) async {
-    try {
-      final data = message.data;
-      final title =
-          message.notification?.title ?? data['title'] ?? 'Notification';
-      final body = message.notification?.body ?? data['body'] ?? '';
-      final uid = _auth.currentUser?.uid ??
-          data['targetUserId']?.toString() ??
-          data['userId']?.toString();
-
-      if (uid == null || uid.isEmpty) return;
-
-      await _firestore
-          .collection('users')
-          .doc(uid)
-          .collection('notifications')
-          .add({
-        'title': title,
-        'body': body,
-        'data': data,
-        'messageId': message.messageId,
-        'createdAt': FieldValue.serverTimestamp(),
-        'delivered': true,
-        'isRead': false,
-        'channel': 'push',
-        'type': data['type'] ?? data['alertType'] ?? 'general',
-        'source': source,
-      });
-    } catch (_) {
-      // Notification feed persistence is non-blocking.
     }
   }
 
