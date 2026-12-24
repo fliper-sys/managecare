@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
+import '../../../../services/business_documents.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../core/theme/text_styles.dart';
@@ -143,13 +143,8 @@ class _BarPosScreenDrinkState extends State<BarPosScreenDrink> {
     required List<OrderLine> lines,
     required DrinkProvider provider,
   }) async {
-    final customerRef = FirebaseFirestore.instance
-        .collection('businesses')
-        .doc(businessId)
-        .collection('customers')
-        .doc(customer.id);
-    final snapshot = await customerRef.get();
-    final data = snapshot.data() ?? const <String, dynamic>{};
+    final extras = BusinessDocs(businessId, 'customer_extras');
+    final data = await extras.get(customer.id) ?? const <String, dynamic>{};
     final commonPurchases =
         Map<String, dynamic>.from(data['barCommonPurchases'] as Map? ?? {});
 
@@ -167,12 +162,12 @@ class _BarPosScreenDrinkState extends State<BarPosScreenDrink> {
       };
     }
 
-    await customerRef.set({
+    await extras.merge(customer.id, {
       if (_tableLabelController.text.trim().isNotEmpty)
         'preferredBarTable': _tableLabelController.text.trim(),
       if (commonPurchases.isNotEmpty) 'barCommonPurchases': commonPurchases,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    });
   }
 
   String _resolvedCustomerName() =>
@@ -895,7 +890,7 @@ class _BarPosScreenDrinkState extends State<BarPosScreenDrink> {
 
       if (lines.isEmpty) return;
 
-      // Create sale record in Firestore
+      // Build the sale line items
       final itemsList = lines.map((line) {
         final drink = provider.getDrinkById(line.drinkId);
         return {

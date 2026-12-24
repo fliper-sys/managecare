@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/theme/colors.dart';
@@ -71,7 +70,7 @@ class _CheckoutPaymentScreenState extends State<CheckoutPaymentScreen> {
         lines: lines,
       );
 
-      // Save order to Firestore
+      // Save the order (and its sale) through the ManageCare API
       await widget.provider.createOrder(order);
 
       // Build sale map for receipt
@@ -93,44 +92,11 @@ class _CheckoutPaymentScreenState extends State<CheckoutPaymentScreen> {
         'timestamp': DateTime.now().toIso8601String(),
       };
 
-      // Persist sale to Firestore so payment and final amount are recorded
+      // The sale itself is recorded by DrinkProvider.createOrder (which posts it
+      // to the ManageCare API); here we only complete the receipt map.
       try {
-        final businessProvider =
-            Provider.of<BusinessProvider>(context, listen: false);
-        final authProvider =
-            Provider.of<AuthProvider>(context, listen: false);
-        final businessId = businessProvider.currentBusiness?.id ??
-            authProvider.currentUser?.businessId;
-
-        if (businessId != null && businessId.isNotEmpty) {
-          final firestore = FirebaseFirestore.instance;
-          final docRef = await firestore
-              .collection('businesses')
-              .doc(businessId)
-              .collection('sales')
-              .add({
-            'items': saleMap['items'],
-            'subtotal': _subtotal,
-            'discount': _discount,
-            'tax': _tax,
-            'total': _total,
-            'totalAmount': _total,
-            'finalAmount': _total,
-            'paymentMethod': _getPaymentMethodName(),
-            'category': 'Drinks/Bar',
-            'createdAt': FieldValue.serverTimestamp(),
-            if (authProvider.currentUser?.id != null)
-              'workerId': authProvider.currentUser!.id,
-            if (authProvider.currentUser?.fullName != null)
-              'workerName': authProvider.currentUser!.fullName,
-          });
-          // Attach generated id
-          await docRef.update({'orderId': docRef.id});
-          // Reflect id in saleMap
-          saleMap['id'] = docRef.id;
-          saleMap['finalAmount'] = _total;
-          saleMap['paymentMethod'] = _getPaymentMethodName();
-        }
+        saleMap['finalAmount'] = _total;
+        saleMap['paymentMethod'] = _getPaymentMethodName();
 
         // Show receipt manager (handles print/share/email)
         if (!mounted) return;
