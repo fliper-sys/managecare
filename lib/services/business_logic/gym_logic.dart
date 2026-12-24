@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Gym and fitness center business logic
@@ -15,9 +15,9 @@ class GymBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('members')
+          .collection('gym_members')
           .doc(memberId)
           .get();
 
@@ -54,9 +54,9 @@ class GymBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('classes')
+          .collection('gym_classes')
           .where('date', isGreaterThanOrEqualTo: startDate)
           .where('date', isLessThanOrEqualTo: endDate)
           .orderBy('date')
@@ -70,9 +70,9 @@ class GymBusinessLogic {
 
         // Get enrollment count
         final enrollmentSnap = await _firestore
-            .collection('gym')
+            .collection('businesses')
             .doc(businessId)
-            .collection('classEnrollments')
+            .collection('gym_classEnrollments')
             .where('classId', isEqualTo: doc.id)
             .get();
 
@@ -106,9 +106,9 @@ class GymBusinessLogic {
     try {
       // Get member details
       final memberSnap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('members')
+          .collection('gym_members')
           .doc(memberId)
           .get();
 
@@ -122,9 +122,9 @@ class GymBusinessLogic {
 
       // Calculate personal training charges
       final ptSessionsSnap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('personalTrainingSessions')
+          .collection('gym_personalTrainingSessions')
           .where('memberId', isEqualTo: memberId)
           .where('date',
               isGreaterThanOrEqualTo: DateTime(month.year, month.month, 1))
@@ -137,9 +137,9 @@ class GymBusinessLogic {
 
       // Calculate class upgrade charges
       final classesSnap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('classEnrollments')
+          .collection('gym_classEnrollments')
           .where('memberId', isEqualTo: memberId)
           .where('date',
               isGreaterThanOrEqualTo: DateTime(month.year, month.month, 1))
@@ -183,9 +183,9 @@ class GymBusinessLogic {
     try {
       // Get member joining date
       final memberSnap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('members')
+          .collection('gym_members')
           .doc(memberId)
           .get();
 
@@ -195,9 +195,9 @@ class GymBusinessLogic {
 
       // Calculate check-in history
       final checkinsSnap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('checkins')
+          .collection('gym_checkins')
           .where('memberId', isEqualTo: memberId)
           .where('date',
               isGreaterThanOrEqualTo:
@@ -209,9 +209,9 @@ class GymBusinessLogic {
 
       // Calculate class participation
       final classParticipationSnap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('classEnrollments')
+          .collection('gym_classEnrollments')
           .where('memberId', isEqualTo: memberId)
           .where('date',
               isGreaterThanOrEqualTo:
@@ -222,9 +222,9 @@ class GymBusinessLogic {
 
       // Calculate pt session usage
       final ptUsageSnap = await _firestore
-          .collection('gym')
+          .collection('businesses')
           .doc(businessId)
-          .collection('personalTrainingSessions')
+          .collection('gym_personalTrainingSessions')
           .where('memberId', isEqualTo: memberId)
           .where('completed', isEqualTo: true)
           .where('date',

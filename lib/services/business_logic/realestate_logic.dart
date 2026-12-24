@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Real Estate-specific business logic
@@ -15,9 +15,9 @@ class RealEstateBusinessLogic {
   ) async {
     try {
       final leaseSnap = await _firestore
-          .collection('realEstate')
+          .collection('businesses')
           .doc(businessId)
-          .collection('leases')
+          .collection('realEstate_leases')
           .where('propertyId', isEqualTo: propertyId)
           .where('status', isEqualTo: 'active')
           .limit(1)
@@ -60,9 +60,9 @@ class RealEstateBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('realEstate')
+          .collection('businesses')
           .doc(businessId)
-          .collection('maintenance')
+          .collection('realEstate_maintenance')
           .where('propertyId', isEqualTo: propertyId)
           .where('status', isNotEqualTo: 'completed')
           .orderBy('priority', descending: true)
@@ -85,9 +85,9 @@ class RealEstateBusinessLogic {
       {String priority = 'medium', String? assignedProviderId, String? assignedProviderName}) async {
     try {
       final collection = _firestore
-          .collection('realEstate')
+          .collection('businesses')
           .doc(businessId)
-          .collection('maintenance');
+          .collection('realEstate_maintenance');
       final docRef = collection.doc();
       final now = DateTime.now();
       final data = {
@@ -114,9 +114,9 @@ class RealEstateBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('realEstate')
+          .collection('businesses')
           .doc(businessId)
-          .collection('serviceProviders')
+          .collection('realEstate_serviceProviders')
           .orderBy('name')
           .get();
 
@@ -137,9 +137,9 @@ class RealEstateBusinessLogic {
   ) async {
     try {
       final propertiesSnap = await _firestore
-          .collection('realEstate')
+          .collection('businesses')
           .doc(businessId)
-          .collection('properties')
+          .collection('realEstate_properties')
           .get();
 
       int occupiedCount = 0;
@@ -148,9 +148,9 @@ class RealEstateBusinessLogic {
 
       for (var propertyDoc in propertiesSnap.docs) {
         final leaseSnap = await _firestore
-            .collection('realEstate')
+            .collection('businesses')
             .doc(businessId)
-            .collection('leases')
+            .collection('realEstate_leases')
             .where('propertyId', isEqualTo: propertyDoc.id)
             .where('status', isEqualTo: 'active')
             .limit(1)
@@ -171,9 +171,9 @@ class RealEstateBusinessLogic {
 
       // Get payment history
       final paymentsSnap = await _firestore
-          .collection('realEstate')
+          .collection('businesses')
           .doc(businessId)
-          .collection('payments')
+          .collection('realEstate_payments')
           .where('date', isGreaterThanOrEqualTo: startDate)
           .where('date', isLessThanOrEqualTo: endDate)
           .get();
@@ -212,9 +212,9 @@ class RealEstateBusinessLogic {
   ) async {
     try {
       final paymentsSnap = await _firestore
-          .collection('realEstate')
+          .collection('businesses')
           .doc(businessId)
-          .collection('payments')
+          .collection('realEstate_payments')
           .where('tenantId', isEqualTo: tenantId)
           .orderBy('date', descending: true)
           .limit(12)

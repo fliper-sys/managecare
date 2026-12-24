@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Auto Repair Shop-specific business logic
@@ -15,9 +15,9 @@ class AutoRepairBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('autoRepair')
+          .collection('businesses')
           .doc(businessId)
-          .collection('serviceRecords')
+          .collection('autoRepair_serviceRecords')
           .where('vehicleId', isEqualTo: vehicleId)
           .orderBy('date', descending: true)
           .get();
@@ -81,9 +81,9 @@ class AutoRepairBusinessLogic {
 
       for (var repairType in repairTypes) {
         final doc = await _firestore
-            .collection('autoRepair')
+            .collection('businesses')
             .doc(businessId)
-            .collection('repairTypes')
+            .collection('autoRepair_repairTypes')
             .doc(repairType)
             .get();
 
@@ -120,9 +120,9 @@ class AutoRepairBusinessLogic {
   Future<List<JobStatus>> getActiveJobs(String businessId) async {
     try {
       final snap = await _firestore
-          .collection('autoRepair')
+          .collection('businesses')
           .doc(businessId)
-          .collection('jobs')
+          .collection('autoRepair_jobs')
           .where('status', isNotEqualTo: 'completed')
           .orderBy('priority', descending: true)
           .orderBy('createdAt', descending: true)

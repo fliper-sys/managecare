@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Salon-specific business logic (Appointments, Pricing, Services)
@@ -17,9 +17,9 @@ class SalonBusinessLogic {
     try {
       // Get service duration
       final serviceDoc = await _firestore
-          .collection('salon')
+          .collection('businesses')
           .doc(businessId)
-          .collection('services')
+          .collection('salon_services')
           .doc(serviceId)
           .get();
 
@@ -28,9 +28,9 @@ class SalonBusinessLogic {
       // Get existing appointments for the date
       final nextDay = date.add(const Duration(days: 1));
       final appointmentsSnap = await _firestore
-          .collection('salon')
+          .collection('businesses')
           .doc(businessId)
-          .collection('appointments')
+          .collection('salon_appointments')
           .where('date', isGreaterThanOrEqualTo: date)
           .where('date', isLessThan: nextDay)
           .where('status', isNotEqualTo: 'cancelled')
@@ -77,9 +77,9 @@ class SalonBusinessLogic {
   ) async {
     try {
       final stylistSnap = await _firestore
-          .collection('salon')
+          .collection('businesses')
           .doc(businessId)
-          .collection('stylists')
+          .collection('salon_stylists')
           .where('services', arrayContains: serviceId)
           .get();
 
@@ -91,9 +91,9 @@ class SalonBusinessLogic {
 
         // Get appointments for this stylist
         final appointmentsSnap = await _firestore
-            .collection('salon')
+            .collection('businesses')
             .doc(businessId)
-            .collection('appointments')
+            .collection('salon_appointments')
             .where('stylistId', isEqualTo: stylistDoc.id)
             .where('date', isGreaterThanOrEqualTo: date)
             .where('date', isLessThan: nextDay)
@@ -126,9 +126,9 @@ class SalonBusinessLogic {
   ) async {
     try {
       final serviceDoc = await _firestore
-          .collection('salon')
+          .collection('businesses')
           .doc(businessId)
-          .collection('services')
+          .collection('salon_services')
           .doc(serviceId)
           .get();
 
@@ -138,9 +138,9 @@ class SalonBusinessLogic {
       // Check customer loyalty
       if (customerId != null) {
         final customerDoc = await _firestore
-            .collection('salon')
+            .collection('businesses')
             .doc(businessId)
-            .collection('customers')
+            .collection('salon_customers')
             .doc(customerId)
             .get();
 
@@ -180,16 +180,16 @@ class SalonBusinessLogic {
   ) async {
     try {
       final customerDoc = await _firestore
-          .collection('salon')
+          .collection('businesses')
           .doc(businessId)
-          .collection('customers')
+          .collection('salon_customers')
           .doc(customerId)
           .get();
 
       final appointmentsSnap = await _firestore
-          .collection('salon')
+          .collection('businesses')
           .doc(businessId)
-          .collection('appointments')
+          .collection('salon_appointments')
           .where('customerId', isEqualTo: customerId)
           .orderBy('date', descending: true)
           .limit(5)
@@ -229,7 +229,12 @@ class SalonBusinessLogic {
 
   Future<Map<String, int>> _getBusinessHours(String businessId) async {
     try {
-      final doc = await _firestore.collection('business').doc(businessId).get();
+      final doc = await _firestore
+          .collection('businesses')
+          .doc(businessId)
+          .collection('settings')
+          .doc('business')
+          .get();
       final hours = doc.data()?['operatingHours'] ?? {};
       return {
         'openHour': hours['openHour'] ?? 9,
