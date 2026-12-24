@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../data/repositories/industry_specific/agri_repository.dart';
 import '../services/notification_interface.dart';
 import '../models/agri/livestock_group.dart';
@@ -500,7 +500,7 @@ class AgriProvider extends ChangeNotifier {
     try {
       if (bid != null && bid.isNotEmpty) {
         await FirebaseFirestore.instance
-            .collection('businesses/$bid/feed_usage')
+            .collection('businesses/$bid/agri_feed_usage')
             .add({
           'groupId': groupId,
           'kg': kg,
@@ -510,7 +510,7 @@ class AgriProvider extends ChangeNotifier {
         // Try to deduct from inventory if product ID provided or a feed product exists
         if (productInventoryId != null && productInventoryId.isNotEmpty) {
           final ref = FirebaseFirestore.instance
-              .collection('businesses/$bid/inventory')
+              .collection('businesses/$bid/agri_inventory')
               .doc(productInventoryId);
           await FirebaseFirestore.instance.runTransaction((tx) async {
             final snap = await tx.get(ref);
@@ -524,7 +524,7 @@ class AgriProvider extends ChangeNotifier {
         } else {
           // Look for a feed product in inventory
           final qSnap = await FirebaseFirestore.instance
-              .collection('businesses/$bid/inventory')
+              .collection('businesses/$bid/agri_inventory')
               .where('category', isEqualTo: 'feed')
               .limit(1)
               .get();
@@ -561,7 +561,7 @@ class AgriProvider extends ChangeNotifier {
     try {
       // Find an existing egg-related inventory item
       final snap = await FirebaseFirestore.instance
-          .collection('businesses/$bid/inventory')
+          .collection('businesses/$bid/agri_inventory')
           .get();
       DocumentReference? eggRef;
       for (final doc in snap.docs) {
@@ -589,7 +589,7 @@ class AgriProvider extends ChangeNotifier {
           });
         } else {
           await FirebaseFirestore.instance
-              .collection('businesses/$bid/inventory')
+              .collection('businesses/$bid/agri_inventory')
               .add({
             'name': 'Egg Crates',
             'quantity': crates,
