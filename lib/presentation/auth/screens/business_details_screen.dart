@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:io';
 import '../../../core/theme/colors.dart';
@@ -376,36 +375,7 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
       try {
         print('[BusinessDetails] Updating user profile with new business id');
         await authProvider.updateProfile(businessId: business.id, isOwner: true);
-        await FirebaseFirestore.instance
-            .collection('businesses')
-            .doc(business.id)
-            .set({
-          'subscriptionStatus': 'trial',
-          'subscriptionReviewStatus': 'trial',
-          'subscriptionPaymentRequired': false,
-          'subscriptionTrialStartedAt': trialStartDate.toIso8601String(),
-          'subscriptionTrialEndsAt': trialEndDate.toIso8601String(),
-          'subscriptionTrialReminderSentFor': FieldValue.delete(),
-          'updatedAt': trialStartDate.toIso8601String(),
-        }, SetOptions(merge: true));
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(authProvider.currentUser!.id)
-            .set({
-          'hasActiveSubscription': true,
-          'subscriptionPaymentRequired': false,
-          'subscriptionStatus': 'trial',
-          'subscriptionReviewStatus': 'trial',
-          'subscriptionPlan': _selectedPlanLevel,
-          'subscriptionTier': _selectedPlanLevel,
-          'businessClass': _selectedBusinessClass,
-          'subscriptionStartDate': trialStartDate.toIso8601String(),
-          'subscriptionEndDate': trialEndDate.toIso8601String(),
-          'subscriptionTrialStartedAt': trialStartDate.toIso8601String(),
-          'subscriptionTrialEndsAt': trialEndDate.toIso8601String(),
-          'subscriptionTrialReminderSentFor': FieldValue.delete(),
-          'updatedAt': trialStartDate.toIso8601String(),
-        }, SetOptions(merge: true));
+        // The trial dates and plan were saved with the business itself above.
         print('[BusinessDetails] updateProfile finished');
       } catch (e) {
         print('[BusinessDetails] updateProfile failed: $e');

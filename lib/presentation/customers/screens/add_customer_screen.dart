@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
@@ -9,7 +8,7 @@ import '../../../widgets/custom_text_field.dart';
 import '../../../widgets/loading_indicator.dart';
 import '../../../services/email_service.dart';
 import '../../../core/utils/email_validation.dart';
-import '../../../data/repositories/customer_repository_impl.dart';
+import '../../../data/repositories/customer_repository_supabase.dart';
 import '../../../providers/business_provider.dart';
 import '../../../data/local/database_helper.dart';
 
@@ -65,7 +64,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     setState(() => _isLoading = true);
 
     final repository =
-        CustomerRepositoryImpl(firestore: FirebaseFirestore.instance);
+        CustomerRepositorySupabase();
 
     final now = DateTime.now();
 

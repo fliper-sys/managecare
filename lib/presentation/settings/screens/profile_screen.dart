@@ -14,7 +14,7 @@ import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../../widgets/lottie_dialog.dart';
 import '../../../services/email_service.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../services/managecare_api_client.dart';
 
 import '../../../widgets/loading_indicator.dart';
 
@@ -969,9 +969,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           );
         }
 
-        // Persist to users collection (best-effort)
+        // Save the photo on the account (best-effort)
         try {
-          await FirebaseFirestore.instance.collection('users').doc(ids['userId']).set({'photoUrl': cachebustedUrl}, SetOptions(merge: true));
+          await ManagecareApiClient.instance.patch('/api/auth/me', body: {'photo_url': cachebustedUrl});
         } catch (e) {
           debugPrint('[ProfileScreen] Failed to write photoUrl to users doc: $e');
         }
@@ -1074,7 +1074,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           );
         }
         try {
-          await FirebaseFirestore.instance.collection('users').doc(ids['userId']).set({'photoUrl': cachebustedUrl}, SetOptions(merge: true));
+          await ManagecareApiClient.instance.patch('/api/auth/me', body: {'photo_url': cachebustedUrl});
         } catch (e) {
           debugPrint('[ProfileScreen] Failed to write photoUrl to users doc: $e');
         }

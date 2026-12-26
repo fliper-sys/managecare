@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
+
+import '../services/managecare_api_client.dart';
 // Text styles are now derived from Theme; specific AppTextStyles import removed
 
 import '../providers/auth_provider.dart';
@@ -112,73 +114,90 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class _HeaderNotificationButton extends StatelessWidget {
+class _HeaderNotificationButton extends StatefulWidget {
   const _HeaderNotificationButton({required this.userId});
 
   final String? userId;
 
   @override
+  State<_HeaderNotificationButton> createState() =>
+      _HeaderNotificationButtonState();
+}
+
+class _HeaderNotificationButtonState extends State<_HeaderNotificationButton> {
+  int _unread = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeaderNotificationButton old) {
+    super.didUpdateWidget(old);
+    if (old.userId != widget.userId) _refresh();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final id = widget.userId;
+    if (id == null || id.isEmpty) return;
+    try {
+      final response = await ManagecareApiClient.instance
+          .get('/api/notifications/unread/$id', query: {'limit': 25});
+      final rows = response is Map ? response['data'] : response;
+      final count = rows is List ? rows.length : 0;
+      if (mounted && count != _unread) setState(() => _unread = count);
+    } catch (_) {
+      // Keep the last known count when offline.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.primary;
+    final unreadCount = _unread;
 
-    if (userId == null || userId!.isEmpty) {
-      return IconButton(
-        onPressed: () => Navigator.pushNamed(context, Routes.notifications),
-        icon: Icon(Icons.notifications_rounded, color: color),
-      );
+    Future<void> open() async {
+      await Navigator.pushNamed(context, Routes.notifications);
+      _refresh();
     }
 
-    final stream = FirebaseFirestore.instance
-        .collection('users')
-        .doc(userId)
-        .collection('notifications')
-        .orderBy('createdAt', descending: true)
-        .limit(25)
-        .snapshots();
-
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: stream,
-      builder: (context, snapshot) {
-        final docs =
-            snapshot.data?.docs ??
-            <QueryDocumentSnapshot<Map<String, dynamic>>>[];
-        final unreadCount = docs.where((doc) {
-          final data = doc.data();
-          return data['isRead'] != true && data['readAt'] == null;
-        }).length;
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            IconButton(
-              onPressed: () => Navigator.pushNamed(context, Routes.notifications),
-              icon: Icon(Icons.notifications_rounded, color: color),
-            ),
-            if (unreadCount > 0)
-              Positioned(
-                right: 6,
-                top: 6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.error,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    unreadCount > 9 ? '9+' : '$unreadCount',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        IconButton(
+          onPressed: open,
+          icon: Icon(Icons.notifications_rounded, color: color),
+        ),
+        if (unreadCount > 0)
+          Positioned(
+            right: 6,
+            top: 6,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.error,
+                borderRadius: BorderRadius.circular(999),
               ),
-          ],
-        );
-      },
+              child: Text(
+                unreadCount > 9 ? '9+' : '$unreadCount',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -418,22 +418,6 @@ class _SalesScreenState extends State<SalesScreen>
                 }
 
                 String ownerEmail = '';
-                if (business.ownerId.isNotEmpty) {
-                  try {
-                    final ownerDoc = await FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(business.ownerId)
-                        .get();
-                    ownerEmail =
-                        ((ownerDoc.data() ?? const <String, dynamic>{})['email']
-                                    as String? ??
-                                '')
-                            .trim();
-                  } catch (e) {
-                    debugPrint(
-                        '[SalesScreen] Failed to resolve owner email: $e');
-                  }
-                }
                 if (ownerEmail.isEmpty) {
                   ownerEmail = (business.email ?? '').trim();
                 }
@@ -683,7 +667,7 @@ class _SalesScreenState extends State<SalesScreen>
       await FirebaseFirestore.instance
           .collection('businesses')
           .doc(business.id)
-          .collection('invoices')
+          .collection('sales_invoices')
           .add({
         'invoiceNumber': invoiceNumber,
         'businessId': business.id,

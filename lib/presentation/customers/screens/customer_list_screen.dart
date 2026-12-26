@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/routes.dart';
 import '../../../core/theme/colors.dart';
-import '../../../data/repositories/customer_repository_impl.dart';
+import '../../../data/repositories/customer_repository_supabase.dart';
 import '../../../providers/business_provider.dart';
 import '../widgets/customer_card.dart';
 
@@ -15,7 +14,7 @@ class CustomerListScreen extends StatefulWidget {
 }
 
 class _CustomerListScreenState extends State<CustomerListScreen> {
-  late CustomerRepositoryImpl _repository;
+  late CustomerRepositorySupabase _repository;
   final TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _customers = [];
   bool _isLoading = true;
@@ -25,7 +24,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = CustomerRepositoryImpl(firestore: FirebaseFirestore.instance);
+    _repository = CustomerRepositorySupabase();
     _loadCustomers();
   }
 

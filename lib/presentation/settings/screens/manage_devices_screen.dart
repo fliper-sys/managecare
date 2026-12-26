@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../../../services/managecare_api_client.dart';
 import '../../../widgets/empty_state.dart';
 import '../../../widgets/loading_indicator.dart';
 
@@ -12,9 +11,8 @@ class ManageDevicesScreen extends StatefulWidget {
 }
 
 class _ManageDevicesScreenState extends State<ManageDevicesScreen> {
-  final _firestore = FirebaseFirestore.instance;
   bool _loading = true;
-  List<QueryDocumentSnapshot<Map<String, dynamic>>> _tokens = [];
+  List<Map<String, dynamic>> _tokens = [];
 
   @override
   void initState() {
@@ -24,23 +22,22 @@ class _ManageDevicesScreenState extends State<ManageDevicesScreen> {
 
   Future<void> _loadTokens() async {
     setState(() => _loading = true);
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      setState(() => _loading = false);
-      return;
+    try {
+      final response = await ManagecareApiClient.instance.get('/api/push/devices');
+      final rows = response is Map ? response['data'] : response;
+      _tokens = rows is List
+          ? rows.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList()
+          : <Map<String, dynamic>>[];
+    } catch (_) {
+      _tokens = [];
     }
-    final snap = await _firestore.collection('users').doc(user.uid).collection('fcmTokens').get();
-    setState(() {
-      _tokens = snap.docs;
-      _loading = false;
-    });
+    if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _removeToken(String id) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-    await _firestore.collection('users').doc(user.uid).collection('fcmTokens').doc(id).delete();
+    await ManagecareApiClient.instance.delete('/api/push/device/$id');
     await _loadTokens();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Device removed')));
   }
 
@@ -69,10 +66,10 @@ class _ManageDevicesScreenState extends State<ManageDevicesScreen> {
                   itemCount: _tokens.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (context, i) {
-                    final t = _tokens[i].data();
-                    final id = _tokens[i].id;
+                    final t = _tokens[i];
+                    final id = (t['device_id'] ?? '').toString();
                     final platform = t['platform'] ?? 'unknown';
-                    final token = t['token'] ?? '';
+                    final token = (t['device_name'] ?? t['device_id'] ?? '').toString();
                     final previewLength = token.length > 28 ? 28 : token.length;
 
                     return Container(

@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../services/managecare_api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
@@ -426,7 +426,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
               try {
                 final uid = auth.currentUser?.id ?? '';
                 if (uid.isEmpty) throw Exception('No authenticated user');
-                await FirebaseFirestore.instance.collection('users').doc(uid).set({'pin': pinCtrl.text.trim(), 'updatedAt': DateTime.now()}, SetOptions(merge: true));
+                await ManagecareApiClient.instance.patch('/api/auth/me', body: {'pin': pinCtrl.text.trim()});
                 await context.read<AuthProvider>().refresh();
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PIN updated')));
               } catch (e) {

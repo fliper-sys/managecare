@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -8,7 +8,7 @@ import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../data/local/database_helper.dart';
 import '../../../data/models/customer_model.dart';
-import '../../../data/repositories/customer_repository_impl.dart';
+import '../../../data/repositories/customer_repository_supabase.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/customer_provider.dart';
 import '../../../providers/auto_provider.dart';
@@ -31,7 +31,7 @@ class CustomerDetailsScreen extends StatefulWidget {
 }
 
 class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
-  late CustomerRepositoryImpl _repository;
+  late CustomerRepositorySupabase _repository;
   Map<String, dynamic>? _customer;
   List<Map<String, dynamic>> _purchaseHistory = [];
   bool _isLoading = true;
@@ -41,7 +41,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = CustomerRepositoryImpl(firestore: FirebaseFirestore.instance);
+    _repository = CustomerRepositorySupabase();
     _loadCustomer();
   }
 
@@ -885,12 +885,12 @@ class _EditCustomerScreenState extends State<EditCustomerScreen> {
   late final TextEditingController _notesController;
   bool _isActive = true;
   bool _isSaving = false;
-  late final CustomerRepositoryImpl _repository;
+  late final CustomerRepositorySupabase _repository;
 
   @override
   void initState() {
     super.initState();
-    _repository = CustomerRepositoryImpl(firestore: FirebaseFirestore.instance);
+    _repository = CustomerRepositorySupabase();
     final customer = widget.initialCustomer;
     _nameController = TextEditingController(
       text: customer['name']?.toString() ??
