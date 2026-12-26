@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:provider/provider.dart';
 import '../../../data/repositories/worker_repository_impl.dart';
 import '../../../providers/retail_provider.dart';

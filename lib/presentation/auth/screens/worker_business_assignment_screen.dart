@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../data/repositories/business_repository_impl.dart';
 import '../../../data/models/business_model.dart';
@@ -36,22 +35,9 @@ class _WorkerBusinessAssignmentScreenState extends State<WorkerBusinessAssignmen
       // First, try to interpret input as an ownerId and query businesses
       var businesses = await _repo.getUserBusinesses(ownerId);
 
-      // If no businesses found and input looks like an email, try to resolve owner by email
-      if (businesses.isEmpty && ownerInput.contains('@')) {
-        final uquery = await FirebaseFirestore.instance
-            .collection('users')
-            .where('email', isEqualTo: ownerInput.trim())
-            .limit(1)
-            .get();
-        if (uquery.docs.isNotEmpty) {
-          ownerId = uquery.docs.first.id;
-          businesses = await _repo.getUserBusinesses(ownerId);
-        }
-      }
-
       if (businesses.isEmpty) {
         setState(() {
-          _error = 'No business found for that owner id/email.';
+          _error = 'No business found for that owner id. Ask the owner for their ID (Settings > Profile).';
           _loading = false;
         });
         return;

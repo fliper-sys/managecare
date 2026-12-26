@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:business_manager/core/utils/datetime_utils.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../../providers/business_provider.dart';
 import '../../../core/theme/colors.dart';
 
@@ -44,8 +44,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
 
       // Get payroll for all workers in this business
       final snapshot = await FirebaseFirestore.instance
-          .collection('payroll')
-          .where('businessId', isEqualTo: business.id)
+          .collection('businesses/${business.id}/payroll')
           .orderBy('payDate', descending: true)
           .limit(20)
           .get();
