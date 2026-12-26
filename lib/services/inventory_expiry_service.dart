@@ -1,6 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'managecare_api_client.dart';
 import 'notification_service.dart';
 
 class InventoryExpiryAlertSummary {
@@ -77,11 +78,7 @@ class InventoryExpiryAlert {
 }
 
 class InventoryExpiryService {
-  InventoryExpiryService({
-    FirebaseFirestore? firestore,
-  }) : _firestore = firestore ?? FirebaseFirestore.instance;
-
-  final FirebaseFirestore _firestore;
+  InventoryExpiryService();
 
   Future<List<InventoryExpiryAlert>> fetchAlerts(
     String businessId, {
@@ -89,73 +86,66 @@ class InventoryExpiryService {
   }) async {
     if (businessId.trim().isEmpty) return const [];
 
-    final inventorySnapshot = await _firestore
-        .collection('businesses')
-        .doc(businessId)
-        .collection('inventory')
-        .get();
+    final response = await ManagecareApiClient.instance.get(
+      '/api/inventory-alerts/$businessId/expiry',
+      query: {'days': warningDays},
+    );
+    final payload = response is Map && response['data'] is Map
+        ? Map<String, dynamic>.from(response['data'] as Map)
+        : <String, dynamic>{};
+    List<Map<String, dynamic>> rows(dynamic v) => v is List
+        ? v.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList()
+        : <Map<String, dynamic>>[];
+    final products = rows(payload['products']);
+    final batches = rows(payload['batches']);
 
+    final byId = {for (final p in products) p['id'].toString(): p};
     final alerts = <InventoryExpiryAlert>[];
     final seenKeys = <String>{};
 
-    for (final doc in inventorySnapshot.docs) {
-      final data = doc.data();
+    for (final data in products) {
+      final expiry = _parseDate(data['expiry_date']);
       final name = (data['name'] ?? '').toString().trim();
-      if (name.isEmpty) continue;
-
-      final category = (data['category'] ?? 'Uncategorized').toString();
-      final unit = (data['unit'] ?? 'pcs').toString();
-      final storeId = data['storeId']?.toString();
-      final trackExpiry = data['trackExpiry'] == true;
-      final productExpiry = _parseDate(data['expiryDate']);
-
-      if (trackExpiry && productExpiry != null) {
-        final alert = InventoryExpiryAlert(
-          productId: doc.id,
-          productName: name,
-          category: category,
-          unit: unit,
-          quantity: _toDouble(data['quantity']),
-          storeId: storeId,
-          expiryDate: productExpiry,
-          isBatchTracked: false,
-          source: 'inventory',
-          batchLabel: (data['batchLabel'] as String?)?.trim(),
-        );
-        if (_shouldIncludeAlert(alert, warningDays) &&
-            seenKeys.add(alert.uniqueKey)) {
-          alerts.add(alert);
-        }
+      if (expiry == null || name.isEmpty) continue;
+      final alert = InventoryExpiryAlert(
+        productId: data['id'].toString(),
+        productName: name,
+        category: (data['category'] ?? 'Uncategorized').toString(),
+        unit: (data['unit'] ?? 'pcs').toString(),
+        quantity: _toDouble(data['quantity']),
+        storeId: data['store_id']?.toString(),
+        expiryDate: expiry,
+        isBatchTracked: false,
+        source: 'inventory',
+      );
+      if (_shouldIncludeAlert(alert, warningDays) &&
+          seenKeys.add(alert.uniqueKey)) {
+        alerts.add(alert);
       }
+    }
 
-      final batches = await doc.reference.collection('batches').get();
-      for (final batchDoc in batches.docs) {
-        final batchData = batchDoc.data();
-        final expiryDate = _parseDate(batchData['expiryDate']);
-        if (expiryDate == null) continue;
-
-        final remainingQuantity = _toDouble(
-          batchData['remainingQuantity'] ?? batchData['quantity'],
-        );
-        if (remainingQuantity <= 0) continue;
-
-        final alert = InventoryExpiryAlert(
-          productId: doc.id,
-          productName: name,
-          category: category,
-          unit: (batchData['unit'] ?? unit).toString(),
-          quantity: remainingQuantity,
-          storeId: storeId,
-          batchId: batchDoc.id,
-          batchLabel: (batchData['batchLabel'] ?? '').toString().trim(),
-          expiryDate: expiryDate,
-          isBatchTracked: true,
-          source: 'batch',
-        );
-        if (_shouldIncludeAlert(alert, warningDays) &&
-            seenKeys.add(alert.uniqueKey)) {
-          alerts.add(alert);
-        }
+    for (final batch in batches) {
+      final expiry = _parseDate(batch['expiry_date']);
+      if (expiry == null) continue;
+      final productId = batch['inventory_id'].toString();
+      final product = byId[productId];
+      final name = (product?['name'] ?? batch['product_name'] ?? '').toString().trim();
+      final alert = InventoryExpiryAlert(
+        productId: productId,
+        productName: name.isEmpty ? 'Product' : name,
+        category: (product?['category'] ?? 'Uncategorized').toString(),
+        unit: (batch['unit'] ?? product?['unit'] ?? 'pcs').toString(),
+        quantity: _toDouble(batch['remaining_quantity']),
+        storeId: product?['store_id']?.toString(),
+        batchId: batch['id'].toString(),
+        batchLabel: (batch['batch_label'] ?? '').toString().trim(),
+        expiryDate: expiry,
+        isBatchTracked: true,
+        source: 'batch',
+      );
+      if (_shouldIncludeAlert(alert, warningDays) &&
+          seenKeys.add(alert.uniqueKey)) {
+        alerts.add(alert);
       }
     }
 
@@ -221,16 +211,10 @@ class InventoryExpiryService {
     final summaryKey =
         '$dayKey:${summary.expired}:${summary.dueToday}:${summary.dueSoon}';
 
-    final existing = await _firestore
-        .collection('users')
-        .doc(ownerUserId)
-        .collection('notifications')
-        .where('type', isEqualTo: 'inventory_expiry_summary')
-        .where('summaryKey', isEqualTo: summaryKey)
-        .limit(1)
-        .get();
-
-    if (existing.docs.isNotEmpty) return;
+    // Remember the last summary sent so the same one is not repeated.
+    final prefs = await SharedPreferences.getInstance();
+    final prefKey = 'expiry_summary_$ownerUserId:$businessId';
+    if (prefs.getString(prefKey) == summaryKey) return;
 
     final title = summary.expired > 0
         ? 'Expiry Alert'
@@ -245,32 +229,28 @@ class InventoryExpiryService {
       debugPrint('[InventoryExpiryService] Local notification failed: $e');
     }
 
-    await _firestore
-        .collection('users')
-        .doc(ownerUserId)
-        .collection('notifications')
-        .add({
-      'title': title,
-      'body': body,
-      'type': 'inventory_expiry_summary',
-      'summaryKey': summaryKey,
-      'businessId': businessId,
-      'businessName': businessName,
-      'channel': 'inventory_expiry',
-      'isRead': false,
-      'delivered': true,
-      'createdAt': FieldValue.serverTimestamp(),
-      'data': {
-        'type': 'inventory_expiry_summary',
-        'businessId': businessId,
-        'expiredCount': summary.expired,
-        'dueTodayCount': summary.dueToday,
-        'dueSoonCount': summary.dueSoon,
-        'totalCount': summary.total,
-        'warningDays': warningDays,
-      },
-    });
-
+    try {
+      await ManagecareApiClient.instance.post('/api/push/send', body: {
+        'title': title,
+        'body': body,
+        'business_id': businessId,
+        'user_id': ownerUserId,
+        'type': 'inventory',
+        'data': {
+          'kind': 'inventory_expiry_summary',
+          'summaryKey': summaryKey,
+          'businessName': businessName,
+          'expiredCount': summary.expired,
+          'dueTodayCount': summary.dueToday,
+          'dueSoonCount': summary.dueSoon,
+          'totalCount': summary.total,
+          'warningDays': warningDays,
+        },
+      });
+      await prefs.setString(prefKey, summaryKey);
+    } catch (e) {
+      debugPrint('[InventoryExpiryService] Could not save notification: $e');
+    }
   }
 
   bool _shouldIncludeAlert(InventoryExpiryAlert alert, int warningDays) {
@@ -304,7 +284,6 @@ class InventoryExpiryService {
 
   static DateTime? _parseDate(dynamic value) {
     if (value == null) return null;
-    if (value is Timestamp) return value.toDate();
     if (value is DateTime) return value;
     if (value is num) {
       return DateTime.fromMillisecondsSinceEpoch(value.toInt());

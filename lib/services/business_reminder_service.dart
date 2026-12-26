@@ -1,4 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'managecare_api_client.dart';
 import 'package:flutter/foundation.dart';
 
 import 'notification_service.dart';
@@ -166,31 +168,27 @@ class BusinessReminderService {
     required String currentUserId,
     String? ownerUserId,
   }) async {
-    final snapshot = await _firestore
-        .collection('businesses')
-        .doc(businessId)
-        .collection('appointments')
-        .get();
+    final appointments = await _fetchAppointments(businessId);
 
     final now = DateTime.now();
-    for (final doc in snapshot.docs) {
-      final data = doc.data();
+    for (final data in appointments) {
+      final entityId = (data['id'] ?? '').toString();
       final status = (data['status'] ?? '').toString().toLowerCase();
       if (status != 'pending' && status != 'confirmed') continue;
 
-      final appointmentTime = _parseDate(data['appointmentTime']);
+      final appointmentTime = _parseDate(data['appointment_time']);
       if (appointmentTime == null) continue;
 
-      final clientName = (data['clientName'] ?? 'Client').toString();
-      final serviceName = (data['serviceName'] ?? 'service').toString();
-      final stylistName = (data['stylistName'] ?? 'assigned stylist').toString();
+      final clientName = (data['client_name'] ?? 'Client').toString();
+      final serviceName = (data['service_name'] ?? 'service').toString();
+      final stylistName = (data['staff_name'] ?? 'assigned stylist').toString();
 
       await _evaluateAppointmentReminderWindows(
         businessId: businessId,
         businessName: businessName,
         currentUserId: currentUserId,
         ownerUserId: ownerUserId,
-        entityId: doc.id,
+        entityId: entityId,
         clientName: clientName,
         serviceName: serviceName,
         staffName: stylistName,
@@ -208,31 +206,27 @@ class BusinessReminderService {
     required String currentUserId,
     String? ownerUserId,
   }) async {
-    final snapshot = await _firestore
-        .collection('businesses')
-        .doc(businessId)
-        .collection('appointments')
-        .get();
+    final appointments = await _fetchAppointments(businessId);
 
     final now = DateTime.now();
-    for (final doc in snapshot.docs) {
-      final data = doc.data();
+    for (final data in appointments) {
+      final entityId = (data['id'] ?? '').toString();
       final status = (data['status'] ?? '').toString().toLowerCase();
       if (status != 'pending' && status != 'confirmed') continue;
 
-      final appointmentTime = _parseDate(data['appointmentTime']);
+      final appointmentTime = _parseDate(data['appointment_time']);
       if (appointmentTime == null) continue;
 
-      final clientName = (data['clientName'] ?? 'Client').toString();
-      final serviceName = (data['serviceName'] ?? 'service').toString();
-      final barberName = (data['barberName'] ?? 'assigned barber').toString();
+      final clientName = (data['client_name'] ?? 'Client').toString();
+      final serviceName = (data['service_name'] ?? 'service').toString();
+      final barberName = (data['staff_name'] ?? 'assigned barber').toString();
 
       await _evaluateAppointmentReminderWindows(
         businessId: businessId,
         businessName: businessName,
         currentUserId: currentUserId,
         ownerUserId: ownerUserId,
-        entityId: doc.id,
+        entityId: entityId,
         clientName: clientName,
         serviceName: serviceName,
         staffName: barberName,
@@ -457,6 +451,33 @@ class BusinessReminderService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> _fetchAppointments(
+      String businessId) async {
+    final response = await ManagecareApiClient.instance
+        .get('/api/appointments/$businessId');
+    final rows = response is Map ? response['data'] : response;
+    if (rows is! List) return const [];
+    return rows
+        .whereType<Map>()
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
+  }
+
+  /// Reminders already delivered on this device, so each fires once.
+  Future<bool> _alreadyDelivered(String userId, String eventId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final seen = prefs.getStringList('reminder_events') ?? <String>[];
+    return seen.contains('$userId:$eventId');
+  }
+
+  Future<void> _markDelivered(String userId, String eventId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final seen = prefs.getStringList('reminder_events') ?? <String>[];
+    seen.add('$userId:$eventId');
+    if (seen.length > 500) seen.removeRange(0, seen.length - 500);
+    await prefs.setStringList('reminder_events', seen);
+  }
+
   Future<void> _deliverToUser({
     required String userId,
     required String eventId,
@@ -465,26 +486,8 @@ class BusinessReminderService {
     required Map<String, dynamic> data,
     required bool sendLocal,
   }) async {
-    final notificationRef = _firestore
-        .collection('users')
-        .doc(userId)
-        .collection('notifications')
-        .doc(eventId);
-
-    final existing = await notificationRef.get();
-    if (existing.exists) return;
-
-    await notificationRef.set({
-      'title': title,
-      'body': body,
-      'data': data,
-      'createdAt': FieldValue.serverTimestamp(),
-      'delivered': sendLocal,
-      'isRead': false,
-      'channel': sendLocal ? 'local' : 'push',
-      'type': data['type'] ?? 'business_reminder',
-      'source': 'business_reminder_service',
-    }, SetOptions(merge: true));
+    if (await _alreadyDelivered(userId, eventId)) return;
+    await _markDelivered(userId, eventId);
 
     if (sendLocal) {
       try {
@@ -498,47 +501,20 @@ class BusinessReminderService {
       }
     }
 
-    await _queuePushIfEnabled(
-      userId: userId,
-      title: title,
-      body: body,
-      data: {
-        ...data,
-        'targetUserId': userId,
-        'eventId': eventId,
-      },
-    );
-  }
-
-  Future<void> _queuePushIfEnabled({
-    required String userId,
-    required String title,
-    required String body,
-    required Map<String, dynamic> data,
-  }) async {
+    // The server saves it in the user's feed and pushes it to their devices
+    // (unless they turned push off).
     try {
-      final userDoc = await _firestore.collection('users').doc(userId).get();
-      final pushEnabled = userDoc.data()?['pushEnabled'];
-      if (pushEnabled == false) return;
-
-      final tokensSnapshot = await _firestore
-          .collection('users')
-          .doc(userId)
-          .collection('fcmTokens')
-          .get();
-
-      for (final tokenDoc in tokensSnapshot.docs) {
-        await _firestore.collection('notification_requests').add({
-          'token': tokenDoc.id,
-          'title': title,
-          'body': body,
-          'data': data,
-          'timestamp': FieldValue.serverTimestamp(),
-          'type': 'push_notification',
-        });
-      }
+      final businessId = data['businessId']?.toString();
+      await ManagecareApiClient.instance.post('/api/push/send', body: {
+        'title': title,
+        'body': body,
+        if (businessId != null && businessId.isNotEmpty) 'business_id': businessId,
+        'user_id': userId,
+        'type': 'general',
+        'data': {...data, 'targetUserId': userId, 'eventId': eventId},
+      });
     } catch (e) {
-      debugPrint('[BusinessReminderService] push queue failed: $e');
+      debugPrint('[BusinessReminderService] push failed: $e');
     }
   }
 

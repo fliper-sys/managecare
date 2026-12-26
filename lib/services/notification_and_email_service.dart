@@ -1,4 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
+import 'managecare_api_client.dart';
 
 import '../services/email_service.dart';
 import '../services/notification_service.dart';
@@ -119,11 +120,7 @@ class NotificationAndEmailService {
       final productId = (i['productId'] as String?) ?? (i['id'] as String?);
       if (name.isEmpty && productId != null && businessId != null && businessId.isNotEmpty) {
         try {
-          final invDoc = await _firestore.collection('businesses').doc(businessId).collection('inventory').doc(productId).get();
-          if (invDoc.exists) {
-            final invData = invDoc.data() ?? {};
-            name = (invData['name'] as String?) ?? name;
-          }
+          name = await _productName(businessId, productId) ?? name;
         } catch (e) {
           print('[NotificationAndEmailService] inventory lookup failed: $e');
         }
@@ -266,11 +263,7 @@ class NotificationAndEmailService {
         final productId = (i['productId'] as String?) ?? (i['id'] as String?);
         if (name.isEmpty && productId != null && businessId != null && businessId.isNotEmpty) {
           try {
-            final invDoc = await _firestore.collection('businesses').doc(businessId).collection('inventory').doc(productId).get();
-            if (invDoc.exists) {
-              final invData = invDoc.data() ?? {};
-              name = (invData['name'] as String?) ?? name;
-            }
+            name = await _productName(businessId, productId) ?? name;
           } catch (e) {
             print('[NotificationAndEmailService] inventory lookup failed: $e');
           }
@@ -421,33 +414,15 @@ class NotificationAndEmailService {
     }
   }
 
-  /// Get notification preferences for user
-  Future<Map<String, dynamic>?> getUserNotificationPreferences(
-      String userId) async {
-    try {
-      final doc = await _firestore.collection('users').doc(userId).get();
-      return doc.data()?['notificationPreferences'];
-    } catch (e) {
-      print('Failed to get notification preferences: $e');
-      return null;
-    }
-  }
-
-  /// Update notification preferences
-  Future<bool> updateNotificationPreferences({
-    required String userId,
-    required Map<String, dynamic> preferences,
-  }) async {
-    try {
-      await _firestore.collection('users').doc(userId).update({
-        'notificationPreferences': preferences,
-        'preferencesUpdatedAt': FieldValue.serverTimestamp(),
-      });
-      return true;
-    } catch (e) {
-      print('Failed to update preferences: $e');
-      return false;
-    }
+  /// Looks a product's name up through the inventory API.
+  Future<String?> _productName(String businessId, String productId) async {
+    final response = await ManagecareApiClient.instance
+        .get('/api/inventory/$businessId/$productId');
+    final row = response is Map && response['data'] is Map
+        ? response['data'] as Map
+        : (response is Map ? response : null);
+    final name = row?['name'];
+    return name is String && name.isNotEmpty ? name : null;
   }
 
   /// Send bulk notifications
