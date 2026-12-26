@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../data/repositories/business_repository_impl.dart';
-import '../../../data/models/business_model.dart';
+import '../../../services/managecare_api_client.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../core/constants/routes.dart';
 
@@ -21,8 +20,6 @@ class _WorkerBusinessAssignmentScreenState extends State<WorkerBusinessAssignmen
   bool _loading = false;
   String? _error;
 
-  final BusinessRepository _repo = BusinessRepository();
-
   Future<void> _assignByOwnerId(String ownerInput) async {
     setState(() {
       _loading = true;
@@ -30,33 +27,38 @@ class _WorkerBusinessAssignmentScreenState extends State<WorkerBusinessAssignmen
     });
 
     try {
-      String? ownerId = ownerInput.trim();
-
-      // First, try to interpret input as an ownerId and query businesses
-      var businesses = await _repo.getUserBusinesses(ownerId);
+      final response = await ManagecareApiClient.instance
+          .post('/api/businesses/lookup-owner', body: {'owner': ownerInput.trim()});
+      final rows = response is Map ? response['data'] : response;
+      final businesses = rows is List
+          ? rows
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList()
+          : <Map<String, dynamic>>[];
 
       if (businesses.isEmpty) {
         setState(() {
-          _error = 'No business found for that owner id. Ask the owner for their ID (Settings > Profile).';
+          _error = 'No business found for that owner id/email.';
           _loading = false;
         });
         return;
       }
 
       // If multiple businesses found, pick the first or allow the user to choose
-      BusinessModel chosen;
+      Map<String, dynamic> chosen;
       if (businesses.length == 1) {
         chosen = businesses.first;
       } else {
         // Ask user to pick one
-        final picked = await showDialog<BusinessModel?>(
+        final picked = await showDialog<Map<String, dynamic>?>(
           context: context,
           builder: (ctx) => SimpleDialog(
             title: const Text('Select business to join'),
             children: businesses
                 .map((b) => SimpleDialogOption(
                       onPressed: () => Navigator.of(ctx).pop(b),
-                      child: Text('${b.name} (${b.id})'),
+                      child: Text('${b['name']} (${b['id']})'),
                     ))
                 .toList(),
           ),
@@ -76,11 +78,11 @@ class _WorkerBusinessAssignmentScreenState extends State<WorkerBusinessAssignmen
       final current = auth.currentUser;
       if (current == null) throw Exception('No logged-in user');
 
-      final merged = List<String>.from({...current.businessIds, chosen.id});
+      final merged = List<String>.from({...current.businessIds, chosen['id'].toString()});
       final updated = current.copyWith(
         businessIds: merged,
-        currentBusinessId: chosen.id,
-        businessType: chosen.businessType,
+        currentBusinessId: chosen['id'].toString(),
+        businessType: chosen['business_type']?.toString(),
       );
 
       await auth.updateUserModel(updated);
