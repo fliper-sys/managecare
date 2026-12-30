@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../services/firestore_compat.dart';
 
 /// Receipt customization model for Pro users
 /// Stores business-specific receipt templates and settings

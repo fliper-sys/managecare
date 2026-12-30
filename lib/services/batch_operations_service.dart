@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'firestore_compat.dart';
 import '../data/models/batch_operation_model.dart';
 
 /// Service for executing batch operations with Firestore batch writes

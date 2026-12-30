@@ -7,7 +7,7 @@ import 'dart:io' show Platform;
 import 'package:flutterwave_standard/flutterwave.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'firestore_compat.dart';
 
 class PaymentService {
   static final PaymentService _instance = PaymentService._internal();

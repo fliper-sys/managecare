@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'firestore_compat.dart';
 
 import '../data/models/user_model.dart';
 

@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'managecare_api_client.dart';
 
 class BusinessRestrictionState {
   final String businessId;
@@ -17,95 +17,35 @@ class BusinessRestrictionState {
 }
 
 class BusinessRestrictionService {
-  final FirebaseFirestore _firestore;
+  final ManagecareApiClient _api;
 
-  BusinessRestrictionService({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
-
-  bool _readBool(dynamic value) {
-    if (value is bool) return value;
-    if (value is num) return value != 0;
-
-    final normalized = value?.toString().trim().toLowerCase();
-    return normalized == 'true' ||
-        normalized == '1' ||
-        normalized == 'yes' ||
-        normalized == 'active';
-  }
+  BusinessRestrictionService({ManagecareApiClient? api})
+      : _api = api ?? ManagecareApiClient.instance;
 
   String _readString(dynamic value) {
     return value?.toString().trim() ?? '';
   }
 
-  bool _isRestrictedBusiness(Map<String, dynamic> businessData) {
-    final restrictionStatus = _readString(
-      businessData['restrictionStatus'] ?? businessData['status'],
-    ).toLowerCase();
-
-    return _readBool(businessData['isRestricted']) ||
-        businessData['isDeleted'] == true ||
-        businessData['isActive'] == false ||
-        restrictionStatus == 'deleted' ||
-        restrictionStatus == 'inactive' ||
-        restrictionStatus == 'deactivated' ||
-        restrictionStatus == 'restricted' ||
-        restrictionStatus == 'suspended' ||
-        restrictionStatus == 'blocked';
-  }
-
+  /// Asks the ManageCare API for the restriction state. With a [businessId]
+  /// that business is checked; otherwise the signed-in user's own business.
+  /// Returns null when nothing can be resolved or the call fails.
   Future<BusinessRestrictionState?> getRestrictionState({
     String? userId,
     String? businessId,
   }) async {
     try {
-      var resolvedBusinessId = _readString(businessId);
-
-      if (resolvedBusinessId.isEmpty && userId != null && userId.isNotEmpty) {
-        final userDoc = await _firestore.collection('users').doc(userId).get();
-        final userData = userDoc.data() ?? const <String, dynamic>{};
-        resolvedBusinessId = _readString(
-          userData['currentBusinessId'] ?? userData['businessId'],
-        );
-      }
-
-      if (resolvedBusinessId.isEmpty) return null;
-
-      final businessDoc =
-          await _firestore.collection('businesses').doc(resolvedBusinessId).get();
-      if (!businessDoc.exists) return null;
-
-      final businessData = businessDoc.data() ?? const <String, dynamic>{};
-      final settingsDoc =
-          await _firestore.collection('system').doc('admin_settings').get();
-      final settings = settingsDoc.data() ?? const <String, dynamic>{};
-
+      final id = _readString(businessId);
+      final response = id.isNotEmpty
+          ? await _api.get('/api/businesses/$id/restriction')
+          : await _api.get('/api/businesses/restriction/current');
+      if (response is! Map) return null;
+      final data = Map<String, dynamic>.from(response);
       return BusinessRestrictionState(
-        businessId: resolvedBusinessId,
-        businessName: _readString(businessData['name']).isNotEmpty
-            ? _readString(businessData['name'])
-            : resolvedBusinessId,
-        isRestricted: _isRestrictedBusiness(businessData),
-        restrictionReason: _readString(businessData['restrictionReason']).isNotEmpty
-            ? _readString(businessData['restrictionReason'])
-            : businessData['isDeleted'] == true
-                ? 'This business was deleted by admin and can only be restored by support.'
-                : businessData['isActive'] == false ||
-                        _readString(
-                          businessData['restrictionStatus'] ??
-                              businessData['status'],
-                        ).toLowerCase() ==
-                            'deactivated'
-                    ? 'This business is currently deactivated. Contact customer care for support.'
-                    : '',
-        customerCareWhatsapp: _readString(
-          settings['customerCareWhatsapp'] ??
-              settings['supportWhatsapp'] ??
-              settings['customerCarePhone'] ??
-              businessData['customerCareWhatsapp'] ??
-              businessData['supportWhatsapp'] ??
-              businessData['supportPhone'] ??
-              businessData['ownerWhatsappNumber'],
-        ),
+        businessId: _readString(data['business_id']),
+        businessName: _readString(data['business_name']),
+        isRestricted: data['is_restricted'] == true,
+        restrictionReason: _readString(data['restriction_reason']),
+        customerCareWhatsapp: _readString(data['customer_care_whatsapp']),
       );
     } catch (_) {
       return null;

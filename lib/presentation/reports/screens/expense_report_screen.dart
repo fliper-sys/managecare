@@ -9,7 +9,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../../../services/web_email_receipt_service.dart';
 import '../../../services/email_service.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../services/firestore_compat.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../providers/business_provider.dart';

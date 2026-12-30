@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/firestore_compat.dart';
 import '../services/business_logic/business_logic_registry.dart';
 import '../services/business_logic/pharmacy_logic.dart';
 import '../services/business_logic/restaurant_logic.dart';

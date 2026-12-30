@@ -23,7 +23,6 @@ import 'providers/retail_provider.dart';
 import 'providers/reports_provider.dart';
 import 'providers/analytics_provider.dart';
 import 'providers/apartment_provider.dart';
-import 'providers/payment_config_provider.dart';
 import 'providers/payment_provider.dart';
 import 'providers/subscription_provider.dart';
 import 'providers/enhanced_subscription_provider.dart';
@@ -484,7 +483,6 @@ class MyApp extends StatelessWidget {
             return previous;
           },
         ),
-        ChangeNotifierProvider(create: (_) => PaymentConfigProvider()),
         ChangeNotifierProvider(create: (_) => PaymentProvider()),
         ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
         ChangeNotifierProxyProvider<BusinessProvider,

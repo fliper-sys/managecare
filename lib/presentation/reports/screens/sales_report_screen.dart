@@ -9,7 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/reports_provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../services/firestore_compat.dart';
 import '../../../core/constants/routes.dart';
 import '../widgets/date_range_picker.dart';
 import '../widgets/report_card.dart';

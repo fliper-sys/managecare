@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../services/firestore_compat.dart';
 import '../../../services/snackbar_service.dart';
 import '../../../services/file_upload_service.dart';
 import 'package:provider/provider.dart';

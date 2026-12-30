@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../data/repositories/analytics_repository_impl.dart';
@@ -22,7 +21,7 @@ class _BusinessOverviewTabState extends State<BusinessOverviewTab> {
   @override
   void initState() {
     super.initState();
-    _analytics = AnalyticsRepositoryImpl(firestore: FirebaseFirestore.instance);
+    _analytics = AnalyticsRepositoryImpl();
     _loadMetrics();
   }
 

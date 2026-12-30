@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'firestore_compat.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../data/models/business_model.dart';

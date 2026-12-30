@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../services/firestore_compat.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/routes.dart';
 import '../../../services/snackbar_service.dart';

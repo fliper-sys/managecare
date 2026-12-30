@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../services/firestore_compat.dart';
 
 double _readDouble(dynamic value) {
   if (value is num) return value.toDouble();

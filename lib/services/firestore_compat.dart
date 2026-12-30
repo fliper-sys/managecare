@@ -54,6 +54,14 @@ class Timestamp implements Comparable<Timestamp> {
   String toString() => 'Timestamp(${toDate().toIso8601String()})';
 }
 
+// ── GeoPoint ─────────────────────────────────────────────────────────────
+
+class GeoPoint {
+  const GeoPoint(this.latitude, this.longitude);
+  final double latitude;
+  final double longitude;
+}
+
 // ── FieldValue ───────────────────────────────────────────────────────────
 
 class FieldValue {
