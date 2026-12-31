@@ -249,18 +249,6 @@ class SettingsScreen extends StatelessWidget {
                           },
                         ),
                       ],
-                      // Show Dunning Status only to admins or business owners
-                      if (AccessControl.canAccessDunning(context)) ...[
-                        const Divider(height: 1),
-                        _SettingsItem(
-                          icon: Icons.admin_panel_settings_outlined,
-                          title: 'Dunning Status',
-                          subtitle: 'Subscription recovery / dunning runs',
-                          onTap: () {
-                            Navigator.pushNamed(context, Routes.adminDunning);
-                          },
-                        ),
-                      ],
                       const Divider(height: 1),
                       _SettingsItem(
                         icon: Icons.people_outlined,

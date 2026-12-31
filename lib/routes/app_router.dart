@@ -95,7 +95,6 @@ import '../presentation/industry_specific/restaurant/screens/reservations_screen
 import '../presentation/settings/screens/export_sales_history_screen.dart';
 import '../presentation/auth/screens/admin_login_screen.dart';
 import '../app_admin/app_admin_dashboard_screen.dart';
-import '../app_admin/dunning_status_screen.dart';
 import '../widgets/error_widget.dart' as custom;
 import '../presentation/admin/installation_requests_admin_screen.dart';
 import '../presentation/dashboard/owner/my_installation_requests_screen.dart';
@@ -539,8 +538,6 @@ class AppRouter {
       case Routes.bakeryBakerPerformanceReport:
         return _buildRoute(const BakeryBakerPerformanceReportScreen());
 
-      case Routes.adminDunning:
-        return _buildRoute(const DunningStatusScreen());
 
       case Routes.adminSubscriptions:
         return _buildRoute(const AdminDashboardApp(initialIndex: 2));

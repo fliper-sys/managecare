@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'services/firestore_compat.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +24,6 @@ import 'providers/receipt_settings_provider.dart';
 import 'providers/retail_provider.dart';
 import 'providers/theme_provider.dart';
 import 'routes/app_router.dart';
-import 'services/dunning_service.dart';
 import 'services/business_restriction_service.dart';
 import 'services/business_reminder_service.dart';
 import 'services/snackbar_service.dart';
@@ -42,14 +39,11 @@ class App extends StatefulWidget {
 
 class _AppState extends State<App> {
   final AppRouter _appRouter = AppRouter();
-  DunningService? _dunningService;
   BusinessRestrictionService? _restrictionService;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
-  Timer? _dunningTimer;
   Timer? _businessReminderTimer;
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
-      _businessRestrictionSub;
+  Timer? _businessRestrictionTimer;
   AuthProvider? _authProvider;
   BusinessProvider? _businessProvider;
   ConnectivityProvider? _connectivityProviderRef;
@@ -70,30 +64,14 @@ class _AppState extends State<App> {
       _attachProviderListeners();
     });
 
-    if (_hasFirebaseApp) {
-      _dunningService = DunningService();
-      _restrictionService = BusinessRestrictionService();
-      _startDunningPoller();
-      _startBusinessReminderPoller();
-    } else {
-      debugPrint(
-        '[App] Firebase is not initialized; Firestore background services are disabled.',
-      );
-    }
-  }
-
-  bool get _hasFirebaseApp {
-    try {
-      return Firebase.apps.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
+    _restrictionService = BusinessRestrictionService();
+    _startBusinessReminderPoller();
   }
 
   void _attachProviderListeners() {
     // Without this, ConnectivityProvider's reconnect handler silently no-ops
     // (its _syncProvider stays null forever) and offline sales never get
-    // pushed to Firebase automatically when the network comes back.
+    // pushed to the server automatically when the network comes back.
     final syncProvider = context.read<SyncProvider>();
     final connectivityProvider = context.read<ConnectivityProvider>();
     connectivityProvider
@@ -281,14 +259,14 @@ class _AppState extends State<App> {
   }
 
   Future<void> _clearBusinessRestrictionWatcher() async {
-    await _businessRestrictionSub?.cancel();
-    _businessRestrictionSub = null;
+    _businessRestrictionTimer?.cancel();
+    _businessRestrictionTimer = null;
     _watchedRestrictionBusinessId = null;
     _activeRestrictionBusinessId = null;
   }
 
   Future<void> _syncBusinessRestrictionWatcher() async {
-    if (!mounted || _authProvider == null || !_hasFirebaseApp) return;
+    if (!mounted || _authProvider == null) return;
 
     final authProvider = _authProvider!;
     final user = authProvider.currentUser;
@@ -305,19 +283,17 @@ class _AppState extends State<App> {
     }
 
     if (_watchedRestrictionBusinessId == businessId &&
-        _businessRestrictionSub != null) {
+        _businessRestrictionTimer != null) {
       return;
     }
 
-    await _businessRestrictionSub?.cancel();
+    _businessRestrictionTimer?.cancel();
     _watchedRestrictionBusinessId = businessId;
     _activeRestrictionBusinessId = null;
 
-    _businessRestrictionSub = FirebaseFirestore.instance
-        .collection('businesses')
-        .doc(businessId)
-        .snapshots()
-        .listen((_) {
+    // Re-check every minute so an admin restricting the business locks the
+    // session without waiting for the next app start.
+    _businessRestrictionTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       unawaited(_handleBusinessRestrictionChanged(businessId));
     });
 
@@ -390,7 +366,6 @@ class _AppState extends State<App> {
 
   Future<void> _syncBusinessReminders() async {
     if (!mounted ||
-        !_hasFirebaseApp ||
         _authProvider == null ||
         _businessProvider == null) return;
 
@@ -511,40 +486,6 @@ class _AppState extends State<App> {
     );
   }
 
-  void _startDunningPoller() {
-    _dunningTimer = Timer.periodic(
-      const Duration(minutes: 30),
-      (timer) async {
-        if (!mounted) return;
-
-        try {
-          final connectivity = context.read<ConnectivityProvider>();
-          if (!connectivity.isConnected) return;
-
-          final business = context.read<BusinessProvider>().currentBusiness;
-          String? triggerUrl;
-
-          if (business != null) {
-            final receiptProvider = context.read<ReceiptSettingsProvider>();
-            if (receiptProvider.receiptSettings == null) {
-              await receiptProvider.fetchReceiptSettings(business.id);
-            }
-            triggerUrl = receiptProvider.receiptSettings?.dunningTriggerUrl;
-          }
-
-          final effectiveUrl = triggerUrl ??
-              'https://www.globalthrivealliance.com/emailtemplate/dunning_trigger.json';
-
-          if (effectiveUrl.isNotEmpty) {
-            await _dunningService?.checkAndRunRemoteTrigger(effectiveUrl);
-          }
-        } catch (_) {
-          // Ignore background poller failures.
-        }
-      },
-    );
-  }
-
   void _startBusinessReminderPoller() {
     _businessReminderTimer = Timer.periodic(
       const Duration(minutes: 20),
@@ -571,9 +512,8 @@ class _AppState extends State<App> {
     }
 
     _appRouter.dispose();
-    _dunningTimer?.cancel();
     _businessReminderTimer?.cancel();
-    _businessRestrictionSub?.cancel();
+    _businessRestrictionTimer?.cancel();
     super.dispose();
   }
 
