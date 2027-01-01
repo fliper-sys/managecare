@@ -16,9 +16,6 @@ dependencies:
   # Firebase (messaging + analytics only - Auth/Firestore/Storage are being
   # migrated to the self-hosted Supabase stack, see docs/ managecare migration plan)
   firebase_core: ^4.2.1
-  firebase_auth: ^6.1.2
-  cloud_firestore: ^6.1.0
-  firebase_storage: ^13.0.4
   firebase_messaging: ^16.0.4
   firebase_analytics: ^12.0.4
 
@@ -118,7 +115,6 @@ dependencies:
   flutter_cache_manager: any
   http_parser: any
   mockito: ^5.4.4
-  cloud_functions: ^6.2.0
   webview_flutter: ^4.13.1
 dev_dependencies:
   flutter_test:
@@ -126,7 +122,6 @@ dev_dependencies:
   flutter_lints: ^3.0.1
   build_runner: ^2.4.7
   hive_generator: ^2.0.1
-  fake_cloud_firestore: ^4.0.1
 
 flutter:
   uses-material-design: true

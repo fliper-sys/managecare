@@ -50,8 +50,12 @@ class ManagecareApiClient {
       };
 
   Future<http.Response> _send(
-    Future<http.Response> Function(String? token) request,
-  ) async {
+    Future<http.Response> Function(String? token) request, {
+    String? bearer,
+  }) async {
+    // An explicit bearer (a marketer's own token) is used as is: it is not
+    // the signed-in user's session, so it is never refreshed from it.
+    if (bearer != null) return request(bearer);
     final token = await _accessToken();
     final response = await request(token);
     if (response.statusCode != 401) return response;
@@ -121,42 +125,47 @@ class ManagecareApiClient {
     throw ManagecareApiException(response.statusCode, message);
   }
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
+  Future<dynamic> get(String path,
+      {Map<String, dynamic>? query, String? bearer}) async {
     final response = await _send(
       (token) => http.get(_uri(path, query), headers: _headers(token)),
+      bearer: bearer,
     );
     return _decode(response);
   }
 
-  Future<dynamic> post(String path, {Object? body}) async {
+  Future<dynamic> post(String path, {Object? body, String? bearer}) async {
     final response = await _send(
       (token) => http.post(
         _uri(path),
         headers: _headers(token),
         body: body != null ? jsonEncode(body) : null,
       ),
+      bearer: bearer,
     );
     return _decode(response);
   }
 
-  Future<dynamic> put(String path, {Object? body}) async {
+  Future<dynamic> put(String path, {Object? body, String? bearer}) async {
     final response = await _send(
       (token) => http.put(
         _uri(path),
         headers: _headers(token),
         body: body != null ? jsonEncode(body) : null,
       ),
+      bearer: bearer,
     );
     return _decode(response);
   }
 
-  Future<dynamic> patch(String path, {Object? body}) async {
+  Future<dynamic> patch(String path, {Object? body, String? bearer}) async {
     final response = await _send(
       (token) => http.patch(
         _uri(path),
         headers: _headers(token),
         body: body != null ? jsonEncode(body) : null,
       ),
+      bearer: bearer,
     );
     return _decode(response);
   }

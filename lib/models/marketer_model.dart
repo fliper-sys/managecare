@@ -1,4 +1,8 @@
-import '../services/firestore_compat.dart';
+DateTime? _marketerDate(dynamic v) =>
+    v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
+
+double _marketerNum(dynamic v) =>
+    v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '') ?? 0.0;
 
 /// Model for App Marketer/Worker
 class MarketerModel {
@@ -40,50 +44,32 @@ class MarketerModel {
     this.commissionRateOverride,
   });
 
-  /// Create from Firestore document
-  factory MarketerModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+  /// Create from the marketers API.
+  factory MarketerModel.fromJson(Map<String, dynamic> data) {
     return MarketerModel(
-      id: doc.id,
-      email: data['email'] ?? '',
-      fullName: data['fullName'] ?? '',
-      phoneNumber: data['phoneNumber'],
-      password: data['password'] ?? '',
-      balance: (data['balance'] ?? 0.0).toDouble(),
-      referredUserIds: List<String>.from(data['referredUserIds'] ?? []),
-      referrals: List<Map<String, dynamic>>.from(data['referrals'] ?? []),
-      isActive: data['isActive'] ?? true,
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      lastLoginAt: (data['lastLoginAt'] as Timestamp?)?.toDate(),
-      profilePhotoUrl: data['profilePhotoUrl'],
-      totalCommissionEarned: (data['totalCommissionEarned'] ?? 0.0).toDouble(),
-      totalReferralsApproved: data['totalReferralsApproved'] ?? 0,
-      totalReferralsPending: data['totalReferralsPending'] ?? 0,
-      commissionRateOverride: data['commissionRateOverride'] != null ? (data['commissionRateOverride'] as num).toDouble() : null,
+      id: data['id']?.toString() ?? '',
+      email: data['email']?.toString() ?? '',
+      fullName: data['fullName']?.toString() ?? '',
+      phoneNumber: data['phoneNumber']?.toString(),
+      // Credentials never leave the server.
+      password: '',
+      balance: _marketerNum(data['balance']),
+      referredUserIds: List<String>.from(
+          (data['referredUserIds'] as List? ?? const []).map((e) => '$e')),
+      isActive: data['isActive'] != false,
+      createdAt: _marketerDate(data['createdAt']) ?? DateTime.now(),
+      updatedAt: _marketerDate(data['updatedAt']) ?? DateTime.now(),
+      lastLoginAt: _marketerDate(data['lastLoginAt']),
+      profilePhotoUrl: data['profilePhotoUrl']?.toString(),
+      totalCommissionEarned: _marketerNum(data['totalCommissionEarned']),
+      totalReferralsApproved:
+          (data['totalReferralsApproved'] as num?)?.toInt() ?? 0,
+      totalReferralsPending:
+          (data['totalReferralsPending'] as num?)?.toInt() ?? 0,
+      commissionRateOverride: data['commissionRateOverride'] == null
+          ? null
+          : _marketerNum(data['commissionRateOverride']),
     );
-  }
-
-  /// Convert to Firestore JSON
-  Map<String, dynamic> toFirestore() {
-    return {
-      'email': email,
-      'fullName': fullName,
-      'phoneNumber': phoneNumber,
-      'password': password,
-      'balance': balance,
-      'referredUserIds': referredUserIds,
-      'referrals': referrals,
-      'isActive': isActive,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(DateTime.now()),
-      'lastLoginAt': lastLoginAt != null ? Timestamp.fromDate(lastLoginAt!) : null,
-      'profilePhotoUrl': profilePhotoUrl,
-      'totalCommissionEarned': totalCommissionEarned,
-      'totalReferralsApproved': totalReferralsApproved,
-      'totalReferralsPending': totalReferralsPending,
-      'commissionRateOverride': commissionRateOverride,
-    };
   }
 
   /// Create a copy with modified fields
@@ -152,35 +138,19 @@ class ReferralRecord {
     this.notes,
   });
 
-  factory ReferralRecord.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+  factory ReferralRecord.fromJson(Map<String, dynamic> data) {
     return ReferralRecord(
-      id: doc.id,
-      marketerEmail: data['marketerEmail'] ?? '',
-      userId: data['userId'] ?? '',
-      userEmail: data['userEmail'] ?? '',
-      businessId: data['businessId'],
-      commissionAmount: (data['commissionAmount'] ?? 0.0).toDouble(),
-      status: data['status'] ?? 'pending',
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      approvedAt: (data['approvedAt'] as Timestamp?)?.toDate(),
-      approvingAdminId: data['approvingAdminId'],
-      notes: data['notes'],
+      id: data['id']?.toString() ?? '',
+      marketerEmail: data['marketerEmail']?.toString() ?? '',
+      userId: data['userId']?.toString() ?? '',
+      userEmail: data['userEmail']?.toString() ?? '',
+      businessId: data['businessId']?.toString(),
+      commissionAmount: _marketerNum(data['commissionAmount']),
+      status: data['status']?.toString() ?? 'pending',
+      createdAt: _marketerDate(data['createdAt']) ?? DateTime.now(),
+      approvedAt: _marketerDate(data['approvedAt']),
+      approvingAdminId: data['approvingAdminId']?.toString(),
+      notes: data['notes']?.toString(),
     );
-  }
-
-  Map<String, dynamic> toFirestore() {
-    return {
-      'marketerEmail': marketerEmail,
-      'userId': userId,
-      'userEmail': userEmail,
-      'businessId': businessId,
-      'commissionAmount': commissionAmount,
-      'status': status,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'approvedAt': approvedAt != null ? Timestamp.fromDate(approvedAt!) : null,
-      'approvingAdminId': approvingAdminId,
-      'notes': notes,
-    };
   }
 }
