@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import '../../../core/constants/routes.dart';
 import '../../../core/theme/colors.dart';
 import '../../../core/theme/text_styles.dart';
@@ -20,9 +19,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   String _currentPlan = 'tier1';
 
   String _resolveCurrentUserId(AuthProvider authProvider) {
-    final userId = authProvider.currentUser?.id.trim() ?? '';
-    if (userId.isNotEmpty) return userId;
-    return FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+    return authProvider.currentUser?.id.trim() ?? '';
   }
 
   /// `??` keeps empty strings, so a blank stored plan used to hide the real

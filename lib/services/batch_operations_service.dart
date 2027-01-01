@@ -1,13 +1,64 @@
 import 'firestore_compat.dart';
 import '../data/models/batch_operation_model.dart';
+import 'managecare_api_client.dart';
 
-/// Service for executing batch operations with Firestore batch writes
+/// Runs bulk inventory, price and customer updates through the ManageCare API
+/// and records progress in the user's batch_operations list.
 class BatchOperationsService {
   final FirebaseFirestore _firestore;
-  static const int BATCH_WRITE_LIMIT = 500; // Firestore batch write limit
+  final ManagecareApiClient _api = ManagecareApiClient.instance;
+
+  /// Items are updated one request at a time, so progress is reported after
+  /// every chunk of this size.
+  static const int CHUNK_SIZE = 25;
 
   BatchOperationsService({required FirebaseFirestore firestore})
       : _firestore = firestore;
+
+  /// Runs [action] for each id in chunks. Stops at the first failure.
+  Future<int> _forEachChunked(
+    List<String> ids,
+    Future<void> Function(String id) action,
+    void Function(int, int)? onProgress,
+  ) async {
+    var done = 0;
+    for (var i = 0; i < ids.length; i += CHUNK_SIZE) {
+      final end = i + CHUNK_SIZE > ids.length ? ids.length : i + CHUNK_SIZE;
+      await Future.wait(ids.sublist(i, end).map(action));
+      done = end;
+      onProgress?.call(done, ids.length);
+    }
+    return done;
+  }
+
+  Future<bool> _finish(
+    String businessId,
+    String operationId,
+    Future<int> Function() run,
+    String label,
+  ) async {
+    try {
+      print('[BatchOperationsService] ▶ Executing $label: $operationId');
+      final processed = await run();
+      await _updateOperationStatus(
+        businessId,
+        operationId,
+        BatchOperationStatus.completed,
+        processedCount: processed,
+      );
+      print('[BatchOperationsService] ✓ $label completed successfully');
+      return true;
+    } catch (e) {
+      print('[BatchOperationsService] ✗ Error executing $label: $e');
+      await _updateOperationStatus(
+        businessId,
+        operationId,
+        BatchOperationStatus.failed,
+        errorDetails: e.toString(),
+      );
+      return false;
+    }
+  }
 
   /// Execute batch price update operation
   Future<bool> executePriceUpdate({
@@ -17,68 +68,20 @@ class BatchOperationsService {
     required double newPrice,
     double? discountPercentage,
     void Function(int, int)? onProgress,
-  }) async {
-    try {
-      print('[BatchOperationsService] ▶ Executing price update: $operationId');
-      print('[BatchOperationsService] Updating ${productIds.length} products');
-
-      int totalBatches = (productIds.length / BATCH_WRITE_LIMIT).ceil();
-      int totalProcessed = 0;
-
-      // Process in batches
-      for (int i = 0; i < totalBatches; i++) {
-        final start = i * BATCH_WRITE_LIMIT;
-        final end = (i + 1) * BATCH_WRITE_LIMIT;
-        final batchProductIds = productIds.sublist(
-            start, end > productIds.length ? productIds.length : end);
-
-        // Execute batch write
-        final batch = _firestore.batch();
-
-        for (final productId in batchProductIds) {
-          final productRef = _firestore
-              .collection('businesses')
-              .doc(businessId)
-              .collection('inventory')
-              .doc(productId);
-
-          batch.update(productRef, {
-            'price': newPrice,
-            if (discountPercentage != null)
-              'discountPercentage': discountPercentage,
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
-        }
-
-        await batch.commit();
-        totalProcessed += batchProductIds.length;
-
-        print(
-            '[BatchOperationsService] ✓ Batch ${i + 1}/$totalBatches processed ($totalProcessed/${productIds.length})');
-        onProgress?.call(totalProcessed, productIds.length);
-      }
-
-      // Update operation status
-      await _updateOperationStatus(
+  }) =>
+      _finish(
         businessId,
         operationId,
-        BatchOperationStatus.completed,
-        processedCount: totalProcessed,
+        () => _forEachChunked(
+          productIds,
+          (id) => _api.put(
+            '/api/inventory/$businessId/$id',
+            body: {'unit_price': newPrice},
+          ),
+          onProgress,
+        ),
+        'price update',
       );
-
-      print('[BatchOperationsService] ✓ Price update completed successfully');
-      return true;
-    } catch (e) {
-      print('[BatchOperationsService] ✗ Error executing price update: $e');
-      await _updateOperationStatus(
-        businessId,
-        operationId,
-        BatchOperationStatus.failed,
-        errorDetails: e.toString(),
-      );
-      return false;
-    }
-  }
 
   /// Execute batch inventory update operation
   Future<bool> executeBulkInventoryUpdate({
@@ -87,85 +90,25 @@ class BatchOperationsService {
     required Map<String, int> productIdToQuantity,
     required String operation, // 'add', 'set', 'subtract'
     void Function(int, int)? onProgress,
-  }) async {
-    try {
-      print(
-          '[BatchOperationsService] ▶ Executing inventory update: $operationId');
-      print(
-          '[BatchOperationsService] Updating ${productIdToQuantity.length} products with operation: $operation');
-
-      final productIds = productIdToQuantity.keys.toList();
-      int totalBatches = (productIds.length / BATCH_WRITE_LIMIT).ceil();
-      int totalProcessed = 0;
-
-      // Process in batches
-      for (int i = 0; i < totalBatches; i++) {
-        final start = i * BATCH_WRITE_LIMIT;
-        final end = (i + 1) * BATCH_WRITE_LIMIT;
-        final batchProductIds = productIds.sublist(
-            start, end > productIds.length ? productIds.length : end);
-
-        final batch = _firestore.batch();
-
-        for (final productId in batchProductIds) {
-          final productRef = _firestore
-              .collection('businesses')
-              .doc(businessId)
-              .collection('inventory')
-              .doc(productId);
-
-          final quantity = productIdToQuantity[productId] ?? 0;
-
-          switch (operation) {
-            case 'add':
-              batch.update(productRef, {
-                'quantity': FieldValue.increment(quantity),
-                'updatedAt': FieldValue.serverTimestamp(),
-              });
-              break;
-            case 'set':
-              batch.update(productRef, {
-                'quantity': quantity,
-                'updatedAt': FieldValue.serverTimestamp(),
-              });
-              break;
-            case 'subtract':
-              batch.update(productRef, {
-                'quantity': FieldValue.increment(-quantity),
-                'updatedAt': FieldValue.serverTimestamp(),
-              });
-              break;
-          }
-        }
-
-        await batch.commit();
-        totalProcessed += batchProductIds.length;
-
-        print(
-            '[BatchOperationsService] ✓ Batch ${i + 1}/$totalBatches processed ($totalProcessed/${productIds.length})');
-        onProgress?.call(totalProcessed, productIds.length);
-      }
-
-      await _updateOperationStatus(
-        businessId,
-        operationId,
-        BatchOperationStatus.completed,
-        processedCount: totalProcessed,
-      );
-
-      print(
-          '[BatchOperationsService] ✓ Inventory update completed successfully');
-      return true;
-    } catch (e) {
-      print('[BatchOperationsService] ✗ Error executing inventory update: $e');
-      await _updateOperationStatus(
-        businessId,
-        operationId,
-        BatchOperationStatus.failed,
-        errorDetails: e.toString(),
-      );
-      return false;
-    }
+  }) {
+    final mapped = switch (operation) {
+      'add' => 'increment',
+      'subtract' => 'decrement',
+      _ => 'set',
+    };
+    return _finish(
+      businessId,
+      operationId,
+      () => _forEachChunked(
+        productIdToQuantity.keys.toList(),
+        (id) => _api.patch(
+          '/api/inventory/$businessId/$id/quantity',
+          body: {'quantity': productIdToQuantity[id] ?? 0, 'operation': mapped},
+        ),
+        onProgress,
+      ),
+      'inventory update',
+    );
   }
 
   /// Execute batch customer data update
@@ -174,68 +117,20 @@ class BatchOperationsService {
     required String operationId,
     required Map<String, Map<String, dynamic>> customerUpdates,
     void Function(int, int)? onProgress,
-  }) async {
-    try {
-      print(
-          '[BatchOperationsService] ▶ Executing customer data update: $operationId');
-      print(
-          '[BatchOperationsService] Updating ${customerUpdates.length} customers');
-
-      final customerIds = customerUpdates.keys.toList();
-      int totalBatches = (customerIds.length / BATCH_WRITE_LIMIT).ceil();
-      int totalProcessed = 0;
-
-      // Process in batches
-      for (int i = 0; i < totalBatches; i++) {
-        final start = i * BATCH_WRITE_LIMIT;
-        final end = (i + 1) * BATCH_WRITE_LIMIT;
-        final batchCustomerIds = customerIds.sublist(
-            start, end > customerIds.length ? customerIds.length : end);
-
-        final batch = _firestore.batch();
-
-        for (final customerId in batchCustomerIds) {
-          final customerRef = _firestore
-              .collection('businesses')
-              .doc(businessId)
-              .collection('customers')
-              .doc(customerId);
-
-          final updateData = customerUpdates[customerId] ?? {};
-          updateData['updatedAt'] = DateTime.now().toIso8601String();
-
-          batch.update(customerRef, updateData);
-        }
-
-        await batch.commit();
-        totalProcessed += batchCustomerIds.length;
-
-        print(
-            '[BatchOperationsService] ✓ Batch ${i + 1}/$totalBatches processed ($totalProcessed/${customerIds.length})');
-        onProgress?.call(totalProcessed, customerIds.length);
-      }
-
-      await _updateOperationStatus(
+  }) =>
+      _finish(
         businessId,
         operationId,
-        BatchOperationStatus.completed,
-        processedCount: totalProcessed,
+        () => _forEachChunked(
+          customerUpdates.keys.toList(),
+          (id) => _api.put(
+            '/api/customers/$businessId/$id',
+            body: customerUpdates[id] ?? const {},
+          ),
+          onProgress,
+        ),
+        'customer update',
       );
-
-      print(
-          '[BatchOperationsService] ✓ Customer data update completed successfully');
-      return true;
-    } catch (e) {
-      print('[BatchOperationsService] ✗ Error executing customer update: $e');
-      await _updateOperationStatus(
-        businessId,
-        operationId,
-        BatchOperationStatus.failed,
-        errorDetails: e.toString(),
-      );
-      return false;
-    }
-  }
 
   /// Update batch operation status
   Future<void> _updateOperationStatus(

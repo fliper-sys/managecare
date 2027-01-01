@@ -213,15 +213,30 @@ class FirebaseFirestore {
 
 Never _unsupported(List<String> path) => throw UnsupportedError(
     'Firestore path "${path.join('/')}" is not available any more. '
-    'Only businesses/{id}/{collection} is served by the ManageCare API.');
+    'Only businesses/{id}/{collection} and a few per-user collections are served by the ManageCare API.');
 
 class _Target {
-  _Target(this.businessId, this.collection);
+  _Target(this.businessId, this.collection, {this.platform = false});
   final String businessId;
   final String collection;
+  final bool platform;
+
+  BusinessDocs get docs =>
+      platform ? BusinessDocs.platform(collection) : BusinessDocs(businessId, collection);
 }
 
+/// Top-level collections the ManageCare API serves per user.
+const _platformCollections = {
+  'product_installation_requests',
+  'installation_payments',
+  'batch_operations',
+};
+
 _Target _target(List<String> collectionPath) {
+  if (collectionPath.length == 1 &&
+      _platformCollections.contains(collectionPath.first)) {
+    return _Target('', collectionPath.first, platform: true);
+  }
   if (collectionPath.length == 3 && collectionPath.first == 'businesses') {
     return _Target(collectionPath[1], collectionPath[2]);
   }
@@ -241,8 +256,7 @@ class DocumentReference<T extends Object?> {
       CollectionReference._([..._path, name]);
 
   BusinessDocs get _docs {
-    final t = _target(_path.sublist(0, _path.length - 1));
-    return BusinessDocs(t.businessId, t.collection);
+    return _target(_path.sublist(0, _path.length - 1)).docs;
   }
 
   Future<DocumentSnapshot<T>> get([Object? options]) async {
@@ -351,7 +365,7 @@ class Query<T extends Object?> {
 
   Future<QuerySnapshot<T>> get([Object? options]) async {
     final t = _target(_path);
-    final rows = await BusinessDocs(t.businessId, t.collection).list();
+    final rows = await t.docs.list();
     final docs = <(Map<String, dynamic>, String)>[];
     for (final row in rows) {
       final id = row['id'] as String;
@@ -391,8 +405,7 @@ class CollectionReference<T extends Object?> extends Query<T> {
 
   Future<DocumentReference<T>> add(Map<String, dynamic> data) async {
     final t = _target(_path);
-    final newId = await BusinessDocs(t.businessId, t.collection)
-        .add(_resolve(const {}, data));
+    final newId = await t.docs.add(_resolve(const {}, data));
     return DocumentReference<T>._([..._path, newId]);
   }
 }
