@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/utils/datetime_utils.dart';
 
 class AdminNotification {
@@ -20,26 +19,16 @@ class AdminNotification {
     required this.createdAt,
   });
 
-  factory AdminNotification.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+  factory AdminNotification.fromJson(Map<String, dynamic> json) {
+    final rawData = json['data'];
     return AdminNotification(
-      id: doc.id,
-      type: data['type'] ?? 'general',
-      title: data['title'] ?? '',
-      message: data['message'] ?? '',
-      data: data['data'] ?? {},
-      isRead: data['isRead'] ?? false,
-      createdAt: parseTimestamp(data['createdAt']),
+      id: (json['id'] ?? '').toString(),
+      type: (json['type'] ?? 'general').toString(),
+      title: (json['title'] ?? '').toString(),
+      message: (json['message'] ?? '').toString(),
+      data: rawData is Map ? Map<String, dynamic>.from(rawData) : {},
+      isRead: (json['is_read'] ?? json['isRead']) == true,
+      createdAt: parseTimestamp(json['created_at'] ?? json['createdAt']),
     );
   }
-
-  Map<String, dynamic> toMap() => {
-        'type': type,
-        'title': title,
-        'message': message,
-        'data': data,
-        'isRead': isRead,
-        'createdAt': Timestamp.fromDate(createdAt),
-      };
 }
-

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/firestore_compat.dart';
 import 'package:uuid/uuid.dart';
 import '../data/models/currency_model.dart';
 

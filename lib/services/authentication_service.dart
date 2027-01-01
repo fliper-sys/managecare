@@ -518,10 +518,9 @@ class AuthenticationService {
     );
   }
 
-  /// Create a new worker: goes through managecare-admin-api (server-side,
-  /// service-role key) instead of the temporary secondary Firebase app
-  /// instance trick the old code used to avoid hijacking the owner's
-  /// session - the admin API never touches the caller's session at all.
+  /// Create a new worker through the backend (POST /api/workers/:businessId).
+  /// The server creates the login, profile and membership, and never touches
+  /// the owner's own session.
   Future<UserModel> createWorkerUser({
     required String email,
     required String password,
@@ -535,33 +534,17 @@ class AuthenticationService {
     double? commissionPercentage,
     Map<String, bool>? permissions,
   }) async {
-    var accessToken = _auth.currentSession?.accessToken;
-    if (accessToken == null) {
-      throw Exception('You must be signed in to create a worker.');
-    }
-    try {
-      final refreshed = await _auth.refreshSession();
-      accessToken = refreshed.session?.accessToken ?? accessToken;
-    } catch (_) {
-      // Keep the current token; the server will reject it if it is truly stale.
-    }
-
     final resolvedPermissions = permissions ??
         <String, bool>{
           for (final p in WorkerPermissions.getPermissionsForRole(role))
             p: true,
         };
 
-    http.Response response;
+    Map<String, dynamic> body;
     try {
-      response = await http.post(
-        Uri.parse('${SupabaseConfig.adminApiUrl}/workers'),
-        headers: {
-          'Authorization': 'Bearer $accessToken',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'business_id': businessId,
+      body = await ManagecareApiClient.instance.post(
+        '/api/workers/$businessId',
+        body: {
           'email': email.trim(),
           'password': password,
           'full_name': fullName.trim(),
@@ -573,15 +556,12 @@ class AuthenticationService {
           if (pin != null && pin.isNotEmpty) 'pin': pin,
           if (commissionPercentage != null)
             'commission_percentage': commissionPercentage,
-        }),
-      );
+        },
+      ) as Map<String, dynamic>;
+    } on ManagecareApiException catch (e) {
+      throw Exception(e.message.isNotEmpty ? e.message : 'Failed to create worker');
     } catch (e) {
       throw Exception('Failed to reach worker management service: $e');
-    }
-
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    if (response.statusCode >= 400) {
-      throw Exception(body['error'] ?? 'Failed to create worker');
     }
 
     final randomPin = pin ??

@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Universal payment transaction model across all industries

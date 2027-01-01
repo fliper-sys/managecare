@@ -5,7 +5,7 @@ import '../../../../core/theme/colors.dart';
 import '../../../../core/utils/whatsapp_utils.dart';
 
 import '../../../../providers/agri_provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../../../models/agri/livestock_group.dart';
 import '../../../../providers/theme_provider.dart';
 import '../../../../providers/settings_provider.dart';
@@ -1131,7 +1131,7 @@ class _AgriDashboardScreenState extends State<AgriDashboardScreen>
     List<Map<String, dynamic>> products = [];
     if (businessId != null) {
       final snap = await FirebaseFirestore.instance
-          .collection('businesses/$businessId/inventory')
+          .collection('businesses/$businessId/agri_inventory')
           .where('category', isEqualTo: 'feed')
           .get();
       products = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:business_manager/core/utils/datetime_utils.dart';
 import 'package:business_manager/services/business_reminder_service.dart';
 import 'package:business_manager/services/whatsapp_service.dart';
@@ -744,7 +744,7 @@ class BarberShopProvider extends ChangeNotifier {
       final snapshot = await _fs
           .collection('businesses')
           .doc(_businessId)
-          .collection('sales')
+          .collection('barber_sales')
           .orderBy('saleDate', descending: true)
           .get();
 
@@ -850,14 +850,9 @@ class BarberShopProvider extends ChangeNotifier {
       await _fs
           .collection('businesses')
           .doc(_businessId)
-          .collection('sales')
+          .collection('barber_sales')
           .doc(sale.id)
           .set(data);
-
-      // Also write top-level mirror for easier lookup by id (best-effort)
-      try {
-        await _fs.collection('sales').doc(sale.id).set({...data, 'businessId': _businessId});
-      } catch (_) {}
 
       _sales.insert(0, sale);
       await _persistSaleLocally(sale, syncStatus: 'synced');
@@ -964,7 +959,7 @@ class BarberShopProvider extends ChangeNotifier {
       final snapshot = await _fs
           .collection('businesses')
           .doc(_businessId)
-          .collection('sales')
+          .collection('barber_sales')
           .where('paymentMethod', isEqualTo: method)
           .where('saleDate', isGreaterThanOrEqualTo: start)
           .where('saleDate', isLessThanOrEqualTo: end)
@@ -982,7 +977,7 @@ class BarberShopProvider extends ChangeNotifier {
       final snapshot = await _fs
           .collection('businesses')
           .doc(_businessId)
-          .collection('sales')
+          .collection('barber_sales')
           .where('barberId', isEqualTo: barberId)
           .where('saleDate', isGreaterThanOrEqualTo: start)
           .where('saleDate', isLessThanOrEqualTo: end)
@@ -1145,7 +1140,7 @@ extension BarberShopProviderSales on BarberShopProvider {
         final snapshot = await _fs
             .collection('businesses')
             .doc(_businessId)
-            .collection('sales')
+            .collection('barber_sales')
             .where('saleDate', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
             .where('saleDate', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
             .where('status', isEqualTo: 'completed')
@@ -1162,7 +1157,7 @@ extension BarberShopProviderSales on BarberShopProvider {
             final fallback = await _fs
                 .collection('businesses')
                 .doc(_businessId)
-                .collection('sales')
+                .collection('barber_sales')
                 .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
                 .where('createdAt', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
                 .get();

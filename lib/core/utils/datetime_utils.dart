@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../services/firestore_compat.dart';
 
 /// Parse a Firestore timestamp / DateTime / String / numeric value into DateTime.
 /// Handles:

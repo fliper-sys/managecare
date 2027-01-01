@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/colors.dart';
@@ -32,7 +32,7 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
           Provider.of<BusinessProvider>(context, listen: false).currentBusiness?.id;
       if (businessId == null) throw Exception('No business selected');
       final snap = await FirebaseFirestore.instance
-          .collection('businesses/$businessId/market_prices')
+          .collection('businesses/$businessId/agri_market_prices')
           .orderBy('updatedAt', descending: true)
           .get();
       _prices = snap.docs.map((d) => {...d.data(), 'id': d.id}).toList();
@@ -64,8 +64,8 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
           Provider.of<BusinessProvider>(context, listen: false).currentBusiness?.id;
       if (businessId == null) return;
       final docRef = existing == null
-          ? FirebaseFirestore.instance.collection('businesses/$businessId/market_prices').doc()
-          : FirebaseFirestore.instance.collection('businesses/$businessId/market_prices').doc(existing['id']);
+          ? FirebaseFirestore.instance.collection('businesses/$businessId/agri_market_prices').doc()
+          : FirebaseFirestore.instance.collection('businesses/$businessId/agri_market_prices').doc(existing['id']);
       final price = double.tryParse(priceCtrl.text) ?? 0.0;
       await docRef.set({'name': nameCtrl.text.trim(), 'price': price, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       await _loadPrices();
@@ -76,7 +76,7 @@ class _MarketPricesScreenState extends State<MarketPricesScreen> {
     final businessId =
         Provider.of<BusinessProvider>(context, listen: false).currentBusiness?.id;
     if (businessId == null) return;
-    await FirebaseFirestore.instance.collection('businesses/$businessId/market_prices').doc(id).delete();
+    await FirebaseFirestore.instance.collection('businesses/$businessId/agri_market_prices').doc(id).delete();
     await _loadPrices();
   }
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/extensions/list_extensions.dart';
 import '../../../../services/receipt_manager.dart';
 import '../../../../providers/pharmacy_provider.dart';
@@ -702,11 +701,12 @@ class _PharmacyPosScreenState extends State<PharmacyPosScreen> {
 
       // Send order success email to business owner and always attempt an owner notification
       try {
-        final firestore = FirebaseFirestore.instance;
-        final businessDoc = await firestore.collection('businesses').doc(businessId).get();
-        final businessData = businessDoc.data() ?? <String, dynamic>{};
-        final ownerEmail = (businessData['email'] as String?) ?? '';
-        final businessName = (businessData['name'] as String?) ?? 'Your Business';
+        final currentBusiness =
+            Provider.of<BusinessProvider>(context, listen: false).currentBusiness;
+        final ownerEmail = currentBusiness?.email ?? '';
+        final businessName = (currentBusiness?.name.isNotEmpty ?? false)
+            ? currentBusiness!.name
+            : 'Your Business';
 
         // Also send to staff user if Pro (existing behavior)
         try {

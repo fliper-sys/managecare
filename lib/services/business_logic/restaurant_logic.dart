@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Restaurant & Bar-specific business logic
@@ -12,9 +12,9 @@ class RestaurantBusinessLogic {
   Future<QueueStatus> getCurrentQueueStatus(String businessId) async {
     try {
       final snap = await _firestore
-          .collection('restaurant')
+          .collection('businesses')
           .doc(businessId)
-          .collection('queue')
+          .collection('restaurant_queue')
           .where('status', isNotEqualTo: 'completed')
           .orderBy('arrivalTime')
           .get();
@@ -51,9 +51,9 @@ class RestaurantBusinessLogic {
       String businessId, String customerId) async {
     try {
       final snap = await _firestore
-          .collection('restaurant')
+          .collection('businesses')
           .doc(businessId)
-          .collection('menuItems')
+          .collection('restaurant_menuItems')
           .orderBy('orderCount', descending: true)
           .orderBy('rating', descending: true)
           .limit(10)
@@ -74,9 +74,9 @@ class RestaurantBusinessLogic {
       String businessId, DateTime startDate, DateTime endDate) async {
     try {
       final snap = await _firestore
-          .collection('restaurant')
+          .collection('businesses')
           .doc(businessId)
-          .collection('sales')
+          .collection('restaurant_sales')
           .where('createdAt', isGreaterThanOrEqualTo: startDate)
           .where('createdAt', isLessThanOrEqualTo: endDate)
           .get();
@@ -131,9 +131,9 @@ class RestaurantBusinessLogic {
     try {
       final nextDay = date.add(const Duration(days: 1));
       final snap = await _firestore
-          .collection('restaurant')
+          .collection('businesses')
           .doc(businessId)
-          .collection('reservations')
+          .collection('restaurant_reservations')
           .where('reservationDate', isGreaterThanOrEqualTo: date)
           .where('reservationDate', isLessThan: nextDay)
           .orderBy('reservationDate')
@@ -150,7 +150,12 @@ class RestaurantBusinessLogic {
 
   Future<bool> _isBusinessOpen(String businessId) async {
     try {
-      final doc = await _firestore.collection('business').doc(businessId).get();
+      final doc = await _firestore
+          .collection('businesses')
+          .doc(businessId)
+          .collection('settings')
+          .doc('business')
+          .get();
       return doc.data()?['isOpen'] ?? false;
     } catch (e) {
       return false;

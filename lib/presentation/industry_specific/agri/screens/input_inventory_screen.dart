@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,7 +42,7 @@ class _InputInventoryScreenState extends State<InputInventoryScreen> {
 
       // Load market prices and build a simple map of latest price per item name
       final pricesSnap = await FirebaseFirestore.instance
-          .collection('businesses/$businessId/market_prices')
+          .collection('businesses/$businessId/agri_market_prices')
           .orderBy('updatedAt', descending: true)
           .get();
 

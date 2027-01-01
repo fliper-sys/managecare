@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../data/repositories/sales_repository_supabase.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/business_provider.dart';
 import '../../../../core/theme/colors.dart';
@@ -19,21 +19,25 @@ class PharmacySalesHistoryScreen extends StatelessWidget {
       );
     }
 
-    final salesRef = FirebaseFirestore.instance
-        .collection('businesses')
-        .doc(businessId)
-        .collection('sales')
-        .orderBy('createdAt', descending: true);
+    final salesFuture = SalesRepositorySupabase().getSales(businessId).then((rows) {
+      final list = rows
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
+      list.sort((a, b) => parseTimestamp(b['created_at'] ?? b['createdAt'])
+          .compareTo(parseTimestamp(a['created_at'] ?? a['createdAt'])));
+      return list;
+    });
 
     return Scaffold(
       appBar: AppBar(title: const Text('Sales History'), backgroundColor: AppColors.pharmacy),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: salesRef.snapshots(),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: salesFuture,
         builder: (context, snapshot) {
           if (snapshot.hasError) return const Center(child: Text('Error loading sales'));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
 
-          final docs = snapshot.data!.docs;
+          final docs = snapshot.data!;
           if (docs.isEmpty) return const Center(child: Text('No sales recorded yet'));
 
           return ListView.separated(
@@ -41,10 +45,9 @@ class PharmacySalesHistoryScreen extends StatelessWidget {
             itemCount: docs.length,
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
-              final doc = docs[index];
-              final data = doc.data() as Map<String, dynamic>;
-              final total = ((data['total'] ?? data['finalAmount'] ?? data['amount'] ?? 0) as num).toDouble();
-              final createdAt = parseTimestamp(data['createdAt']);
+              final data = docs[index];
+              final total = double.tryParse((data['total_amount'] ?? data['totalAmount'] ?? data['final_amount'] ?? data['finalAmount'] ?? data['total'] ?? data['amount'] ?? 0).toString()) ?? 0.0;
+              final createdAt = parseTimestamp(data['created_at'] ?? data['createdAt']);
               final items = (data['items'] as List<dynamic>?) ?? [];
 
               return Card(
@@ -53,7 +56,7 @@ class PharmacySalesHistoryScreen extends StatelessWidget {
                   subtitle: Text('${items.length} item(s) • ${createdAt.toLocal().toString().split('.')[0]}'),
                   trailing: TextButton(
                     onPressed: () {
-                      Navigator.pushNamed(context, Routes.salesReceipt, arguments: {'saleId': doc.id});
+                      Navigator.pushNamed(context, Routes.salesReceipt, arguments: {'saleId': data['id']?.toString() ?? ''});
                     },
                     child: const Text('View'),
                   ),

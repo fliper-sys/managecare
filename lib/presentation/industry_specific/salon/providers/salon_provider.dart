@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:business_manager/core/utils/datetime_utils.dart';
 import 'package:business_manager/services/business_reminder_service.dart';
 import 'package:business_manager/services/whatsapp_service.dart';
@@ -657,15 +657,9 @@ class SalonProvider extends ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('sales')
+          .collection('salon_sales')
           .doc(saleId)
           .set({...data, 'createdAt': FieldValue.serverTimestamp()});
-      try {
-        await _firestore
-            .collection('sales')
-            .doc(saleId)
-            .set({...data, 'businessId': _businessId});
-      } catch (_) {}
     } catch (e) {
       debugPrint('[SalonProvider] Sales mirror failed: $e');
     }
@@ -732,7 +726,7 @@ class SalonProvider extends ChangeNotifier {
       final snapshot = await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('salon_inventory')
           .get();
       _products = snapshot.docs
           .map((d) => ProductItem.fromJson({'id': d.id, ...d.data()}))
@@ -750,7 +744,7 @@ class SalonProvider extends ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('salon_inventory')
           .doc(product.id)
           .set(product.toJson());
       _products.add(product);
@@ -767,7 +761,7 @@ class SalonProvider extends ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('salon_inventory')
           .doc(product.id)
           .update(product.toJson());
       final idx = _products.indexWhere((p) => p.id == product.id);
@@ -785,7 +779,7 @@ class SalonProvider extends ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('salon_inventory')
           .doc(productId)
           .delete();
       _products.removeWhere((p) => p.id == productId);
@@ -809,7 +803,7 @@ class SalonProvider extends ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('salon_inventory')
           .doc(productId)
           .update({'quantity': p.quantity});
       _errorMessage = null;
@@ -1024,7 +1018,7 @@ extension SalonProviderSales on SalonProvider {
         final snapshot = await _firestore
             .collection('businesses')
             .doc(_businessId)
-            .collection('sales')
+            .collection('salon_sales')
             .where('createdAt', isGreaterThanOrEqualTo: startOfDay)
             .where('createdAt', isLessThanOrEqualTo: endOfDay)
             .where('status', isEqualTo: 'completed')
@@ -1048,7 +1042,7 @@ extension SalonProviderSales on SalonProvider {
             final fallback = await _firestore
                 .collection('businesses')
                 .doc(_businessId)
-                .collection('sales')
+                .collection('salon_sales')
                 .where('createdAt', isGreaterThanOrEqualTo: startOfDay)
                 .where('createdAt', isLessThanOrEqualTo: endOfDay)
                 .get();

@@ -1,4 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
+import '../../../services/business_documents.dart';
+import '../../../providers/workers_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -144,6 +146,32 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   void initState() {
     super.initState();
     _initSocket();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncWorkerProfiles());
+  }
+
+  /// Attendance keeps its own per-worker record (terminal id, schedules). Make
+  /// sure every worker of this business has one, without touching saved fields.
+  Future<void> _syncWorkerProfiles() async {
+    try {
+      final businessId = context.read<BusinessProvider>().currentBusiness?.id;
+      if (businessId == null || businessId.isEmpty) return;
+      final docs = BusinessDocs(businessId, 'worker_profiles');
+      for (final w in context.read<WorkersProvider>().workers) {
+        final id = (w['id'] ?? '').toString();
+        if (id.isEmpty) continue;
+        await docs.merge(id, {
+          'id': id,
+          'businessId': businessId,
+          'name': w['name'] ?? w['fullName'] ?? w['full_name'],
+          'fullName': w['fullName'] ?? w['name'] ?? w['full_name'],
+          'email': w['email'],
+          'role': w['role'],
+          'isActive': w['isActive'] ?? true,
+        });
+      }
+    } catch (e) {
+      debugPrint('[Attendance] worker profile sync failed: $e');
+    }
   }
 
   void _initSocket() {
@@ -608,7 +636,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     if (!confirmed) return;
     final terminalId = terminalIdController.text.trim();
-    await FirebaseFirestore.instance.collection('workers').doc(worker.id).set({
+    await FirebaseFirestore.instance
+        .collection('businesses/${context.read<BusinessProvider>().currentBusiness?.id}/worker_profiles')
+        .doc(worker.id)
+        .set({
       'terminalUserId': terminalId,
       'deviceUserId': terminalId,
       'attendanceDeviceUserId': terminalId,
@@ -895,7 +926,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     final worker =
         workers.firstWhere((worker) => worker.id == selectedWorkerId);
-    await FirebaseFirestore.instance.collection('workers').doc(worker.id).set({
+    await FirebaseFirestore.instance
+        .collection('businesses/${context.read<BusinessProvider>().currentBusiness?.id}/worker_profiles')
+        .doc(worker.id)
+        .set({
       'terminalUserId': terminalUser.userId,
       'deviceUserId': terminalUser.userId,
       'attendanceDeviceUserId': terminalUser.userId,
@@ -1038,7 +1072,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: logs
           .where('dateKey', isEqualTo: _dateKey)
-          .snapshots(includeMetadataChanges: true),
+          .snapshots(),
       builder: (context, logSnapshot) {
         final logDocs = logSnapshot.data?.docs ?? [];
         final myLog = logDocs
@@ -1128,7 +1162,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: schedules
                     .where('isActive', isEqualTo: true)
-                    .snapshots(includeMetadataChanges: true),
+                    .snapshots(),
                 builder: (context, scheduleSnapshot) {
                   final scheduleDocs = scheduleSnapshot.data?.docs ?? [];
                   final todaySchedules = scheduleDocs
@@ -1184,12 +1218,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             else
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: FirebaseFirestore.instance
-                    .collection('attendance_punches')
-                    .where('businessId', isEqualTo: businessId)
+.collection('businesses/$businessId/attendance_punches')
                     .where('dateKey', isEqualTo: _dateKey)
                     .orderBy('punchTime', descending: true)
                     .limit(50)
-                    .snapshots(includeMetadataChanges: true),
+                    .snapshots(),
                 builder: (context, snapshot) {
                   final punches = snapshot.data?.docs ?? [];
                   if (snapshot.connectionState == ConnectionState.waiting &&
@@ -1244,7 +1277,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           .where('workerId', isEqualTo: workerId)
           .orderBy('dateKey', descending: true)
           .limit(60)
-          .snapshots(includeMetadataChanges: true),
+          .snapshots(),
       builder: (context, snapshot) {
         final docs = snapshot.data?.docs ?? [];
         if (snapshot.connectionState == ConnectionState.waiting && docs.isEmpty) {
@@ -1281,10 +1314,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
-          .collection('workers')
-          .where('businessId',
-              isEqualTo: context.read<BusinessProvider>().currentBusiness?.id)
-          .snapshots(includeMetadataChanges: true),
+.collection('businesses/${context.read<BusinessProvider>().currentBusiness?.id}/worker_profiles')
+          .snapshots(),
       builder: (context, workerSnapshot) {
         final workerDocs = workerSnapshot.data?.docs ?? [];
         return Scaffold(
@@ -1297,7 +1328,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: schedules
                 .where('isActive', isEqualTo: true)
-                .snapshots(includeMetadataChanges: true),
+                .snapshots(),
             builder: (context, snapshot) {
               final docs = snapshot.data?.docs ?? [];
               if (docs.isEmpty) {
@@ -1355,16 +1386,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final start = DateTime.now().subtract(const Duration(days: 30));
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
-          .collection('workers')
-          .where('businessId', isEqualTo: businessId)
-          .snapshots(includeMetadataChanges: true),
+.collection('businesses/${businessId}/worker_profiles')
+          .snapshots(),
       builder: (context, workerSnapshot) {
         final workers = workerSnapshot.data?.docs ?? [];
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: logs
               .where('dateKey',
                   isGreaterThanOrEqualTo: DateFormat('yyyy-MM-dd').format(start))
-              .snapshots(includeMetadataChanges: true),
+              .snapshots(),
           builder: (context, logSnapshot) {
             final allLogs = logSnapshot.data?.docs
                     .map((doc) => doc.data())
@@ -1495,14 +1525,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: devices
           .where('isActive', isEqualTo: true)
-          .snapshots(includeMetadataChanges: true),
+          .snapshots(),
       builder: (context, deviceSnapshot) {
         final deviceDocs = deviceSnapshot.data?.docs ?? [];
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
-              .collection('workers')
-              .where('businessId', isEqualTo: businessId)
-              .snapshots(includeMetadataChanges: true),
+.collection('businesses/${businessId}/worker_profiles')
+              .snapshots(),
           builder: (context, workerSnapshot) {
             final workerDocs = workerSnapshot.data?.docs ?? [];
             final mappedWorkers = workerDocs.where((doc) {
@@ -1522,24 +1551,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: schedules
                   .where('isActive', isEqualTo: true)
-                  .snapshots(includeMetadataChanges: true),
+                  .snapshots(),
               builder: (context, scheduleSnapshot) {
                 final scheduleDocs = scheduleSnapshot.data?.docs ?? [];
                 return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                   stream: FirebaseFirestore.instance
-                      .collection('attendance_punches')
-                      .where('businessId', isEqualTo: businessId)
+.collection('businesses/$businessId/attendance_punches')
                       .where('dateKey', isEqualTo: _dateKey)
                       .limit(20)
-                      .snapshots(includeMetadataChanges: true),
+                      .snapshots(),
                   builder: (context, punchSnapshot) {
                     final punchDocs = punchSnapshot.data?.docs ?? [];
                     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                       stream: FirebaseFirestore.instance
-                          .collection('attendance_punches_unmatched')
-                          .where('businessId', isEqualTo: businessId)
+.collection('businesses/$businessId/attendance_punches_unmatched')
                           .limit(20)
-                          .snapshots(includeMetadataChanges: true),
+                          .snapshots(),
                       builder: (context, unmatchedSnapshot) {
                         final unmatchedDocs =
                             unmatchedSnapshot.data?.docs ?? [];

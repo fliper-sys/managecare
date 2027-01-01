@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Pharmacy-specific business logic
@@ -12,20 +12,10 @@ class PharmacyBusinessLogic {
   Future<List<DrugInteraction>> checkDrugInteractions(
       List<String> drugIds, List<String> drugNames) async {
     try {
+      // The drug-interaction reference list used to live in a global Firestore
+      // collection that this app never filled. It needs a server-side table
+      // before interaction checks can return anything.
       final interactions = <DrugInteraction>[];
-      for (int i = 0; i < drugIds.length; i++) {
-        for (int j = i + 1; j < drugIds.length; j++) {
-          // Check interactions database
-          final doc = await _firestore
-              .collection('drugInteractions')
-              .doc('${drugIds[i]}_${drugIds[j]}')
-              .get();
-
-          if (doc.exists) {
-            interactions.add(DrugInteraction.fromMap(doc.data()!));
-          }
-        }
-      }
       return interactions;
     } catch (e) {
       print('Error checking drug interactions: $e');
@@ -39,9 +29,9 @@ class PharmacyBusinessLogic {
     try {
       final threshold = DateTime.now().add(Duration(days: daysThreshold));
       final snap = await _firestore
-          .collection('pharmacy')
+          .collection('businesses')
           .doc(businessId)
-          .collection('inventory')
+          .collection('pharmacy_inventory')
           .where('expiryDate', isLessThanOrEqualTo: threshold)
           .where('expiryDate', isGreaterThan: DateTime.now())
           .orderBy('expiryDate')
@@ -62,9 +52,9 @@ class PharmacyBusinessLogic {
       String businessId, DateTime startDate, DateTime endDate) async {
     try {
       final snap = await _firestore
-          .collection('pharmacy')
+          .collection('businesses')
           .doc(businessId)
-          .collection('prescriptions')
+          .collection('pharmacy_prescriptions')
           .where('createdAt', isGreaterThanOrEqualTo: startDate)
           .where('createdAt', isLessThanOrEqualTo: endDate)
           .get();

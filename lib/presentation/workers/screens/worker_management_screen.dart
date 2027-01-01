@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../services/business_documents.dart';
 import 'package:provider/provider.dart';
 import '../../../data/repositories/worker_repository_impl.dart';
 import '../../../core/theme/colors.dart';
@@ -7,7 +8,6 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/workers_provider.dart';
 import '../../../widgets/profile_avatar.dart';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../providers/business_provider.dart';
 import '../../../providers/auto_provider.dart';
 import '../../../core/utils/currency.dart';
@@ -756,7 +756,7 @@ class _WorkerManagementScreenState extends State<WorkerManagementScreen>
           Provider.of<BusinessProvider>(context, listen: false).currentBusiness;
       if (business == null) return <Map<String, dynamic>>[];
 
-      final repo = WorkerRepositoryImpl(firestore: FirebaseFirestore.instance);
+      final repo = WorkerRepositoryImpl();
       final merged = (await repo.getWorkers(business.id))
           .cast<Map<String, dynamic>>()
           .map((worker) => Map<String, dynamic>.from(worker))
@@ -957,7 +957,7 @@ class _WorkerManagementScreenState extends State<WorkerManagementScreen>
         'terminalUserId': terminalUserId,
         'deviceUserId': terminalUserId,
         'attendanceDeviceUserId': terminalUserId,
-        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
       };
 
       final targetBusinessId = businessId?.trim() ?? '';
@@ -974,17 +974,12 @@ class _WorkerManagementScreenState extends State<WorkerManagementScreen>
             roles: [newRole],
           );
 
+      // Attendance devices match punches through the worker's terminal id.
       try {
-        await FirebaseFirestore.instance
-            .collection('workers')
-            .doc(workerId)
-            .set(updateData, SetOptions(merge: true));
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(workerId)
-            .set(updateData, SetOptions(merge: true));
+        await BusinessDocs(targetBusinessId, 'worker_profiles')
+            .merge(workerId, updateData);
       } catch (e) {
-        debugPrint('[WorkerMgmt] Legacy worker mirror update failed: $e');
+        debugPrint('[WorkerMgmt] Worker profile update failed: $e');
       }
 
       if (mounted) {

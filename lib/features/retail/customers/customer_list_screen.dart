@@ -1,9 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/routes.dart';
-import '../../../data/repositories/customer_repository_impl.dart';
+import '../../../data/repositories/customer_repository_supabase.dart';
 import '../../../design/ambient_background.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_type.dart';
@@ -23,7 +22,7 @@ class RetailCustomerListScreen extends StatefulWidget {
 }
 
 class _State extends State<RetailCustomerListScreen> {
-  late final CustomerRepositoryImpl _repo = CustomerRepositoryImpl(firestore: FirebaseFirestore.instance);
+  late final CustomerRepositorySupabase _repo = CustomerRepositorySupabase();
   final _search = TextEditingController();
   List<Map<String, dynamic>> _customers = [];
   bool _loading = true;

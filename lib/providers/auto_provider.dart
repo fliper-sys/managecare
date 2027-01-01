@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import '../data/repositories/auto_repository_impl.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
+import '../services/auto_collections.dart';
 import '../core/utils/datetime_utils.dart';
 
 class Vehicle {
@@ -175,9 +176,7 @@ class AutoProvider extends ChangeNotifier {
 
     // Create a realtime listener to keep service orders up-to-date with minimal traffic
     try {
-      _ordersSubscription = FirebaseFirestore.instance
-          .collection('serviceOrders')
-          .where('businessId', isEqualTo: businessId)
+      _ordersSubscription = autoCol(businessId, 'serviceOrders')
           .orderBy('createdAt', descending: true)
           .limit(50)
           .snapshots()
@@ -360,19 +359,6 @@ class AutoProvider extends ChangeNotifier {
       } catch (e) {
         if (kDebugMode) print('[AutoProvider] failed to fetch $name: $e');
 
-        // Detect Firestore composite index missing errors and surface the link
-        if (e is FirebaseException && (e.code == 'failed-precondition' || (e.message ?? '').contains('requires an index'))) {
-          final msg = e.message ?? e.toString();
-          final idx = msg.indexOf('https://');
-          if (idx >= 0) {
-            final end = msg.indexOf('\n', idx);
-            final url = end > 0 ? msg.substring(idx, end).trim() : msg.substring(idx).trim();
-            debugPrint('[AutoProvider] Firestore composite index required. Create it here: $url');
-          } else {
-            debugPrint('[AutoProvider] Firestore composite index required but no index URL found in the error.');
-          }
-        }
-
         return null;
       }
     }
@@ -480,7 +466,7 @@ class AutoProvider extends ChangeNotifier {
     final businessId = _businessId?.trim();
     try {
       if (businessId != null && businessId.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('vehicles').doc(v.id).set({
+        await autoCol(businessId, 'vehicles').doc(v.id).set({
           'businessId': businessId,
           'make': v.make,
           'model': v.model,
@@ -567,7 +553,7 @@ class AutoProvider extends ChangeNotifier {
     final businessId = _businessId?.trim();
     if (businessId != null && businessId.isNotEmpty) {
       try {
-        await FirebaseFirestore.instance.collection('serviceOrders').doc(jd.id).set({
+        await autoCol(businessId, 'serviceOrders').doc(jd.id).set({
           'id': jd.id,
           'businessId': businessId,
           'vehicleId': jd.vehicleId,
@@ -638,7 +624,7 @@ class AutoProvider extends ChangeNotifier {
       }
       final businessId = _businessId?.trim();
       if (businessId != null && businessId.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('serviceOrders').doc(jobId).set({
+        await autoCol(businessId, 'serviceOrders').doc(jobId).set({
           'status': newStatus,
           'completedAt': job.completedAt,
           if (newStatus == 'completed') 'commissionStatus': 'pending',
@@ -661,7 +647,7 @@ class AutoProvider extends ChangeNotifier {
 
       final businessId = _businessId?.trim();
       if (businessId != null && businessId.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('serviceOrders').doc(jobId).set({
+        await autoCol(businessId, 'serviceOrders').doc(jobId).set({
           'commissionStatus': 'approved',
           'commissionApprovedAt': job.commissionApprovedAt,
           'commissionApprovedBy': approvedBy,
@@ -685,7 +671,7 @@ class AutoProvider extends ChangeNotifier {
 
       final businessId = _businessId?.trim();
       if (businessId != null && businessId.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('serviceOrders').doc(jobId).set({
+        await autoCol(businessId, 'serviceOrders').doc(jobId).set({
           'commissionStatus': 'paid',
           'commissionApprovedAt': job.commissionApprovedAt,
           'commissionApprovedBy': job.commissionApprovedBy,
@@ -794,7 +780,7 @@ class AutoProvider extends ChangeNotifier {
     final businessId = _businessId?.trim();
     try {
       if (businessId != null && businessId.isNotEmpty) {
-        final docRef = FirebaseFirestore.instance.collection('services').doc(service.id);
+        final docRef = autoCol(businessId, 'services').doc(service.id);
         await docRef.set({
           'businessId': businessId,
           'name': service.name,
@@ -817,7 +803,7 @@ class AutoProvider extends ChangeNotifier {
     final businessId = _businessId?.trim();
     try {
       if (businessId != null && businessId.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('services').doc(service.id).set({
+        await autoCol(businessId, 'services').doc(service.id).set({
           'businessId': businessId,
           'name': service.name,
           'laborCost': service.laborCost,
@@ -844,7 +830,7 @@ class AutoProvider extends ChangeNotifier {
     final businessId = _businessId?.trim();
     try {
       if (businessId != null && businessId.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('services').doc(serviceId).delete();
+        await autoCol(businessId, 'services').doc(serviceId).delete();
       }
       services.removeWhere((s) => s.id == serviceId);
       notifyListeners();

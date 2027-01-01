@@ -1,8 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/local/database_helper.dart';
-import '../../../data/repositories/customer_repository_impl.dart';
+import '../../../data/repositories/customer_repository_supabase.dart';
 import 'customer_math.dart';
 
 enum CustomerSaveResult { synced, offline }
@@ -11,8 +10,8 @@ enum CustomerSaveResult { synced, offline }
 /// copy, and queue it for sync when the backend did not answer with an id.
 /// No BuildContext in here.
 class CustomerSaver {
-  CustomerSaver({CustomerRepositoryImpl? repository}) : _repo = repository ?? CustomerRepositoryImpl(firestore: FirebaseFirestore.instance);
-  final CustomerRepositoryImpl _repo;
+  CustomerSaver({CustomerRepositorySupabase? repository}) : _repo = repository ?? CustomerRepositorySupabase();
+  final CustomerRepositorySupabase _repo;
 
   DatabaseHelper? get _db {
     try {

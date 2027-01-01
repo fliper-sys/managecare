@@ -7,11 +7,11 @@ import 'dart:io' show Platform;
 import 'package:flutterwave_standard/flutterwave.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'business_documents.dart';
+import 'managecare_api_client.dart';
 
 class PaymentService {
   static final PaymentService _instance = PaymentService._internal();
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   String? _cachedPublicKey;
   DateTime? _publicKeyCacheExpiry;
 
@@ -52,7 +52,7 @@ class PaymentService {
     }
   }
 
-  /// Get public key from Firestore (cached for a short duration).
+  /// Get the public key from the ManageCare API (cached for a short duration).
   /// Returns null if not configured or on error.
   Future<String?> getPublicKey(
       {Duration cacheDuration = const Duration(minutes: 5)}) async {
@@ -62,8 +62,9 @@ class PaymentService {
           DateTime.now().isBefore(_publicKeyCacheExpiry!)) {
         return _cachedPublicKey;
       }
-      final doc = await _firestore.collection('secure').doc('secure').get();
-      final pk = doc.exists ? (doc.data()?['publicKey'] as String?) : null;
+      final res = await ManagecareApiClient.instance
+          .get('/api/payments/flutterwave/config');
+      final pk = res is Map ? res['publicKey'] as String? : null;
       if (pk != null && pk.isNotEmpty) {
         _cachedPublicKey = pk;
         _publicKeyCacheExpiry = DateTime.now().add(cacheDuration);
@@ -202,9 +203,9 @@ class PaymentService {
 
       if (confirmed) {
         print('[PaymentService] Payment confirmed by user');
-        // Save transaction to Firestore
+        // Save transaction to the server
         if (businessId != null) {
-          print('[PaymentService] Saving transaction to Firestore...');
+          print('[PaymentService] Saving transaction to the server...');
           await _savePaymentTransaction(
             businessId: businessId,
             transactionId: txRef,
@@ -230,7 +231,7 @@ class PaymentService {
         print('[PaymentService] Payment cancelled by user');
         // Save failed transaction
         if (businessId != null) {
-          print('[PaymentService] Saving failed transaction to Firestore...');
+          print('[PaymentService] Saving failed transaction to the server...');
           await _savePaymentTransaction(
             businessId: businessId,
             transactionId: txRef,
@@ -353,7 +354,7 @@ class PaymentService {
           };
         }
 
-        // Save transaction to Firestore
+        // Save transaction to the server
         if (businessId != null) {
           await _savePaymentTransaction(
             businessId: businessId,
@@ -415,41 +416,15 @@ class PaymentService {
     }
   }
 
-  /// Verify a Flutterwave transaction using the secret key stored in Firestore
-  /// Returns true when the transaction is verified and successful
+  /// Verify a Flutterwave transaction on the server, which holds the secret
+  /// key. Returns true when the transaction is verified and successful.
   Future<bool> verifyFlutterwaveTransaction(String transactionId) async {
     try {
-      final doc = await _firestore.collection('secure').doc('secure').get();
-      final secretKey =
-          doc.exists ? (doc.data()?['secretKey'] as String?) : null;
-      if (secretKey == null || secretKey.isEmpty) {
-        print(
-            '[PaymentService.verifyFlutterwaveTransaction] No secretKey found in secure/secure');
-        return false;
-      }
-
-      // Build request without logging the secret key
-      final url = Uri.parse(
-          'https://api.flutterwave.com/v3/transactions/$transactionId/verify');
-      final resp = await http.get(url, headers: {
-        'Authorization': 'Bearer $secretKey',
-        'Content-Type': 'application/json',
-      });
-
-      if (resp.statusCode == 200) {
-        final body = json.decode(resp.body) as Map<String, dynamic>;
-        final status = body['status']?.toString();
-        final data = body['data'] as Map<String, dynamic>?;
-        final chargeResponse = data?['status']?.toString();
-        print(
-            '[PaymentService.verifyFlutterwaveTransaction] Verify response status: $status; data.status: $chargeResponse');
-        return (status == 'success' &&
-            (chargeResponse == 'successful' || chargeResponse == 'success'));
-      }
-
-      print(
-          '[PaymentService.verifyFlutterwaveTransaction] HTTP ${resp.statusCode}: ${resp.body}');
-      return false;
+      final res = await ManagecareApiClient.instance.post(
+        '/api/payments/flutterwave/verify',
+        body: {'transactionId': transactionId},
+      );
+      return res is Map && res['verified'] == true;
     } catch (e) {
       print('[PaymentService.verifyFlutterwaveTransaction] Error: $e');
       return false;
@@ -495,7 +470,7 @@ class PaymentService {
     }
   }
 
-  /// Get payment history for a business
+  /// Get payment history for a business, newest first
   Future<List<Map<String, dynamic>>> getPaymentHistory(
     String businessId, {
     int limit = 50,
@@ -503,22 +478,19 @@ class PaymentService {
     DateTime? endDate,
   }) async {
     try {
-      Query<Map<String, dynamic>> query = _firestore
-          .collection('payment_transactions')
-          .where('businessId', isEqualTo: businessId);
-
-      if (startDate != null) {
-        query = query.where('createdAt', isGreaterThanOrEqualTo: startDate);
-      }
-
-      if (endDate != null) {
-        query = query.where('createdAt', isLessThanOrEqualTo: endDate);
-      }
-
-      query = query.orderBy('createdAt', descending: true).limit(limit);
-
-      final snapshot = await query.get();
-      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+      final rows = await BusinessDocs(businessId, 'payment_attempts').list();
+      DateTime when(Map<String, dynamic> r) =>
+          DateTime.tryParse('${r['createdAt'] ?? r['created_at'] ?? ''}')
+              ?.toLocal() ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final filtered = rows.where((r) {
+        final d = when(r);
+        if (startDate != null && d.isBefore(startDate)) return false;
+        if (endDate != null && d.isAfter(endDate)) return false;
+        return true;
+      }).toList()
+        ..sort((a, b) => when(b).compareTo(when(a)));
+      return filtered.length > limit ? filtered.sublist(0, limit) : filtered;
     } catch (e) {
       throw PaymentException(
         message: 'Failed to fetch payment history: $e',
@@ -590,7 +562,7 @@ class PaymentService {
     );
   }
 
-  /// Save payment transaction to Firestore
+  /// Save a payment attempt as a business document
   Future<void> _savePaymentTransaction({
     required String businessId,
     required String transactionId,
@@ -604,7 +576,7 @@ class PaymentService {
     String? refundReason,
   }) async {
     try {
-      await _firestore.collection('payment_transactions').add({
+      await BusinessDocs(businessId, 'payment_attempts').add({
         'businessId': businessId,
         'transactionId': transactionId,
         'amount': amount,
@@ -615,52 +587,12 @@ class PaymentService {
         'processorResponse': processorResponse,
         'failureReason': failureReason,
         'refundReason': refundReason,
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
+        'createdAt': DateTime.now().toUtc().toIso8601String(),
       });
     } catch (e) {
       // Log but don't throw - payment should still be considered successful
       print('Failed to save payment transaction: $e');
     }
-  }
-
-  /// Check if a payment retry is allowed
-  Future<bool> canRetryPayment(String transactionId) async {
-    try {
-      final query = await _firestore
-          .collection('payment_transactions')
-          .where('transactionId', isEqualTo: transactionId)
-          .limit(1)
-          .get();
-
-      if (query.docs.isEmpty) return false;
-
-      final transaction = query.docs.first.data();
-      final retryCount = (transaction['retryCount'] ?? 0) as int;
-      final maxRetries = (transaction['maxRetries'] ?? 3) as int;
-
-      return retryCount < maxRetries && transaction['status'] == 'failed';
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /// Stream payment transactions for real-time updates
-  Stream<List<Map<String, dynamic>>> streamPaymentTransactions(
-    String businessId, {
-    int limit = 20,
-  }) {
-    return _firestore
-        .collection('payment_transactions')
-        .where('businessId', isEqualTo: businessId)
-        .orderBy('createdAt', descending: true)
-        .limit(limit)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => {'id': doc.id, ...doc.data()})
-              .toList(),
-        );
   }
 }
 

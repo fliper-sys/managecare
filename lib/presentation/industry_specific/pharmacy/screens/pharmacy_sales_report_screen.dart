@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../data/repositories/sales_repository_supabase.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/business_provider.dart';
 import '../../../../core/theme/colors.dart';
@@ -28,26 +28,23 @@ class _PharmacySalesReportScreenState extends State<PharmacySalesReportScreen> {
       _count = 0;
     });
 
-    final ref = FirebaseFirestore.instance
-        .collection('businesses')
-        .doc(businessId)
-        .collection('sales')
-        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(_range.start))
-        .where('createdAt', isLessThanOrEqualTo: Timestamp.fromDate(_range.end));
-
-    final snap = await ref.get();
+    List<dynamic> rows = const [];
+    try {
+      rows = await SalesRepositorySupabase().getSales(businessId, filters: {
+        'startDate': _range.start.toUtc().toIso8601String(),
+        'endDate': _range.end.toUtc().toIso8601String(),
+      });
+    } catch (e) {
+      print('[PharmacySalesReport] Failed to load sales: $e');
+    }
     double total = 0.0;
     int count = 0;
-    for (final d in snap.docs) {
-      try {
-        final data = d.data() as Map<String, dynamic>? ?? {};
-        final t = (data['total'] as num?)?.toDouble() ?? (data['finalAmount'] as num?)?.toDouble() ?? 0.0;
-        total += t;
-        count += 1;
-      } catch (e) {
-        // Skip malformed documents but log to help debugging
-        print('[PharmacySalesReport] Skipping doc ${d.id} due to error: $e');
-      }
+    for (final row in rows.whereType<Map>()) {
+      final status = (row['status'] ?? 'completed').toString().toLowerCase();
+      if (status == 'cancelled' || status == 'voided') continue;
+      final t = row['total_amount'] ?? row['totalAmount'] ?? row['final_amount'] ?? row['finalAmount'] ?? row['total'];
+      total += double.tryParse(t?.toString() ?? '') ?? 0.0;
+      count += 1;
     }
 
     setState(() {

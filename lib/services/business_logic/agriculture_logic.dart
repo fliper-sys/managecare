@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Agriculture-specific business logic
@@ -15,9 +15,9 @@ class AgricultureBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('agriculture')
+          .collection('businesses')
           .doc(businessId)
-          .collection('crops')
+          .collection('agriculture_crops')
           .where('farmId', isEqualTo: farmId)
           .get();
 
@@ -37,9 +37,9 @@ class AgricultureBusinessLogic {
   ) async {
     try {
       final doc = await _firestore
-          .collection('agriculture')
+          .collection('businesses')
           .doc(businessId)
-          .collection('crops')
+          .collection('agriculture_crops')
           .doc(cropId)
           .get();
 
@@ -80,11 +80,10 @@ class AgricultureBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('agriculture')
+          .collection('businesses')
           .doc(businessId)
-          .collection('livestock')
-          .doc(livestockId)
-          .collection('health')
+          .collection('agriculture_livestock_health')
+          .where('livestockId', isEqualTo: livestockId)
           .orderBy('date', descending: true)
           .limit(10)
           .get();
@@ -106,9 +105,9 @@ class AgricultureBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('agriculture')
+          .collection('businesses')
           .doc(businessId)
-          .collection('crops')
+          .collection('agriculture_crops')
           .where('farmId', isEqualTo: farmId)
           .where('type', isEqualTo: cropType)
           .get();

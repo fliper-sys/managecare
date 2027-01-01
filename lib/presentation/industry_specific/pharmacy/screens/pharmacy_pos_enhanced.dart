@@ -3,8 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../../providers/pharmacy_provider.dart';
 import '../../../../providers/business_provider.dart';
 import '../../../../core/theme/colors.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../../../data/repositories/sales_repository_impl.dart';
+import '../../../../data/repositories/sales_repository_supabase.dart';
 
 class PharmacyPOSScreen extends StatefulWidget {
   const PharmacyPOSScreen({super.key});
@@ -369,7 +368,7 @@ class _PharmacyPOSScreenState extends State<PharmacyPOSScreen> {
           'finalAmount': capturedAmount,
           'createdAt': DateTime.now().toIso8601String(),
         };
-        final salesRepo = SalesRepositoryImpl(firestore: FirebaseFirestore.instance);
+        final salesRepo = SalesRepositorySupabase();
         await salesRepo.createSale(saleData);
       } catch (_) {}
 

@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../core/utils/datetime_utils.dart';
 
 /// Retail-specific business logic
@@ -15,9 +15,9 @@ class RetailBusinessLogic {
   ) async {
     try {
       Query query = _firestore
-          .collection('retail')
+          .collection('businesses')
           .doc(businessId)
-          .collection('wholesaleOrders');
+          .collection('retail_wholesaleOrders');
 
       if (status != null) {
         query = query.where('status', isEqualTo: status);
@@ -41,9 +41,9 @@ class RetailBusinessLogic {
   ) async {
     try {
       final snap = await _firestore
-          .collection('retail')
+          .collection('businesses')
           .doc(businessId)
-          .collection('suppliers')
+          .collection('retail_suppliers')
           .get();
 
       final performance = <SupplierPerformance>[];
@@ -54,9 +54,9 @@ class RetailBusinessLogic {
 
         // Get supplier metrics
         final ordersSnap = await _firestore
-            .collection('retail')
+            .collection('businesses')
             .doc(businessId)
-            .collection('wholesaleOrders')
+            .collection('retail_wholesaleOrders')
             .where('supplierId', isEqualTo: supplierId)
             .get();
 
@@ -94,9 +94,9 @@ class RetailBusinessLogic {
     try {
       // Get sales data
       final salesSnap = await _firestore
-          .collection('retail')
+          .collection('businesses')
           .doc(businessId)
-          .collection('sales')
+          .collection('retail_sales')
           .where('date', isGreaterThanOrEqualTo: startDate)
           .where('date', isLessThanOrEqualTo: endDate)
           .get();
@@ -112,9 +112,9 @@ class RetailBusinessLogic {
 
       // Get average inventory value
       final inventorySnap = await _firestore
-          .collection('retail')
+          .collection('businesses')
           .doc(businessId)
-          .collection('inventory')
+          .collection('retail_inventory')
           .get();
 
       double totalInventoryValue = 0;
@@ -162,9 +162,9 @@ class RetailBusinessLogic {
   ) async {
     try {
       final transactionsSnap = await _firestore
-          .collection('retail')
+          .collection('businesses')
           .doc(businessId)
-          .collection('sales')
+          .collection('retail_sales')
           .where('date', isGreaterThanOrEqualTo: startDate)
           .where('date', isLessThanOrEqualTo: endDate)
           .get();

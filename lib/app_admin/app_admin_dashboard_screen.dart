@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/firestore_compat.dart';
 import '../core/utils/datetime_utils.dart';
 import '../providers/admin_provider.dart';
 import '../providers/auth_provider.dart';

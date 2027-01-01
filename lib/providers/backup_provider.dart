@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:business_manager/core/utils/datetime_utils.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/firestore_compat.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:io';

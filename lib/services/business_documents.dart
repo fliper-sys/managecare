@@ -9,14 +9,24 @@ import 'managecare_api_client.dart';
 /// the Firestore code expected (`{...doc.data(), 'id': doc.id}`).
 class BusinessDocs {
   BusinessDocs(this.businessId, this.collection, {ManagecareApiClient? client})
-      : _client = client ?? ManagecareApiClient.instance;
+      : platform = false,
+        _client = client ?? ManagecareApiClient.instance;
 
+  /// A platform-level collection that belongs to the signed-in user (and to
+  /// platform admins), such as installation requests. Not tied to a business.
+  BusinessDocs.platform(this.collection, {ManagecareApiClient? client})
+      : businessId = '',
+        platform = true,
+        _client = client ?? ManagecareApiClient.instance;
+
+  final bool platform;
   final String businessId;
   final String collection;
   final ManagecareApiClient _client;
 
-  String get _base =>
-      '/api/documents/$businessId/${Uri.encodeComponent(collection)}';
+  String get _base => platform
+      ? '/api/platform-documents/${Uri.encodeComponent(collection)}'
+      : '/api/documents/$businessId/${Uri.encodeComponent(collection)}';
   String _doc(String id) => '$_base/${Uri.encodeComponent(id)}';
 
   /// Lists documents, newest first by default. [where] matches top-level

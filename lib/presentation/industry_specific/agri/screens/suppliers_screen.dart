@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/colors.dart';
@@ -32,7 +32,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       final business = Provider.of<BusinessProvider>(context, listen: false).currentBusiness;
       if (business == null) return setState(() => _loading = false);
       final snap = await FirebaseFirestore.instance
-          .collection('businesses/${business.id}/suppliers')
+          .collection('businesses/${business.id}/agri_suppliers')
           .orderBy('name')
           .get();
       setState(() {
@@ -78,7 +78,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                     // Delete
                     try {
                       await FirebaseFirestore.instance
-                          .collection('businesses/${business.id}/suppliers')
+                          .collection('businesses/${business.id}/agri_suppliers')
                           .doc(supplier['id'] as String)
                           .delete();
                       Navigator.of(ctx).pop(true);
@@ -111,11 +111,11 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
               try {
                 if (supplier == null) {
                   await FirebaseFirestore.instance
-                      .collection('businesses/${business.id}/suppliers')
+                      .collection('businesses/${business.id}/agri_suppliers')
                       .add({...data, 'createdAt': FieldValue.serverTimestamp()});
                 } else {
                   await FirebaseFirestore.instance
-                      .collection('businesses/${business.id}/suppliers')
+                      .collection('businesses/${business.id}/agri_suppliers')
                       .doc(supplier['id'] as String)
                       .set(data, SetOptions(merge: true));
                 }

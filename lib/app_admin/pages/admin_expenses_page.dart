@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import '../../services/file_upload_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,7 +19,7 @@ class AdminExpensesPage extends StatefulWidget {
 
 class _AdminExpensesPageState extends State<AdminExpensesPage> {
   final _adminRepository = AdminRepository();
-  final _storage = FirebaseStorage.instance;
+  final _uploader = FileUploadService();
   DateTimeRange? _range;
   late Future<List<Map<String, dynamic>>> _expensesFuture;
 
@@ -346,11 +346,20 @@ class _AdminExpensesPageState extends State<AdminExpensesPage> {
 
                   String receiptUrl = '';
                   if (pickedReceipt != null && receiptBytes != null) {
-                    final path =
-                        'company_expenses/${DateTime.now().millisecondsSinceEpoch}_${pickedReceipt!.name}';
-                    final ref = _storage.ref(path);
-                    await ref.putData(receiptBytes!);
-                    receiptUrl = await ref.getDownloadURL();
+                    receiptUrl = await _uploader.uploadBytes(
+                          receiptBytes!,
+                          '${DateTime.now().millisecondsSinceEpoch}_${pickedReceipt!.name}',
+                        ) ??
+                        '';
+                    if (receiptUrl.isEmpty) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text(_uploader.lastError ??
+                                'Receipt upload failed')),
+                      );
+                      return;
+                    }
                   }
 
                   await _adminRepository.createCompanyExpense({

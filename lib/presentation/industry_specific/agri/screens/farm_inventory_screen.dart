@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../providers/business_provider.dart';
 
@@ -32,7 +32,7 @@ class _FarmInventoryScreenState extends State<FarmInventoryScreen> {
       if (business == null) return setState(() => _isLoading = false);
 
       final snap = await FirebaseFirestore.instance
-          .collection('businesses/${business.id}/inventory')
+          .collection('businesses/${business.id}/agri_inventory')
           .orderBy('name')
           .get();
 
@@ -82,7 +82,7 @@ class _FarmInventoryScreenState extends State<FarmInventoryScreen> {
                   // Delete
                   try {
                     await FirebaseFirestore.instance
-                        .collection('businesses/${business.id}/inventory')
+                        .collection('businesses/${business.id}/agri_inventory')
                         .doc(item['id'] as String)
                         .delete();
                     Navigator.of(context).pop(true);
@@ -107,7 +107,7 @@ class _FarmInventoryScreenState extends State<FarmInventoryScreen> {
               final qty = int.tryParse(qtyCtrl.text.trim()) ?? 0;
               try {
                 await FirebaseFirestore.instance
-                    .collection('businesses/${business.id}/inventory')
+                    .collection('businesses/${business.id}/agri_inventory')
                     .doc(item['id'] as String)
                     .set({'name': name, 'quantity': qty, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
                 Navigator.of(context).pop(true);
@@ -170,7 +170,7 @@ class _FarmInventoryScreenState extends State<FarmInventoryScreen> {
               final qty = int.tryParse(qtyCtrl.text.trim()) ?? 0;
               try {
                 await FirebaseFirestore.instance
-                    .collection('businesses/${business.id}/inventory')
+                    .collection('businesses/${business.id}/agri_inventory')
                     .add({'name': name, 'quantity': qty, 'createdAt': FieldValue.serverTimestamp(), 'updatedAt': FieldValue.serverTimestamp()});
                 Navigator.of(context).pop(true);
                 _loadInventory();

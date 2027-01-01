@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../data/repositories/alert_repository_impl.dart';
 import '../../../providers/business_provider.dart';
 import '../../../core/constants/routes.dart';
@@ -22,7 +21,7 @@ class _StockAlertScreenState extends State<StockAlertScreen> {
   @override
   void initState() {
     super.initState();
-    _repository = AlertRepositoryImpl(firestore: FirebaseFirestore.instance);
+    _repository = AlertRepositoryImpl();
     _loadAlerts();
   }
 

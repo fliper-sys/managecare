@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../services/firestore_compat.dart';
 
 class BusinessModel {
   final String id;
@@ -107,7 +107,7 @@ class BusinessModel {
       state: data['state'],
       country: data['country'],
       postalCode: data['postalCode'],
-      location: data['location'],
+      location: data['location'] is GeoPoint ? data['location'] as GeoPoint : null,
       referralEmail: data['referralEmail'],
       subscriptionTier: data['subscriptionTier'] ?? 'free',
       businessClass: data['businessClass'] ?? 'tier1',
@@ -146,7 +146,7 @@ class BusinessModel {
       state: json['state'],
       country: json['country'],
       postalCode: json['postalCode'],
-      location: json['location'],
+      location: json['location'] is GeoPoint ? json['location'] as GeoPoint : null,
       referralEmail: json['referralEmail'],
       subscriptionTier: json['subscriptionTier'] ?? 'free',
       businessClass: json['businessClass'] ?? 'tier1',

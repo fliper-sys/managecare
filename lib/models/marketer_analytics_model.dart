@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 enum MarketerClientStatus {
   active,
@@ -124,16 +123,14 @@ class MarketerRewardEntry {
     required this.isFirstActivation,
   });
 
-  factory MarketerRewardEntry.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? const {};
+  factory MarketerRewardEntry.fromJson(Map<String, dynamic> data) {
     final awardedAtValue = data['awardedAt'] ?? data['createdAt'];
-    final awardedAt = awardedAtValue is Timestamp
-        ? awardedAtValue.toDate()
-        : DateTime.tryParse(awardedAtValue?.toString() ?? '') ??
+    final awardedAt =
+        DateTime.tryParse(awardedAtValue?.toString() ?? '')?.toLocal() ??
             DateTime.now();
 
     return MarketerRewardEntry(
-      id: doc.id,
+      id: data['id']?.toString() ?? '',
       marketerId: data['marketerId']?.toString() ?? '',
       marketerEmail: data['marketerEmail']?.toString() ?? '',
       userId: data['userId']?.toString() ?? '',

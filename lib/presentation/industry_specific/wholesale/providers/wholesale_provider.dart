@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:business_manager/services/firestore_compat.dart';
 import '../../../../core/utils/connectivity_helper.dart';
 import '../../../../data/local/database_helper.dart';
 import '../../../../services/business_notification_manager.dart';
@@ -371,7 +371,7 @@ class WholesaleProvider with ChangeNotifier {
       final snapshot = await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('wholesale_inventory')
           .get();
 
       final tempProducts = <WholesaleProduct>[];
@@ -399,7 +399,7 @@ class WholesaleProvider with ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('wholesale_inventory')
           .doc(product.id)
           .set(product.toJson());
 
@@ -417,7 +417,7 @@ class WholesaleProvider with ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('wholesale_inventory')
           .doc(product.id)
           .update(product.toJson());
 
@@ -438,7 +438,7 @@ class WholesaleProvider with ChangeNotifier {
       await _firestore
           .collection('businesses')
           .doc(_businessId)
-          .collection('inventory')
+          .collection('wholesale_inventory')
           .doc(productId)
           .delete();
 
@@ -531,7 +531,7 @@ class WholesaleProvider with ChangeNotifier {
                 await _firestore
                     .collection('businesses')
                     .doc(_businessId)
-                    .collection('inventory')
+                    .collection('wholesale_inventory')
                     .doc(product.id)
                     .update({
                   'quantity': newQty,
@@ -745,7 +745,7 @@ class WholesaleProvider with ChangeNotifier {
             await _firestore
                 .collection('businesses')
                 .doc(_businessId)
-                .collection('inventory')
+                .collection('wholesale_inventory')
                 .doc(product.id)
                 .update({
               'warehouseAllocations': allocs,
@@ -877,7 +877,7 @@ class WholesaleProvider with ChangeNotifier {
         final saleRef = await _firestore
             .collection('businesses')
             .doc(_businessId)
-            .collection('sales')
+            .collection('wholesale_sales')
             .add(saleData);
 
         await saleRef.update({'orderId': saleRef.id});
@@ -898,7 +898,7 @@ class WholesaleProvider with ChangeNotifier {
           }
 
           // persist updated quantity and allocations
-          await _firestore.collection('businesses').doc(_businessId).collection('inventory').doc(product.id).update({
+          await _firestore.collection('businesses').doc(_businessId).collection('wholesale_inventory').doc(product.id).update({
             'quantity': newQty,
             'warehouseAllocations': allocs,
             'updatedAt': FieldValue.serverTimestamp(),
@@ -1111,7 +1111,7 @@ extension WholesaleProviderSales on WholesaleProvider {
         final snapshot = await _firestore
             .collection('businesses')
             .doc(_businessId)
-            .collection('sales')
+            .collection('wholesale_sales')
             .where('createdAt',
                 isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
             .where('createdAt',
@@ -1132,7 +1132,7 @@ extension WholesaleProviderSales on WholesaleProvider {
             final fallback = await _firestore
                 .collection('businesses')
                 .doc(_businessId)
-                .collection('sales')
+                .collection('wholesale_sales')
                 .where('createdAt',
                     isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
                 .where('createdAt',

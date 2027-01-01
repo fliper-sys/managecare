@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../services/firestore_compat.dart';
 
 class TimestampUtils {
   /// Returns a Firestore-friendly timestamp value for writing.

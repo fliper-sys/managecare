@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../services/firestore_compat.dart';
 import 'package:business_manager/presentation/industry_specific/realestate/providers/real_estate_provider.dart';
 import '../data/repositories/industry_specific/real_estate_repository_impl.dart';
 

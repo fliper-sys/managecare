@@ -3,8 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:uuid/uuid.dart';
 import 'pdf_receipt_generator.dart';
 import 'web_email_receipt_service.dart';
-import 'admin_notification_service.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'firestore_compat.dart';
 import 'notification_and_email_service.dart';
 import 'dart:typed_data';
 import 'web_download.dart' as web_download;
@@ -478,29 +477,5 @@ class CheckoutReceiptHandler {
     return '${timestamp.toString().substring(timestamp.toString().length - 6)}$random';
   }
 
-  /// Notify admin of payment
-  // ignore: unused_element
-  static Future<void> _notifyAdminPayment(
-    String businessName,
-    String customerName,
-    double amount,
-    String receiptNumber,
-  ) async {
-    try {
-      final notificationService = AdminNotificationService();
-      await notificationService.createPaymentNotification(
-        businessName: businessName,
-        amount: amount.toStringAsFixed(2),
-        tier: 'subscription',
-        paymentData: {
-          'customerName': customerName,
-          'receiptNumber': receiptNumber,
-          'timestamp': DateTime.now().toIso8601String(),
-        },
-      );
-    } catch (e) {
-      print('Error notifying admin: $e');
-    }
-  }
 }
 

@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -85,14 +84,6 @@ Future<void> runRetailPostSale(
       }
 
       var ownerEmail = '';
-      if (biz.ownerId.isNotEmpty) {
-        try {
-          final doc = await FirebaseFirestore.instance.collection('users').doc(biz.ownerId).get();
-          ownerEmail = ((doc.data() ?? const <String, dynamic>{})['email'] as String? ?? '').trim();
-        } catch (e) {
-          debugPrint('[RetailPostSale] owner email lookup failed: $e');
-        }
-      }
       if (ownerEmail.isEmpty) ownerEmail = (biz.email ?? '').trim();
       if (ownerEmail.isEmpty && auth.currentUser?.id == biz.ownerId) {
         ownerEmail = (auth.currentUser?.email ?? '').trim();

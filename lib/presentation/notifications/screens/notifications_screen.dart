@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,15 +19,8 @@ enum _FeedFilter { all, unread, read }
 class _NotificationRecord {
   final String id;
   final Map<String, dynamic> data;
-  final DocumentReference<Map<String, dynamic>>? firestoreReference;
 
-  const _NotificationRecord({
-    required this.id,
-    required this.data,
-    this.firestoreReference,
-  });
-
-  bool get isBackend => firestoreReference == null;
+  const _NotificationRecord({required this.id, required this.data});
 }
 
 class NotificationsScreen extends StatefulWidget {
@@ -39,26 +31,12 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   _FeedFilter _filter = _FeedFilter.all;
   bool _busy = false;
   String? _backendNotificationsUserId;
   Future<List<Map<String, dynamic>>>? _backendNotificationsFuture;
 
   String? get _uid => context.read<AuthProvider>().currentUser?.id;
-
-  Query<Map<String, dynamic>> _query(String uid) => _firestore
-      .collection('users')
-      .doc(uid)
-      .collection('notifications')
-      .orderBy('createdAt', descending: true)
-      .limit(100);
-
-  Query<Map<String, dynamic>> _targetedQuery(String uid) => _firestore
-      .collection('notifications')
-      .where('targetUsers', arrayContains: uid)
-      .orderBy('createdAt', descending: true)
-      .limit(100);
 
   Future<List<Map<String, dynamic>>> _fetchBackendNotifications(
       String uid) async {
@@ -112,12 +90,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       data['readAt'] != null ||
       data['read_at'] != null;
 
-  DateTime _createdAt(Map<String, dynamic> data) =>
-      parseTimestamp(data['createdAt']);
-
-  DateTime _recordCreatedAt(_NotificationRecord record) => record.isBackend
-      ? _backendCreatedAt(record.data)
-      : _createdAt(record.data);
+  DateTime _recordCreatedAt(_NotificationRecord record) =>
+      _backendCreatedAt(record.data);
 
   String _type(Map<String, dynamic> data) {
     final payload = data['data'];
@@ -178,15 +152,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _setRead(_NotificationRecord record, bool read) async {
-    if (record.isBackend) {
-      await _markBackendRead(record.data, read);
-      return;
-    }
-    await record.firestoreReference!.set({
-      'isRead': read,
-      'readAt': read ? FieldValue.serverTimestamp() : FieldValue.delete(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _markBackendRead(record.data, read);
   }
 
   Future<void> _markAll(List<_NotificationRecord> docs) async {
@@ -197,19 +163,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     setState(() => _busy = true);
     try {
-      final batch = _firestore.batch();
-      for (final record in unread.where((record) => !record.isBackend)) {
-        batch.set(
-            record.firestoreReference!,
-            {
-              'isRead': true,
-              'readAt': FieldValue.serverTimestamp(),
-              'updatedAt': FieldValue.serverTimestamp(),
-            },
-            SetOptions(merge: true));
-      }
-      await batch.commit();
-      for (final record in unread.where((record) => record.isBackend)) {
+      for (final record in unread) {
         await _markBackendRead(record.data, true);
       }
       _snack('Marked ${unread.length} notification(s) as read.');
@@ -228,12 +182,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     setState(() => _busy = true);
     try {
-      final batch = _firestore.batch();
-      for (final record in read.where((record) => !record.isBackend)) {
-        batch.delete(record.firestoreReference!);
-      }
-      await batch.commit();
-      for (final record in read.where((record) => record.isBackend)) {
+      for (final record in read) {
         await _deleteBackendNotification(record.data);
       }
       _snack('Cleared ${read.length} read notification(s).');
@@ -257,20 +206,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         'Your notifications are working on this device.',
         id: now.millisecondsSinceEpoch.remainder(100000),
       );
-      await _firestore
-          .collection('users')
-          .doc(uid)
-          .collection('notifications')
-          .add({
+      await ManagecareApiClient.instance.post('/api/notifications/send', body: {
         'title': 'Test notification',
         'body': 'Your notifications are working on this device.',
         'type': 'system',
-        'source': 'local_test',
-        'channel': 'local',
-        'delivered': true,
-        'isRead': false,
-        'createdAt': FieldValue.serverTimestamp(),
       });
+      _backendNotificationsFuture = _fetchBackendNotifications(uid);
+      if (mounted) setState(() {});
       _snack('Test notification sent.');
     } catch (e) {
       _snack('Unable to send test notification: $e', error: true);
@@ -313,35 +255,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 if (!prefs.isInitialized) {
                   return const Center(child: CustomLoadingIndicator());
                 }
-                return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: _query(uid).snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        !snapshot.hasData) {
-                      return const Center(child: CustomLoadingIndicator());
-                    }
-
-                    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                      stream: _targetedQuery(uid).snapshots(),
-                      builder: (context, targetedSnapshot) {
-                        return FutureBuilder<List<Map<String, dynamic>>>(
+                return FutureBuilder<List<Map<String, dynamic>>>(
                           future: _backendNotifications(uid),
                           builder: (context, backendSnapshot) {
                             final docsByPath = <String, _NotificationRecord>{};
-                            final sourceDocs =
-                                <QueryDocumentSnapshot<Map<String, dynamic>>>[
-                              if (snapshot.hasData) ...snapshot.data!.docs,
-                              if (targetedSnapshot.hasData)
-                                ...targetedSnapshot.data!.docs,
-                            ];
-                            for (final doc in sourceDocs) {
-                              docsByPath[doc.reference.path] =
-                                  _NotificationRecord(
-                                id: doc.id,
-                                data: doc.data(),
-                                firestoreReference: doc.reference,
-                              );
-                            }
                             for (final data
                                 in backendSnapshot.data ?? const []) {
                               final id = data['id']?.toString();
@@ -739,9 +656,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                                           record, !read);
                                                     }
                                                     if (value == 'delete') {
-                                                      await record
-                                                          .firestoreReference!
-                                                          .delete();
+                                                      await _deleteBackendNotification(
+                                                          record.data);
                                                       _snack(
                                                           'Notification removed.');
                                                     }
@@ -770,10 +686,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             );
                           },
                         );
-                      },
-                    );
-                  },
-                );
               },
             ),
     );
